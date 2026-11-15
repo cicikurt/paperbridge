@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+.output/
+.wxt/
+.gradle/
+local.properties
+__pycache__/
+*.pyc
+tmp/
+secrets/
