@@ -3,3 +3,8 @@ packages:
   - apps/demo-forms
   - packages/*
   - services/*
+allowBuilds:
+  '@firebase/util': false
+  protobufjs: false
+overrides:
+  '@grpc/grpc-js': 1.14.7
