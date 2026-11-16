@@ -15,6 +15,7 @@
     "typecheck": "pnpm --filter @paperbridge/extension exec wxt prepare && pnpm --filter @paperbridge/extension exec tsc --noEmit",
     "dev:extension": "pnpm --filter @paperbridge/extension --fail-if-no-match run dev",
     "build:extension": "pnpm --filter @paperbridge/extension --fail-if-no-match run build",
+    "build:extension:pb007": "pnpm --filter @paperbridge/extension exec wxt build -b chrome --mv3 --mode pb007-debug",
     "dev:demo": "pnpm --filter @paperbridge/demo-forms --fail-if-no-match run dev",
     "build:demo": "pnpm --filter @paperbridge/demo-forms --fail-if-no-match run build",
     "build": "pnpm run build:extension && pnpm run build:demo"

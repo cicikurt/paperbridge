@@ -2,7 +2,7 @@ import { defineConfig } from "wxt";
 
 export default defineConfig({
   modules: ["@wxt-dev/module-react"],
-  manifest: {
+  manifest: ({ mode }) => ({
     name: "PaperBridge",
     action: { default_title: "PaperBridge" },
     commands: {
@@ -12,5 +12,11 @@ export default defineConfig({
       },
     },
     permissions: ["sidePanel", "activeTab", "scripting"],
-  },
+    ...(mode === "pb007-debug" && {
+      host_permissions: [
+        "https://content-firebaseappcheck.googleapis.com/*",
+        "https://firebasevertexai.googleapis.com/*",
+      ],
+    }),
+  }),
 });
