@@ -65,3 +65,21 @@ it("invalid values fail native constraints and are restored", async () => {
   ).rejects.toThrow("REJECTED");
   expect(document.querySelector("input")!.value).toBe("");
 });
+it.each([
+  ["email", 'type="email"', "not-email"],
+  ["date", 'type="date" min="2026-01-01"', "2025-01-01"],
+  ["pattern", 'pattern="[A-Z]{3}"', "abc"],
+  ["length", 'maxlength="2"', "long"],
+])(
+  "rejects %s violations without exposing the value to page events",
+  async (_name, attributes, value) => {
+    document.body.innerHTML = `<label>Value<input ${attributes}></label>`;
+    const input = document.querySelector("input")!;
+    const observed: string[] = [];
+    input.addEventListener("input", () => observed.push(input.value));
+    const f = adapter.scan().fields[0];
+    await expect(adapter.apply(f.id, "", value, f.signature)).rejects.toThrow();
+    expect(observed).toEqual([]);
+    expect(input.value).toBe("");
+  },
+);

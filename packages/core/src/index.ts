@@ -45,6 +45,12 @@ export const normalize = (s: string) =>
     .trim()
     .replace(/\s+/g, " ");
 export function valueFor(field: Field, fact: Fact): string | undefined {
+  const knownKey = (Object.keys(aliases) as Fact["key"][]).find((key) =>
+    aliases[key].includes(normalize(field.label)),
+  );
+  if (knownKey && knownKey !== fact.key) return;
+  if (field.type === "email" && fact.key !== "email") return;
+  if (field.type === "date" && fact.key !== "enrollmentDate") return;
   if (field.type === "select" || field.type === "radio") {
     const matches = field.options.filter(
       (o) =>

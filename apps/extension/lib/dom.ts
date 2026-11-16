@@ -191,9 +191,43 @@ export class FormAdapter {
       throw new Error("STALE");
     if (
       (field.type === "select" || field.type === "radio") &&
-      !field.options.some((o) => o.value === value)
+      field.options.filter((o) => o.value === value).length !== 1
     )
       throw new Error("INVALID_INPUT");
+    if (field.maxLength >= 0 && value.length > field.maxLength)
+      throw new Error("REJECTED");
+    if (field.type !== "radio") {
+      // Validate in a detached, inert document before the website can observe a
+      // value. Copy only constraints, never inline handlers/custom elements.
+      const inert = this.doc.implementation.createHTMLDocument();
+      const original = els[0]!;
+      const probe = inert.createElement(
+        original.tagName.toLowerCase(),
+      ) as Control;
+      for (const attribute of [
+        "type",
+        "required",
+        "min",
+        "max",
+        "minlength",
+        "maxlength",
+        "step",
+        "pattern",
+        "multiple",
+      ]) {
+        if (original.hasAttribute(attribute))
+          probe.setAttribute(attribute, original.getAttribute(attribute)!);
+      }
+      if (field.type === "select")
+        for (const option of field.options) {
+          const node = inert.createElement("option");
+          node.value = option.value;
+          probe.append(node);
+        }
+      probe.value = value;
+      if (probe.value !== value || !probe.validity.valid)
+        throw new Error("REJECTED");
+    }
     this.set(els, value);
     // Give controlled components a render turn before reporting success.
     await new Promise((resolve) => setTimeout(resolve, 40));
