@@ -1,0 +1,15 @@
+{
+  "name": "paperbridge",
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev:extension": "pnpm --filter @paperbridge/extension --fail-if-no-match run dev",
+    "build:extension": "pnpm --filter @paperbridge/extension --fail-if-no-match run build",
+    "dev:demo": "pnpm --filter @paperbridge/demo-forms --fail-if-no-match run dev",
+    "build:demo": "pnpm --filter @paperbridge/demo-forms --fail-if-no-match run build",
+    "build": "pnpm run build:extension && pnpm run build:demo"
+  }
+}
