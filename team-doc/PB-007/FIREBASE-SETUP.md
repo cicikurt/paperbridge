@@ -8,7 +8,7 @@
 2. 从「项目设置 → 常规 → 您的应用」选择已有开发 Web App，或点击「添加应用 → Web `</>` → 注册应用」。给它起一个便于识别的名字，例如 `PaperBridge Chrome Dev`。同一项目可有独立的 Android App 和 Web App，本任务读取 Web App 的配置。
 3. 打开「AI Services → AI Logic → Get started」，选择 **Gemini Developer API**。由引导流程启用所需 API。打开「Security → App Check → APIs」，核对 **Firebase AI Logic** 是 `Enforced`。旧项目如果显示未强制，先确认这是否会影响同项目的其他应用，再由项目所有者启用。 [Firebase Web 注册](https://firebase.google.com/docs/web/setup) · [AI Logic 设置](https://firebase.google.com/docs/ai-logic/get-started?platform=web)
 
-基础云连通可以先用项目现有档位允许的模型。按调查时的官方价目表，候选 `gemini-3.5-flash-lite` 的 Google Search Grounding 属于 API 付费档。验证此组合前，由项目所有者决定是否在「Usage and billing」关联 Google Cloud Billing 并升级 Blaze。确认当前定价及配额后，只发少量测试请求。 [Firebase 计费](https://firebase.google.com/docs/ai-logic/pricing) · [Gemini 模型价格](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.5-flash-lite) · [配额设置](https://firebase.google.com/docs/ai-logic/quotas)
+本阶段在 Spark 项目使用 `gemini-3.5-flash-lite` 验收不带搜索的普通云调用。该模型的 Google Search Grounding 需要对应额度。比赛额度获批后，先确认它覆盖这项功能，再按 [Milestone 的清单](MILESTONE.md#4-额度获批后的-grounding-复验) 在独立项目复测。 [Firebase 计费](https://firebase.google.com/docs/ai-logic/pricing) · [模型价格](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.5-flash-lite) · [配额设置](https://firebase.google.com/docs/ai-logic/quotas)
 
 ## 2. 找到 Web App 的三个配置值
 
