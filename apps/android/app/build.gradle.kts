@@ -7,6 +7,9 @@ if (file("google-services.json").isFile) {
     apply(plugin = "com.google.gms.google-services")
 }
 
+val pb008 = providers.gradleProperty("pb008").isPresent
+val pb008TrustRes = providers.gradleProperty("pb008TrustRes")
+
 android {
     namespace = "com.paperbridge.android"
     compileSdk = 35
@@ -23,10 +26,23 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
+    if (pb008) {
+        buildTypes.create("pb008") {
+            initWith(buildTypes.getByName("debug"))
+            matchingFallbacks += "debug"
+            applicationIdSuffix = ".pb008"
+        }
+        pb008TrustRes.orNull?.let { sourceSets.getByName("pb008").res.setSrcDirs(listOf(file(it))) }
+    }
 }
 
 kotlin {
     jvmToolchain(17)
+}
+
+if (pb008) {
+    configurations.getByName("pb008Implementation").extendsFrom(configurations.getByName("debugImplementation"))
 }
 
 dependencies {

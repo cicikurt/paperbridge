@@ -1,0 +1,23 @@
+services:
+  caddy:
+    image: caddy:2.11.9-alpine
+    environment:
+      PB008_HUB_HOST: ${PB008_HUB_HOST:-127.0.0.1}
+    ports:
+      - "${PB008_BIND_IP:-127.0.0.1}:8443:8443/tcp"
+    volumes:
+      - ./pb008/Caddyfile:/etc/caddy/Caddyfile:ro
+      - "${PB008_RUNTIME_DIR:?Set PB008_RUNTIME_DIR}/caddy:/data"
+    depends_on:
+      - hub
+
+  hub:
+    build:
+      context: ../services/memory-hub
+      dockerfile: Dockerfile.pb008
+    secrets:
+      - pb008_token
+
+secrets:
+  pb008_token:
+    file: "${PB008_RUNTIME_DIR:?Set PB008_RUNTIME_DIR}/token"
