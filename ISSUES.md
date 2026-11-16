@@ -1,5 +1,7 @@
 # PaperBridge 任务认领表
 
+> 此文件保留最初 PB 草案。当前认领、真实 Issue 编号和状态以 [GitHub 总览 #1](https://github.com/cicikurt/paperbridge/issues/1) 为准。2026-11-16 的 M1 实现及验收状态见 [执行记录](team-doc/M1/STATUS.md)。下方“未创建/未分配”是历史初始状态。
+
 全部未分配、未实现；PB 编号是文档编号，尚未创建 GitHub Issues。每张卡片有交付物和验收条件。
 
 先按 [开发计划](PLAN.md) 选择模块，再认领具体任务。C 为 Chrome 主线，D 为 Android/Hub 增量，X 为后续。沿用附件的 P0/P1/P2 便于追踪；P0 仅表示该路线内的重要任务，不代表比赛首版必须完成全部 36 项。
