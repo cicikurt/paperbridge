@@ -8,7 +8,7 @@ Android APK、模拟器和目标真机的验收进度见 [PB-006 实测记录](.
 
 Chrome 公开查证、Firebase App Check 和 Grounding 的实测证据及待验条件见 [PB-007 实测记录](../team-doc/PB-007/MILESTONE.md#实测记录)。
 
-Hub 回环 TLS、Chrome MV3 和 Android 模拟器的实测，以及演示 Wi-Fi 与真机的待验项见 [PB-008 实测记录](../team-doc/PB-008/MILESTONE.md#实测记录)。
+Hub 回环 TLS、Chrome MV3 访问回环和 LAN 地址、Android 模拟器、一加 12 真机 Wi-Fi 和同一网络上范围外设备的实测见 [PB-008 实测记录](../team-doc/PB-008/MILESTONE.md#实测记录)。
 
 2026-11-15 的规划核查记录如下。2026-11-16 的 Web 骨架构建、独立 Gradle 入口及实机待验项见 [PB-001 验收记录](../team-doc/PB-001/MILESTONE.md#实测记录)。
 

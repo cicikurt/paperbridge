@@ -19,7 +19,7 @@
 | [PB-005](issues/PB-005.md) | Spike Firebase on-device inference in extension | P0 / C | PB-001 | 待认领 |
 | [PB-006](issues/PB-006.md) | Spike Firebase on-device inference on Android | P0 / D | PB-001 | 待认领 |
 | [PB-007](issues/PB-007.md) | Spike public cloud lookup and App Check | P0 / C | PB-001 | 免费档已验收，Grounding 待验证 |
-| [PB-008](issues/PB-008.md) | Spike secure LAN transport and device trust | P0 / D | PB-001 | 待认领 |
+| [PB-008](issues/PB-008.md) | Spike secure LAN transport and device trust | P0 / D | PB-001 | 已验收 |
 | [PB-009](issues/PB-009.md) | Build extension shell and task-first onboarding | P0 / C | PB-001, PB-002, PB-005 | 待认领 |
 | [PB-010](issues/PB-010.md) | Implement transactional Chrome memory store | P0 / C | PB-002 | 待认领 |
 | [PB-011](issues/PB-011.md) | Extract normalized form fields | P0 / C | PB-002, PB-003, PB-009 | 待认领 |
