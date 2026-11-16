@@ -4,7 +4,10 @@ import type { Fact, Memory, Snapshot, Task } from "@paperbridge/contracts";
 import { demoMemory } from "@paperbridge/test-fixtures";
 import { request } from "../../lib/api";
 import { hasConfig, infer } from "../../lib/local-ai";
+import { HubDiagnostic } from "./HubDiagnostic";
 import "./style.css";
+
+declare const __PB008_HUB_ORIGIN__: string;
 
 export function App() {
   const [view, setView] = useState("Task");
@@ -168,6 +171,7 @@ export function App() {
       >
         Public lookup
       </a>
+      {__PB008_HUB_ORIGIN__ && <HubDiagnostic origin={__PB008_HUB_ORIGIN__} />}
       <p className="notice" role="status" aria-live="polite">
         {message}
       </p>
