@@ -16,7 +16,7 @@ PB-004 为 Web 工作区添加 GitHub Actions 检查。一次干净 checkout 应
 
 ## CI 执行顺序
 
-新增一个 Web job，使用 GitHub 托管 Linux runner，覆盖指向 `main` 的 `pull_request` 及 `main` 的 `push`。工作流权限为 `contents: read`，checkout 使用完整历史，关闭持久化凭证。所用 Actions 固定到核验过的提交 SHA。可用官方 `pnpm/setup` 选择 `runtime: node@24`，关闭自动安装，再执行独立的冻结安装。首轮保持无缓存的干净 runner。 [GitHub Actions 事件](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request) · [actions/checkout](https://github.com/actions/checkout) · [pnpm setup](https://github.com/pnpm/action-setup)
+Web job 使用 GitHub 托管的 `ubuntu-24.04`，覆盖指向 `main` 的 `pull_request` 及 `main` 的 `push`。工作流权限为 `contents: read`，checkout 使用完整历史，关闭持久化凭证。所用 Actions 固定到核验过的提交 SHA。`actions/setup-node` 设置 Node 24，`pnpm/action-setup` 从根 `packageManager` 读取 pnpm 版本。两者均关闭缓存，依赖在单独的步骤中按锁文件安装。 [GitHub Actions 事件](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request) · [actions/checkout](https://github.com/actions/checkout) · [actions/setup-node](https://github.com/actions/setup-node) · [pnpm/action-setup](https://github.com/pnpm/action-setup)
 
 | 顺序 | 步骤 | 通过条件 |
 | --- | --- | --- |
@@ -36,9 +36,9 @@ PB-004 为 Web 工作区添加 GitHub Actions 检查。一次干净 checkout 应
 
 ### Lint 与依赖边界
 
-Lint 采用 ESLint flat config 与 TypeScript 推荐规则，覆盖实际 JS、MJS、TS、TSX 及测试。排除 `node_modules/`、`.output/`、`.wxt/`、`dist/`、`tmp/` 和生成的 `packages/contracts/src/validators.js`。对既有代码先确认误报原因，修复限于本次所需范围。 [ESLint flat config](https://eslint.org/docs/latest/use/configure/configuration-files) · [typescript-eslint](https://typescript-eslint.io/getting-started/)
+Lint 采用 ESLint flat config 与 TypeScript 推荐规则，覆盖实际 JS、MJS、TS、TSX 及测试。排除 `node_modules/`、`.output/`、`.wxt/`、`dist/`、`tmp/` 和生成的 `packages/contracts/src/validators.js`、`packages/contracts/src/validators.d.ts`。 [ESLint flat config](https://eslint.org/docs/latest/use/configure/configuration-files) · [typescript-eslint](https://typescript-eslint.io/getting-started/)
 
-模块边界建议用 dependency-cruiser，规则按解析后的路径判断，覆盖相对导入、实际 workspace 包名和 TypeScript 类型导入。使用适用的 tsconfig，验证工具能解析现有跨包路径，再检查禁止的边。诊断应能定位规则、来源和目标。 [dependency-cruiser CLI](https://github.com/sverweij/dependency-cruiser/blob/main/doc/cli.md)
+模块边界由 dependency-cruiser 按解析后的路径检查，覆盖相对导入、实际 workspace 包名和 TypeScript 类型导入。工具读取扩展的 tsconfig，报告被禁止的规则、来源和目标。 [dependency-cruiser CLI](https://github.com/sverweij/dependency-cruiser/blob/main/doc/cli.md)
 
 | 来源 | 首版阻断 | 保留的现有用法 |
 | --- | --- | --- |

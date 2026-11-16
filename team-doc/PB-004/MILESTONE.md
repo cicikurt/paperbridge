@@ -46,7 +46,9 @@
 | 错误 Schema 返回非零 | 临时 checkout 把实际字符串类型改为非法值，`pnpm contracts:generate` 退出 1，Ajv 指向 `properties/facts/items/properties/value/type`。 |
 | 历史 canary 返回非零 | Gitleaks 8.30.1（校验官方 Windows 发布包的 SHA-256），同 CI 参数：正常历史退出 0；移除样例后仍以 1 退出，命中本地临时提交 `af496da` 的 `pb004-test-canary.txt`，规则 `github-pat`，报告中的 `Match` 和 `Secret` 均为 `REDACTED`。 |
 | 禁止依赖返回非零 | `pnpm check:deps` 报告 `shared-no-products: packages/core/src/pb004-probe.ts → apps/extension/lib/dom.ts`，退出 1；删除探针后退出 0。JSON 依赖图核实了 core、fixtures、extension 的工作区包导入、类型导入和根测试导入。 |
-| GitHub PR 模板和证据分栏 | 保留现有模板入口，明确 CI／虚构样例、浏览器自动化、实机／设备端模型及未覆盖项。从 GitHub 的实际新建 PR 表单核对：选中 `main ← codex/pb-004-web-ci` 时，描述框自动带出原模板的「改动」「验证」段落。[草稿 PR #47](https://github.com/cicikurt/paperbridge/pull/47) 按新版字段填写了证据。 |
+| GitHub PR 模板和证据分栏 | 保留现有模板入口，明确 CI／虚构样例、浏览器自动化、实机／设备端模型及未覆盖项。从 GitHub 的实际新建 PR 表单核对，选中 `main ← codex/pb-004-web-ci` 时描述框自动带出原模板的「改动」「验证」段落。[PR #47](https://github.com/cicikurt/paperbridge/pull/47) 按新版字段填写了证据。 |
 
 - Lint 反例：临时 TypeScript 文件使用显式 `any`，`pnpm lint` 以 `@typescript-eslint/no-explicit-any` 退出 1；删除探针后退出 0。
-- 浏览器自动化：本轮未运行 `pnpm test:e2e`。实机：未验证 Chrome 工具栏授权、Firebase `ON_DEVICE`、App Check、Android 或 Hub。
+- 合同差异反例：在临时 checkout 将合法 Schema 的字符串长度上限从 2000 改为 2001，`pnpm contracts:generate` 成功，生成产物差异检查退出 1。
+- 浏览器自动化：PR 复审时重新构建并运行 6 项 Playwright 用例，全部通过，包括生产扩展未获授权时拒绝页面访问。默认端口已占用，临时测试配置使用本地端口 5187 和已有的 Chromium 153.0.8010.12。
+- 实机：Chrome 工具栏授权、Firebase `ON_DEVICE`、App Check、Android 和 Hub 由各自任务验收。
