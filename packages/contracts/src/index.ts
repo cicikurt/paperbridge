@@ -1,0 +1,107 @@
+export type FactKey =
+  "name" | "email" | "school" | "major" | "enrollmentDate" | "status";
+export interface Source {
+  id: string;
+  label: string;
+  revision: number;
+  available: boolean;
+}
+export interface Fact {
+  id: string;
+  key: FactKey;
+  value: string;
+  subject: "self" | "other" | "example";
+  confirmed: boolean;
+  conflict: boolean;
+  sensitive: boolean;
+  context: string;
+  validUntil: string;
+  source: Source;
+}
+export interface Memory {
+  schemaVersion: 1;
+  id: string;
+  revision: number;
+  markdown: string;
+  facts: Fact[];
+  deleted: boolean;
+  updatedAt: string;
+}
+export interface Field {
+  id: string;
+  label: string;
+  type: "text" | "email" | "date" | "select" | "radio" | "textarea";
+  value: string;
+  options: { value: string; label: string }[];
+  required: boolean;
+  maxLength: number;
+  pattern: string;
+  min: string;
+  max: string;
+  signature: string;
+  touched: boolean;
+}
+export interface Snapshot {
+  pageId: string;
+  url: string;
+  fields: Field[];
+  warnings: string[];
+}
+export interface Mapping {
+  fieldId: string;
+  factId: string;
+}
+export interface Proposal extends Mapping {
+  noteId: string;
+  revision: number;
+  sourceRevision: number;
+  value: string;
+  expectedValue: string;
+  signature: string;
+}
+export interface Task {
+  schemaVersion: 1;
+  id: string;
+  epoch: number;
+  pageId: string;
+  tabId: number;
+  url: string;
+  status:
+    "preview" | "authorized" | "running" | "paused" | "cancelled" | "done";
+  proposals: Proposal[];
+  missing: string[];
+  authorized: boolean;
+}
+export interface SyncOperation {
+  schemaVersion: 1;
+  opId: string;
+  deviceId: string;
+  vaultEpoch: number;
+  noteId: string;
+  baseRevision: number;
+  memory: Memory;
+}
+export interface PublicQuery {
+  schemaVersion: 1;
+  formRef: "demo-admissions";
+  questionRef: "status-definition";
+  language: "en" | "zh";
+}
+export const ERROR_CODES = [
+  "INVALID_INPUT",
+  "STALE",
+  "UNAVAILABLE",
+  "REJECTED",
+  "CONFLICT",
+  "STORAGE_FAILED",
+] as const;
+// Generated at build time with Ajv standalone; no eval or new Function in MV3.
+export {
+  validateMemory,
+  validateSource,
+  validateField,
+  validateTask,
+  validateSync,
+  validatePublicQuery,
+  validateMappings,
+} from "./validators.js";

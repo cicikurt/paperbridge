@@ -1,0 +1,36 @@
+import { test, expect, chromium } from "@playwright/test";
+import path from "node:path";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+
+test("production manifest refuses page access without a browser action grant", async () => {
+  const profile = await mkdtemp(
+    path.join(tmpdir(), "paperbridge-permissions-"),
+  );
+  const extension = path.resolve("apps/extension/.output/chrome-mv3");
+  const context = await chromium.launchPersistentContext(profile, {
+    channel: "chromium",
+    headless: true,
+    args: [
+      `--disable-extensions-except=${extension}`,
+      `--load-extension=${extension}`,
+    ],
+  });
+  try {
+    const worker =
+      context.serviceWorkers()[0] ??
+      (await context.waitForEvent("serviceworker"));
+    const id = new URL(worker.url()).host;
+    const page = await context.newPage();
+    await page.goto("http://127.0.0.1:5173");
+    const panel = await context.newPage();
+    await panel.goto(`chrome-extension://${id}/sidepanel.html`);
+    await page.bringToFront();
+    await panel.getByRole("button", { name: "Scan current page" }).click();
+    await expect(panel.getByRole("status")).toContainText("unavailable");
+    await expect(page.locator("[name=name]")).toHaveValue("");
+  } finally {
+    await context.close();
+    await rm(profile, { recursive: true, force: true });
+  }
+});

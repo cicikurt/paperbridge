@@ -8,6 +8,11 @@
     "build": "wxt build -b chrome --mv3"
   },
   "dependencies": {
+    "@paperbridge/contracts": "workspace:*",
+    "@paperbridge/core": "workspace:*",
+    "@paperbridge/test-fixtures": "workspace:*",
+    "dexie": "^4.4.7",
+    "firebase": "^13.3.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },

@@ -1,0 +1,131 @@
+import Ajv from "ajv";
+import standaloneCode from "ajv/dist/standalone/index.js";
+import { writeFileSync } from "node:fs";
+const str = { type: "string", maxLength: 2000 };
+const id = { type: "string", minLength: 1, maxLength: 128 };
+const integer = { type: "integer", minimum: 0 };
+const bool = { type: "boolean" };
+const enumeration = (...values) => ({ type: "string", enum: values });
+const object = (properties) => ({
+  type: "object",
+  properties,
+  required: Object.keys(properties),
+  additionalProperties: false,
+});
+const array = (items, maxItems = 100) => ({ type: "array", items, maxItems });
+const source = object({ id, label: str, revision: integer, available: bool });
+const fact = object({
+  id,
+  key: enumeration(
+    "name",
+    "email",
+    "school",
+    "major",
+    "enrollmentDate",
+    "status",
+  ),
+  value: str,
+  subject: enumeration("self", "other", "example"),
+  confirmed: bool,
+  conflict: bool,
+  sensitive: bool,
+  context: str,
+  validUntil: { type: "string", pattern: "^$|^\\d{4}-\\d{2}-\\d{2}$" },
+  source,
+});
+const memory = object({
+  schemaVersion: { const: 1 },
+  id,
+  revision: integer,
+  markdown: { type: "string", maxLength: 100000 },
+  facts: array(fact),
+  deleted: bool,
+  updatedAt: str,
+});
+const field = object({
+  id,
+  label: str,
+  type: enumeration("text", "email", "date", "select", "radio", "textarea"),
+  value: str,
+  options: array(object({ value: str, label: str })),
+  required: bool,
+  maxLength: { type: "integer", minimum: -1 },
+  pattern: str,
+  min: str,
+  max: str,
+  signature: str,
+  touched: bool,
+});
+const mapping = object({ fieldId: id, factId: id });
+const proposal = object({
+  ...mapping.properties,
+  noteId: id,
+  revision: integer,
+  sourceRevision: integer,
+  value: str,
+  expectedValue: str,
+  signature: str,
+});
+const task = object({
+  schemaVersion: { const: 1 },
+  id,
+  epoch: integer,
+  pageId: id,
+  tabId: integer,
+  url: str,
+  status: enumeration(
+    "preview",
+    "authorized",
+    "running",
+    "paused",
+    "cancelled",
+    "done",
+  ),
+  proposals: array(proposal),
+  missing: array(str),
+  authorized: bool,
+});
+const sync = object({
+  schemaVersion: { const: 1 },
+  opId: id,
+  deviceId: id,
+  vaultEpoch: integer,
+  noteId: id,
+  baseRevision: integer,
+  memory,
+});
+const publicQuery = object({
+  schemaVersion: { const: 1 },
+  formRef: enumeration("demo-admissions"),
+  questionRef: enumeration("status-definition"),
+  language: enumeration("en", "zh"),
+});
+const schemas = {
+  Memory: memory,
+  Source: source,
+  Field: field,
+  Task: task,
+  Sync: sync,
+  PublicQuery: publicQuery,
+  Mappings: array(mapping, 30),
+};
+const ajv = new Ajv({ code: { source: true, esm: true }, allErrors: false });
+const exports = {};
+for (const [name, schema] of Object.entries(schemas)) {
+  ajv.addSchema(schema, name);
+  exports[`validate${name}`] = name;
+}
+writeFileSync(
+  new URL("./src/validators.js", import.meta.url),
+  standaloneCode(ajv, exports),
+);
+writeFileSync(
+  new URL("./schemas.json", import.meta.url),
+  JSON.stringify(schemas, null, 2) + "\n",
+);
+writeFileSync(
+  new URL("./src/validators.d.ts", import.meta.url),
+  Object.keys(exports)
+    .map((n) => `export function ${n}(value: unknown): boolean;`)
+    .join("\n") + "\n",
+);
