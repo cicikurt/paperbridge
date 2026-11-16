@@ -29,6 +29,29 @@ test("production manifest refuses page access without a browser action grant", a
     await panel.getByRole("button", { name: "Scan current page" }).click();
     await expect(panel.getByRole("status")).toContainText("unavailable");
     await expect(page.locator("[name=name]")).toHaveValue("");
+
+    const requests: string[] = [];
+    context.on("request", (request) => {
+      const url = new URL(request.url());
+      if (url.protocol === "https:") requests.push(url.origin);
+    });
+    const opened = context.waitForEvent("page");
+    await panel.getByRole("link", { name: "Public lookup" }).click();
+    const lookup = await opened;
+    await expect(
+      lookup.getByRole("heading", { name: "Exact text to send" }),
+    ).toBeVisible();
+    await expect(lookup.getByRole("status")).toContainText(
+      "unavailable in this build",
+    );
+    await expect(
+      lookup.getByRole("button", { name: "Check App Check" }),
+    ).toBeDisabled();
+    await expect(
+      lookup.getByRole("button", { name: "Send public question" }),
+    ).toBeDisabled();
+    await lookup.close();
+    expect(requests).toEqual([]);
   } finally {
     await context.close();
     await rm(profile, { recursive: true, force: true });

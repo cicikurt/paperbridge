@@ -1,0 +1,132 @@
+import { publicPrompt } from "./public-query";
+
+export const publicModel = "gemini-3.5-flash-lite";
+const timeout = 20_000;
+export const debugBuild = import.meta.env.MODE === "pb007-debug";
+const config = {
+  projectId: import.meta.env.WXT_FIREBASE_PROJECT_ID,
+  apiKey: import.meta.env.WXT_FIREBASE_API_KEY,
+  appId: import.meta.env.WXT_FIREBASE_APP_ID,
+};
+export const publicCloudNotice = !debugBuild
+  ? "Public cloud lookup is unavailable in this build. Production App Check has not been verified."
+  : !Object.values(config).every((value) => value?.trim())
+    ? "Firebase public lookup is not configured."
+    : undefined;
+
+async function initializePublicApp() {
+  if (!debugBuild || publicCloudNotice) throw new Error(publicCloudNotice);
+  // Only this extension page enables SDK debug mode, before importing App Check.
+  Object.assign(globalThis, { FIREBASE_APPCHECK_DEBUG_TOKEN: true });
+  const [
+    { getApps, initializeApp },
+    { CustomProvider, initializeAppCheck, getToken },
+  ] = await Promise.all([import("firebase/app"), import("firebase/app-check")]);
+  const name = "paperbridge-public";
+  const app =
+    getApps().find((candidate) => candidate.name === name) ??
+    initializeApp(config, name);
+  const appCheck = initializeAppCheck(app, {
+    provider: new CustomProvider({
+      getToken: async () => {
+        throw new Error("Production attestation unavailable.");
+      },
+    }),
+    isTokenAutoRefreshEnabled: false,
+  });
+  return { app, appCheck, getToken };
+}
+
+let publicApp: ReturnType<typeof initializePublicApp> | undefined;
+
+async function requireAppCheck(signal: AbortSignal) {
+  const { app, appCheck, getToken } = await (publicApp ??=
+    initializePublicApp());
+  signal.throwIfAborted();
+  await getToken(appCheck);
+  signal.throwIfAborted();
+  return app;
+}
+
+async function withDeadline<T>(run: (signal: AbortSignal) => Promise<T>) {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      run(controller.signal),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          controller.abort();
+          reject(controller.signal.reason);
+        }, timeout);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function checkPublicApp() {
+  await withDeadline(requireAppCheck);
+}
+
+export async function sendPublicQuery(input: unknown, search: boolean) {
+  const prompt = publicPrompt(input);
+  if (!prompt) throw new Error("Invalid public query.");
+  return withDeadline(async (signal) => {
+    const app = await requireAppCheck(signal);
+    const {
+      getAI,
+      getGenerativeModel,
+      GoogleAIBackend,
+      InferenceMode,
+      InferenceSource,
+    } = await import("firebase/ai");
+    signal.throwIfAborted();
+    const model = getGenerativeModel(
+      getAI(app, { backend: new GoogleAIBackend() }),
+      {
+        mode: InferenceMode.ONLY_IN_CLOUD,
+        inCloudParams: {
+          model: publicModel,
+          ...(search && { tools: [{ googleSearch: {} }] }),
+        },
+      },
+      { timeout },
+    );
+    const { response } = await model.generateContent(prompt, { signal });
+    if (response.inferenceSource !== InferenceSource.IN_CLOUD)
+      throw new Error("Unverified inference source.");
+    return {
+      text: response.text(),
+      retrievedAt: new Date().toISOString(),
+      grounding: response.candidates?.[0]?.groundingMetadata,
+    };
+  });
+}
+
+export function publicCloudError(error: unknown) {
+  if (error instanceof Error && error.name === "AbortError")
+    return "Public lookup timed out. The service may already have processed the request. Retry manually if needed.";
+  const { code, customData, customErrorData } = (error ?? {}) as {
+    code?: string;
+    customData?: { httpStatus?: number };
+    customErrorData?: { status?: number; errorDetails?: { reason?: string }[] };
+  };
+  const status = customErrorData?.status ?? Number(customData?.httpStatus);
+  const suffix = `${Number.isInteger(status) ? ` · HTTP ${status}` : ""}${/^(appCheck\/)?[a-z][\w-]{1,48}$/.test(code ?? "") ? ` · ${code}` : ""}`;
+  if (code?.startsWith("appCheck/"))
+    return `App Check could not obtain a token${suffix}. Check Web App configuration, debug token registration, and network access.`;
+  if (status === 429)
+    return `Firebase AI Logic quota, billing eligibility, or capacity limit${suffix}. Check the project limits before retrying manually.`;
+  if (
+    code === "api-not-enabled" ||
+    customErrorData?.errorDetails?.some(
+      (detail) => detail.reason === "SERVICE_DISABLED",
+    )
+  )
+    return `Firebase AI Logic API is not enabled${suffix}. In Firebase Console, open AI Logic, choose Gemini Developer API, and finish setup.`;
+  if (status === 401 || status === 403)
+    return `Firebase AI Logic rejected the request${suffix}. Check AI Logic setup, API key restrictions, and App Check enforcement.`;
+  return `Public lookup failed${suffix}. Check the connection, project configuration, and model availability, then retry manually.`;
+}

@@ -6,6 +6,8 @@ Web CI、Lint、模块边界和历史密钥扫描的实测及失败反例见 [PB
 
 Android APK、模拟器和目标真机的验收进度见 [PB-006 实测记录](../team-doc/PB-006/MILESTONE.md#实测记录)。
 
+Chrome 公开查证、Firebase App Check 和 Grounding 的实测证据及待验条件见 [PB-007 实测记录](../team-doc/PB-007/MILESTONE.md#实测记录)。
+
 2026-11-15 的规划核查记录如下。2026-11-16 的 Web 骨架构建、独立 Gradle 入口及实机待验项见 [PB-001 验收记录](../team-doc/PB-001/MILESTONE.md#实测记录)。
 
 ## 已检查

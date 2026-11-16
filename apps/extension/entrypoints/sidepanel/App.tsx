@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { browser } from "wxt/browser";
 import type { Fact, Memory, Snapshot, Task } from "@paperbridge/contracts";
 import { demoMemory } from "@paperbridge/test-fixtures";
 import { request } from "../../lib/api";
@@ -160,6 +161,13 @@ export function App() {
           </button>
         ))}
       </nav>
+      <a
+        href={browser.runtime.getURL("/public-lookup.html")}
+        target="_blank"
+        rel="noreferrer"
+      >
+        Public lookup
+      </a>
       <p className="notice" role="status" aria-live="polite">
         {message}
       </p>
