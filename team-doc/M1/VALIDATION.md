@@ -4,7 +4,9 @@
 
 ## 已验证
 
-实际命令：`pnpm typecheck`、`pnpm test`（33/33）、`pnpm build`、`pnpm test:e2e`（6/6）、`pnpm audit --prod` 均通过。端到端还包括真实 React 受控输入接受/拒绝回读、390px 窄窗口无横向溢出、无配置运行时无外部 HTTP 请求和无页面运行异常。
+初次合入：`pnpm typecheck`、`pnpm test`（33/33）、`pnpm build`、`pnpm test:e2e`（6/6）、`pnpm audit --prod` 均通过。端到端还包括真实 React 受控输入接受/拒绝回读、390px 窄窗口无横向溢出、无配置运行时无外部 HTTP 请求和无页面运行异常。
+
+后续执行前校验修复：先运行新增回归，得到 6 失败 / 33 通过；修复后 `pnpm test` 为 39/39，`pnpm typecheck`、`pnpm build:extension`、`pnpm test:e2e`（6/6）通过。
 
 - 严格共享合同：Memory、Source、Field、Task、SyncOperation、PublicQuery 与 Mapping。JSON Schema 和 Ajv standalone 代码提交到仓库；扩展不运行动态 Schema 编译。
 - 单元与存储测试：主体、确认、来源、敏感度、冲突、日期、未知键、幻觉 ID、旧 epoch、变更字段；IndexedDB 事务回滚、重开、v1→v2 升级、投影重建、删除和待发送队列清理。
@@ -25,6 +27,8 @@
 - 临时资料仅在 worker 内存中保留；任务持久化时去掉提案，防止间接落库。
 - 每次写入由后台串行重新检查授权、页面身份、字段值/结构、事实和来源版本，再由隔离内容脚本复核 DOM。
 - 晚到模型结果还需匹配完整扫描快照，网页/PDF 文字不能创造授权。
+- 已知标签和原生 email/date 类型在规划和执行前重新约束事实类型，防止模型把邮箱映射到姓名等错误字段。
+- 邮箱、日期范围、pattern、长度等约束在隔离的空白文档中预检，避免先把无效值暴露给网页再回滚；真实控件写入后的受控渲染回读仍保留。下拉/单选的重复选项值拒绝执行。
 - 删除清掉旧待发送值；outbox 目前只有未发送本地操作，正式已发送操作和服务器 base revision 仍由 #21/#23 实现，不能直接宣称同步可用。
 
 ## 仍需验收

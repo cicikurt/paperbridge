@@ -87,6 +87,21 @@ describe("strict contracts", () => {
   });
 });
 describe("bounded planning", () => {
+  it("never lets a model map another fact type into an explicitly known field", () => {
+    const n = note();
+    n.facts = n.facts.filter((f) => f.key !== "name");
+    const result = plan(snap, [n], [{ fieldId: "name", factId: "demo-email" }]);
+    expect(result.proposals).toHaveLength(0);
+  });
+  it("rechecks known field semantics at execution, even for a forged proposal", () => {
+    const t = task();
+    const p = {
+      ...t.proposals[0],
+      factId: "demo-email",
+      value: "alex@example.invalid",
+    };
+    expect(canExecute(t, t.epoch, snap, p, note())).toBe(false);
+  });
   it("rejects impossible validity dates", () => {
     expect(eligible({ ...note().facts[0], validUntil: "9999-99-99" })).toBe(
       false,
