@@ -29,6 +29,10 @@ export default defineConfig({
       },
     },
     permissions: ["sidePanel", "activeTab", "scripting"],
+    ...(mode === "pb005-debug" && {
+      name: "PaperBridge M1 — App Check Debug",
+      host_permissions: ["https://content-firebaseappcheck.googleapis.com/*"],
+    }),
     ...(mode === "pb008-debug" && {
       host_permissions: [`https://${hubHost(mode)}:8443/*`],
     }),

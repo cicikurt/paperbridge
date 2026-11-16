@@ -4,6 +4,7 @@ import type { Fact, Memory, Snapshot, Task } from "@paperbridge/contracts";
 import { demoMemory } from "@paperbridge/test-fixtures";
 import { request } from "../../lib/api";
 import { hasConfig, infer } from "../../lib/local-ai";
+import { localDebugBuild, requireLocalApp } from "../../lib/local-app";
 import { HubDiagnostic } from "./HubDiagnostic";
 import "./style.css";
 
@@ -465,6 +466,27 @@ export function App() {
       {view === "Settings" && (
         <>
           <h2>Settings & boundaries</h2>
+          {localDebugBuild && (
+            <>
+              <p>
+                Development App Check build. Keep this build and its debug token
+                private.
+              </p>
+              <button
+                disabled={busy || !hasConfig()}
+                onClick={() =>
+                  run(async () => {
+                    await requireLocalApp();
+                    setMessage(
+                      "App Check token obtained. Local model inference is not yet verified.",
+                    );
+                  })
+                }
+              >
+                Check M1 App Check
+              </button>
+            </>
+          )}
           <p>
             Private inference: ONLY_ON_DEVICE. No cloud fallback. No automatic
             submission, payment, signature or file upload.
