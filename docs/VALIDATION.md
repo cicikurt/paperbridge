@@ -2,6 +2,8 @@
 
 最新实现与测试见 [Chrome M1 验证记录](../team-doc/M1/VALIDATION.md)。下文为 2026-11-15 的规划阶段记录，不能代表当前实现状态。
 
+Android APK、模拟器和目标真机的验收进度见 [PB-006 实测记录](../team-doc/PB-006/MILESTONE.md#实测记录)。
+
 2026-11-15 的规划核查记录如下。2026-11-16 的 Web 骨架构建、独立 Gradle 入口及实机待验项见 [PB-001 验收记录](../team-doc/PB-001/MILESTONE.md#实测记录)。
 
 ## 已检查
