@@ -31,11 +31,25 @@ pnpm dev:demo
 
 ## 测试
 
+从仓库根目录运行与 Web CI 相同的检查：
+
 ```sh
+gitleaks git --redact=100 --log-opts=HEAD .
+pnpm install --frozen-lockfile
 pnpm contracts:generate
+git diff --exit-code HEAD -- packages/contracts/schemas.json packages/contracts/src/validators.js packages/contracts/src/validators.d.ts
 pnpm typecheck
 pnpm test
 pnpm build
+pnpm lint
+pnpm check:deps
+```
+
+密钥扫描使用 Gitleaks 8.30.1 和完整 Git 历史。类型检查先生成 WXT 配置，测试和依赖检查会用到它。
+
+另行执行浏览器自动化和生产依赖审计：
+
+```sh
 pnpm exec playwright install chromium
 pnpm test:e2e
 pnpm audit --prod

@@ -2,7 +2,10 @@ import { it, expect, beforeEach, afterEach, vi } from "vitest";
 import { FormAdapter } from "../apps/extension/lib/dom";
 let adapter: FormAdapter;
 beforeEach(() => {
-  vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}] as any);
+  const rect = new DOMRect();
+  vi.spyOn(Element.prototype, "getClientRects").mockReturnValue(
+    Object.assign([rect], { item: (index: number) => (index === 0 ? rect : null) }),
+  );
   document.body.innerHTML = "";
   adapter = new FormAdapter(document);
 });

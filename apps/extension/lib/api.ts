@@ -1,5 +1,5 @@
 import { browser } from "wxt/browser";
-export async function request<T = any>(
+export async function request<T = unknown>(
   action: string,
   payload: unknown = {},
 ): Promise<T> {

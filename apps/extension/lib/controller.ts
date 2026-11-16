@@ -3,6 +3,7 @@ import { canExecute, plan, transition } from "@paperbridge/core";
 import {
   validateMappings,
   validateMemory,
+  type Mapping,
   type Memory,
   type Snapshot,
   type Task,
@@ -40,6 +41,7 @@ async function persist(task: Task) {
   transientTask = transientNotes.length ? task : undefined;
   return task;
 }
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- The existing message payload shape varies by action.
 export async function handle(action: string, payload: any = {}) {
   switch (action) {
     case "state":
@@ -161,16 +163,17 @@ export async function handle(action: string, payload: any = {}) {
       // IDs must be in the current eligible candidate set; core also checks eligibility.
       const notes = await listNotes();
       const ids = new Set(notes.flatMap((n) => n.facts.map((f) => f.id)));
+      const mappings = payload.mappings as Mapping[];
       if (
-        payload.mappings.some(
-          (m: any) =>
+        mappings.some(
+          (m) =>
             !ids.has(m.factId) || !s.fields.some((f) => f.id === m.fieldId),
         )
       )
         throw new Error("REJECTED");
       return persist({
         ...transition(t, "preview"),
-        ...plan(s, notes, payload.mappings),
+        ...plan(s, notes, mappings),
       });
     }
     case "authorize": {
