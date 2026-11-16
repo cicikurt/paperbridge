@@ -1,12 +1,20 @@
 # PaperBridge Android
 
-独立的 Gradle 工程。使用 JDK 17，设置 `JAVA_HOME` 指向 JDK；Gradle Wrapper 固定为 8.10.2（`-all` 发行包），首次在空缓存运行会下载并校验 Gradle。
+独立的 Gradle 工程。设置 `JAVA_HOME` 指向 JDK 17，`ANDROID_HOME` 指向装有 Android SDK Platform 35、Build Tools 35.0.0 和 Platform Tools 的 SDK 目录。Gradle Wrapper 固定为 8.10.2，首次运行会下载并校验 Gradle。
 
-从仓库根目录检查：
+从仓库根目录执行：
 
 | 平台 | 命令 |
 | --- | --- |
-| Windows | `apps\android\gradlew.bat -p apps/android projects` |
-| macOS / Linux | `sh apps/android/gradlew -p apps/android projects` |
+| Windows | `apps\android\gradlew.bat -p apps/android :app:assembleDebug` |
+| macOS / Linux | `sh apps/android/gradlew -p apps/android :app:assembleDebug` |
 
-预期显示根项目 `paperbridge-android` 和 `BUILD SUCCESSFUL`。当前入口无需 Android SDK。应用模块、构建版本组合、APK 和真机验证由 [PB-006](../../issues/PB-006.md) 接手。
+APK 位于 `apps/android/app/build/outputs/apk/debug/app-debug.apk`。先用 `adb devices -l` 选定设备，再执行 `adb -s <serial> install -r apps/android/app/build/outputs/apk/debug/app-debug.apk`，打开 PaperBridge 诊断页。缺少 Firebase 配置时，页面显示「Firebase 尚未配置」，可继续使用手动输入。
+
+## 开发用 Firebase 配置
+
+1. 在开发用 Firebase 项目注册包名 `com.paperbridge.android`，按官方指南启用 AI Logic 和 App Check。将对应的 `google-services.json` 放在 `apps/android/app/`，重新构建 Debug APK。 [Firebase Android 指南](https://firebase.google.com/docs/ai-logic/hybrid/android/get-started)
+2. 在各测试设备的本机 Logcat 中查看 App Check 调试 token，并在开发项目注册。配置、调试 token 和测试 APK 留在本机。 [App Check 调试配置](https://firebase.google.com/docs/app-check/android/debug-provider)
+3. 打开诊断页查看模型状态。显示 `DOWNLOADABLE` 时点击下载。显示 `AVAILABLE` 时分别运行文本和图片测试。页面展示来源、输出、耗时和 SDK 提供的模型版本。两个测试发送固定的虚构样例，手动输入区独立保留。
+
+构建、模拟器与目标真机的命令和通过条件见 [PB-006 验收清单](../../team-doc/PB-006/MILESTONE.md)。
