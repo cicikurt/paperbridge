@@ -1,6 +1,7 @@
 import { eligible } from "@paperbridge/core";
 import {
   validateMappings,
+  type Mapping,
   type Memory,
   type Snapshot,
 } from "@paperbridge/contracts";
@@ -77,11 +78,12 @@ export async function infer(snapshot: Snapshot, notes: Memory[]) {
     ]);
     if (result.response.inferenceSource !== InferenceSource.ON_DEVICE)
       throw new Error("Unverified inference");
-    const mappings = JSON.parse(result.response.text());
+    const parsed: unknown = JSON.parse(result.response.text());
+    if (!validateMappings(parsed)) throw new Error("Invalid suggestions");
+    const mappings = parsed as Mapping[];
     if (
-      !validateMappings(mappings) ||
       mappings.some(
-        (m: any) =>
+        (m) =>
           !fields.some((f) => f.id === m.fieldId) ||
           !facts.some((f) => f.id === m.factId),
       )

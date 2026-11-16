@@ -73,7 +73,7 @@ export class FormAdapter {
     );
     for (const el of all) {
       if (used.has(el) || !this.visible(el)) continue;
-      let type =
+      const type =
         el instanceof HTMLSelectElement
           ? "select"
           : el instanceof HTMLTextAreaElement

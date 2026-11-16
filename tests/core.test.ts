@@ -62,7 +62,7 @@ describe("strict contracts", () => {
     expect(validateMemory(note())).toBe(true);
     expect(validateMemory({ ...note(), exfiltrate: true })).toBe(false);
     const n = note();
-    (n.facts[0].source as any).url = "secret";
+    Object.assign(n.facts[0].source, { url: "secret" });
     expect(validateMemory(n)).toBe(false);
     expect(validateMemory({ ...note(), revision: "1" })).toBe(false);
   });
@@ -112,16 +112,16 @@ describe("bounded planning", () => {
     expect(p.proposals).toHaveLength(1);
     expect(p.missing).toHaveLength(1);
   });
-  it.each(["other", "example"])("rejects %s subject", (subject) => {
+  it.each(["other", "example"] as const)("rejects %s subject", (subject) => {
     const n = note();
-    n.facts[0].subject = subject as any;
+    n.facts[0].subject = subject;
     expect(plan(snap, [n]).proposals).toHaveLength(0);
   });
-  it.each(["confirmed", "conflict", "sensitive"])(
+  it.each(["confirmed", "conflict", "sensitive"] as const)(
     "checks %s independently",
     (key) => {
       const n = note();
-      (n.facts[0] as any)[key] = key !== "confirmed";
+      n.facts[0][key] = key !== "confirmed";
       expect(plan(snap, [n]).proposals).toHaveLength(0);
     },
   );

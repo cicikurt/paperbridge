@@ -1,6 +1,7 @@
 import Ajv from "ajv";
 import standaloneCode from "ajv/dist/standalone/index.js";
 import { writeFileSync } from "node:fs";
+import { URL } from "node:url";
 const str = { type: "string", maxLength: 2000 };
 const id = { type: "string", minLength: 1, maxLength: 128 };
 const integer = { type: "integer", minimum: 0 };

@@ -73,7 +73,7 @@ export function App() {
       }
       if (!stop.current) {
         setTask(
-          await request("finish", {
+          await request<Task>("finish", {
             taskId: authorized.id,
             epoch: authorized.epoch,
           }),
@@ -88,7 +88,7 @@ export function App() {
   async function pause() {
     stop.current = true;
     setConsent(false);
-    await request("pause")
+    await request<Task>("pause")
       .then(setTask)
       .then(() =>
         setMessage("Paused. Rescan to continue; old suggestions are invalid."),
@@ -295,7 +295,7 @@ export function App() {
                   disabled={busy}
                   onClick={() =>
                     run(async () => {
-                      setTask(await request("cancel"));
+                      setTask(await request<Task>("cancel"));
                       setConsent(false);
                       setMessage("Cancelled.");
                     })
