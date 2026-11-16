@@ -23,7 +23,7 @@
 - [x] **接 Lint**。新增 `pnpm lint`，覆盖技术方案列出的源码与测试。排除构建、缓存与生成代码。运行真实脚本，核对当前源码通过并且失败会使步骤退出非零。
 - [x] **接模块边界**。新增 `pnpm check:deps`，按技术方案的来源和目标设错误级规则。检查解析结果包含现有的 `core → contracts` 和 `extension → test-fixtures`，且允许根测试导入被测代码。检查启用的 TypeScript 配置能解析类型导入和项目实际使用的包名。
 - [x] **接密钥扫描**。固定并校验 Gitleaks CLI，在完整历史上运行 `gitleaks git --redact=100 --log-opts=HEAD .`。核对基线扫描结果，并确认命中信息经脱敏处理。
-- [ ] **核对 PR 模板**。检查实际 GitHub PR 表单是否载入现有模板。在验证栏分别填写 CI／虚构样例、浏览器自动化、实机结果与未覆盖项。只有需要澄清填写方式时补改模板。
+- [x] **核对 PR 模板**。检查实际 GitHub PR 表单是否载入现有模板。在验证栏分别填写 CI／虚构样例、浏览器自动化、实机结果与未覆盖项。只有需要澄清填写方式时补改模板。
 
 **通过条件**为新增检查从 workflow 的实际入口运行，重复使用同一份配置，干净代码能通过。
 
@@ -37,16 +37,16 @@
 
 ## 5. 复查与交接
 
-- [ ] **核对正常 workflow 运行结果**。在干净的实现 PR checkout 检查整条链路。记录 Actions run URL、提交 SHA、runner、工具版本、命令及结果。GitHub run 尚未执行时，保留该项待办，并附本地证据。
+- [x] **核对正常 workflow 运行结果**。在干净的实现 PR checkout 检查整条链路。记录 Actions run URL、提交 SHA、runner、工具版本、命令及结果。GitHub run 尚未执行时，保留该项待办，并附本地证据。
 - [x] **核对变更和证据**。查看 `git diff`、`git diff --check`，确认包含必要锁文件与配置，临时反例、密钥、缓存和构建产物留在本机。分别记录 CI、浏览器自动化和实机证据。Firebase `ON_DEVICE`、App Check、Android 与 Hub 的设备验收继续由各自任务记录。
 
 | 验收记录 | 实际结果与证据 |
 | --- | --- |
-| 干净 checkout 的 Web CI | Windows x64；基线 `2f6e71b` 及实现 `1c6de0f`，Node 24.21.0 / pnpm 11.25.0。实现 checkout 的历史扫描、冻结安装、合同生成及差异检查、类型检查、39 项 Vitest、扩展和 demo 构建、Lint、依赖检查均通过。GitHub Actions 待验证。 |
+| 干净 checkout 的 Web CI | Windows x64；基线 `2f6e71b` 及实现 `1c6de0f`，Node 24.21.0 / pnpm 11.25.0。实现 checkout 的历史扫描、冻结安装、合同生成及差异检查、类型检查、39 项 Vitest、扩展和 demo 构建、Lint、依赖检查均通过。[GitHub Actions](https://github.com/cicikurt/paperbridge/actions/runs/43818497237) 全部成功：PR #47 head `8837976deaed0c54060a7a89b92c8250bdc873c5`；GitHub 托管 ubuntu-24.04（镜像 20261111.370），Node 24.22.2、pnpm 11.25.0、Gitleaks 8.30.1。 |
 | 错误 Schema 返回非零 | 临时 checkout 把实际字符串类型改为非法值，`pnpm contracts:generate` 退出 1，Ajv 指向 `properties/facts/items/properties/value/type`。 |
 | 历史 canary 返回非零 | Gitleaks 8.30.1（校验官方 Windows 发布包的 SHA-256），同 CI 参数：正常历史退出 0；移除样例后仍以 1 退出，命中本地临时提交 `af496da` 的 `pb004-test-canary.txt`，规则 `github-pat`，报告中的 `Match` 和 `Secret` 均为 `REDACTED`。 |
 | 禁止依赖返回非零 | `pnpm check:deps` 报告 `shared-no-products: packages/core/src/pb004-probe.ts → apps/extension/lib/dom.ts`，退出 1；删除探针后退出 0。JSON 依赖图核实了 core、fixtures、extension 的工作区包导入、类型导入和根测试导入。 |
-| GitHub PR 模板和证据分栏 | 保留现有模板入口，明确 CI／虚构样例、浏览器自动化、实机／设备端模型及未覆盖项。实际网页表单待核对。 |
+| GitHub PR 模板和证据分栏 | 保留现有模板入口，明确 CI／虚构样例、浏览器自动化、实机／设备端模型及未覆盖项。从 GitHub 的实际新建 PR 表单核对：选中 `main ← codex/pb-004-web-ci` 时，描述框自动带出原模板的「改动」「验证」段落。[草稿 PR #47](https://github.com/cicikurt/paperbridge/pull/47) 按新版字段填写了证据。 |
 
 - Lint 反例：临时 TypeScript 文件使用显式 `any`，`pnpm lint` 以 `@typescript-eslint/no-explicit-any` 退出 1；删除探针后退出 0。
 - 浏览器自动化：本轮未运行 `pnpm test:e2e`。实机：未验证 Chrome 工具栏授权、Firebase `ON_DEVICE`、App Check、Android 或 Hub。
