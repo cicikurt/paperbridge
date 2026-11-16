@@ -5,50 +5,21 @@ import {
   type Memory,
   type Snapshot,
 } from "@paperbridge/contracts";
-export const hasConfig = () =>
-  !!(
-    import.meta.env.WXT_FIREBASE_PROJECT_ID &&
-    import.meta.env.WXT_FIREBASE_API_KEY &&
-    import.meta.env.WXT_FIREBASE_APP_ID &&
-    import.meta.env.WXT_APP_CHECK_SITE_KEY
-  );
+import { hasConfig, requireLocalApp } from "./local-app";
+export { hasConfig } from "./local-app";
 export async function infer(snapshot: Snapshot, notes: Memory[]) {
   if (!hasConfig())
     throw new Error(
       "Firebase / App Check is not configured. Manual matching remains available.",
     );
-  const [
-    { initializeApp, getApps },
-    {
-      getAI,
-      getGenerativeModel,
-      GoogleAIBackend,
-      InferenceMode,
-      InferenceSource,
-    },
-    { initializeAppCheck, ReCaptchaEnterpriseProvider },
-  ] = await Promise.all([
-    import("firebase/app"),
-    import("firebase/ai"),
-    import("firebase/app-check"),
-  ]);
-  let app = getApps().find((a) => a.name === "paperbridge-local");
-  if (!app) {
-    app = initializeApp(
-      {
-        projectId: import.meta.env.WXT_FIREBASE_PROJECT_ID,
-        apiKey: import.meta.env.WXT_FIREBASE_API_KEY,
-        appId: import.meta.env.WXT_FIREBASE_APP_ID,
-      },
-      "paperbridge-local",
-    );
-    initializeAppCheck(app, {
-      provider: new ReCaptchaEnterpriseProvider(
-        import.meta.env.WXT_APP_CHECK_SITE_KEY,
-      ),
-      isTokenAutoRefreshEnabled: true,
-    });
-  }
+  const app = await requireLocalApp();
+  const {
+    getAI,
+    getGenerativeModel,
+    GoogleAIBackend,
+    InferenceMode,
+    InferenceSource,
+  } = await import("firebase/ai");
   const model = getGenerativeModel(
     getAI(app, { backend: new GoogleAIBackend() }),
     { mode: InferenceMode.ONLY_ON_DEVICE },
