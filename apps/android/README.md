@@ -9,12 +9,12 @@
 | Windows | `apps\android\gradlew.bat -p apps/android :app:assembleDebug` |
 | macOS / Linux | `sh apps/android/gradlew -p apps/android :app:assembleDebug` |
 
-APK 位于 `apps/android/app/build/outputs/apk/debug/app-debug.apk`。先用 `adb devices -l` 选定设备，再执行 `adb -s <serial> install -r apps/android/app/build/outputs/apk/debug/app-debug.apk`，打开 PaperBridge 诊断页。缺少 Firebase 配置时，页面显示「Firebase 尚未配置」，可继续使用手动输入。
+APK 位于 `apps/android/app/build/outputs/apk/debug/app-debug.apk`。先用 `adb devices -l` 选定设备，再执行 `adb -s <serial> install -r apps/android/app/build/outputs/apk/debug/app-debug.apk`，从系统桌面打开 PaperBridge。「当前任务」可发起端侧地点提取，「记忆」可编辑临时草稿，「设置」可检查模型并打开 PB-006 诊断页。缺少 Firebase 配置时，页面显示「Firebase 尚未配置」，临时草稿仍可编辑。
 
 ## 开发用 Firebase 配置
 
 1. 在开发用 Firebase 项目注册包名 `com.paperbridge.android`，按官方指南启用 AI Logic 和 App Check。将对应的 `google-services.json` 放在 `apps/android/app/`，重新构建 Debug APK。 [Firebase Android 指南](https://firebase.google.com/docs/ai-logic/hybrid/android/get-started)
 2. 在各测试设备的本机 Logcat 中查看 App Check 调试 token，并在开发项目注册。配置、调试 token 和测试 APK 留在本机。 [App Check 调试配置](https://firebase.google.com/docs/app-check/android/debug-provider)
-3. 打开诊断页查看模型状态。显示 `DOWNLOADABLE` 时点击下载。显示 `AVAILABLE` 时分别运行文本和图片测试。页面展示来源、输出、耗时和 SDK 提供的模型版本。两个测试发送固定的虚构样例，手动输入区独立保留。
+3. 在「设置」查看模型状态。显示 `DOWNLOADABLE` 时点击下载。显示 `AVAILABLE` 后，在「当前任务」输入虚构样例 `The meeting is in Paris.`，点击「开始端侧提取」。成功时页面显示待核对的 `Paris`、来源、耗时和可读的模型版本。可从设置进入诊断页，另行运行 PB-006 的固定文本和图片样例。
 
-构建、模拟器与目标真机的命令和通过条件见 [PB-006 验收清单](../../team-doc/PB-006/MILESTONE.md)。
+普通 APK 的构建、模拟器与目标真机验收见 [PB-018 验收清单](../../team-doc/PB-018/MILESTONE.md)。诊断样例的验收见 [PB-006 验收清单](../../team-doc/PB-006/MILESTONE.md)。

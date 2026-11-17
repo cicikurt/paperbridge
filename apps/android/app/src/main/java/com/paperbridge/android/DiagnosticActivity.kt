@@ -4,25 +4,12 @@ import android.app.Activity
 import android.graphics.BitmapFactory
 import android.os.Build
 import android.os.Bundle
-import android.os.SystemClock
 import android.view.WindowInsets
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import com.google.firebase.Firebase
-import com.google.firebase.FirebaseApp
-import com.google.firebase.ai.InferenceMode
-import com.google.firebase.ai.InferenceSource
-import com.google.firebase.ai.OnDeviceConfig
-import com.google.firebase.ai.ai
-import com.google.firebase.ai.ondevice.DownloadStatus
-import com.google.firebase.ai.ondevice.FirebaseAIOnDevice
-import com.google.firebase.ai.ondevice.OnDeviceModelStatus
-import com.google.firebase.ai.type.GenerativeBackend
-import com.google.firebase.ai.type.PublicPreviewAPI
-import com.google.firebase.ai.type.content
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -34,9 +21,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 
-@OptIn(PublicPreviewAPI::class)
-@Suppress("DEPRECATION")
 class DiagnosticActivity : Activity() {
+    private val adapter by lazy { FirebaseLocalModelAdapter(this) }
     private lateinit var modelStatus: TextView
     private lateinit var downloadProgress: TextView
     private lateinit var result: TextView
@@ -45,16 +31,13 @@ class DiagnosticActivity : Activity() {
     private lateinit var textButton: Button
     private lateinit var imageButton: Button
 
-    private var configured = false
-    private var status: OnDeviceModelStatus? = null
+    private var status: ModelStatus? = null
     private var foreground: CoroutineScope? = null
     private var busy = false
     private var requestPending = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        configured = FirebaseApp.initializeApp(this) != null
-
         val padding = (16 * resources.displayMetrics.density).toInt()
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -71,7 +54,9 @@ class DiagnosticActivity : Activity() {
         setContentView(scroll)
 
         column.addText("PaperBridge · 已启动").textSize = 22f
-        modelStatus = column.addText(if (configured) "等待检查模型" else "Firebase 尚未配置")
+        modelStatus = column.addText(
+            (if (adapter.configured) ModelStatus.NOT_CHECKED else ModelStatus.NOT_CONFIGURED).label,
+        )
         downloadProgress = column.addText("")
         checkButton = column.addButton("检查模型", ::checkModel)
         downloadButton = column.addButton("下载模型", ::downloadModel)
@@ -89,7 +74,7 @@ class DiagnosticActivity : Activity() {
     override fun onResume() {
         super.onResume()
         foreground = CoroutineScope(Dispatchers.Main.immediate)
-        if (configured) checkModel()
+        if (adapter.configured) checkModel()
     }
 
     override fun onPause() {
@@ -103,10 +88,10 @@ class DiagnosticActivity : Activity() {
     }
 
     private fun updateButtons() {
-        val canUseModel = configured && foreground != null && !busy
+        val canUseModel = adapter.configured && foreground != null && !busy
         checkButton.isEnabled = canUseModel
-        downloadButton.isEnabled = canUseModel && status == OnDeviceModelStatus.DOWNLOADABLE
-        textButton.isEnabled = canUseModel && status == OnDeviceModelStatus.AVAILABLE
+        downloadButton.isEnabled = canUseModel && status == ModelStatus.DOWNLOADABLE
+        textButton.isEnabled = canUseModel && status == ModelStatus.READY
         imageButton.isEnabled = textButton.isEnabled
     }
 
@@ -114,31 +99,16 @@ class DiagnosticActivity : Activity() {
 
     private suspend fun refreshModelStatus() {
         status = null
-        modelStatus.text = "正在检查模型…"
-        val currentStatus = withTimeout(20_000) { FirebaseAIOnDevice.checkStatus() }
+        modelStatus.text = ModelStatus.CHECKING.label
+        val currentStatus = withTimeout(CHECK_TIMEOUT_MS) { adapter.check() }
         currentCoroutineContext().ensureActive()
         status = currentStatus
-        modelStatus.text = when (currentStatus) {
-            OnDeviceModelStatus.UNAVAILABLE -> "UNAVAILABLE · 本机暂无法使用端侧 AI，可手动继续"
-            OnDeviceModelStatus.DOWNLOADABLE -> "DOWNLOADABLE · 可下载模型"
-            OnDeviceModelStatus.DOWNLOADING -> "DOWNLOADING · 模型正在下载，可稍后重新检查"
-            OnDeviceModelStatus.AVAILABLE -> "AVAILABLE · 模型已就绪"
-            else -> "模型状态未知，可重新检查或手动继续"
-        }
+        modelStatus.text = currentStatus.label
     }
 
     private fun downloadModel() = runOperation(downloadProgress) {
         downloadProgress.text = "正在启动模型下载…"
-        FirebaseAIOnDevice.download().collect { progress ->
-            currentCoroutineContext().ensureActive()
-            downloadProgress.text = when (progress) {
-                is DownloadStatus.DownloadStarted -> "开始下载 · 共 ${progress.bytesToDownload} 字节"
-                is DownloadStatus.DownloadInProgress -> "已下载 ${progress.totalBytesDownloaded} 字节"
-                is DownloadStatus.DownloadCompleted -> "模型下载完成"
-                is DownloadStatus.DownloadFailed -> "模型下载失败（${progress.exception.javaClass.simpleName}），可手动继续"
-                else -> "模型下载状态未知"
-            }
-        }
+        adapter.download { downloadProgress.text = it }
         refreshModelStatus()
     }
 
@@ -146,41 +116,32 @@ class DiagnosticActivity : Activity() {
         requestPending = true
         val label = if (withImage) "图片" else "文本"
         result.text = "正在运行${label}测试…"
-        val startedAt = SystemClock.elapsedRealtime()
-        val response = withTimeout(60_000) {
-            val model = Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
-                modelName = "",
-                onDeviceConfig = OnDeviceConfig(mode = InferenceMode.ONLY_ON_DEVICE),
-            )
+        val response = withTimeout(INFERENCE_TIMEOUT_MS) {
             if (withImage) {
                 val bitmap = BitmapFactory.decodeResource(resources, R.drawable.red_circle)
-                model.generateContent(content {
-                    image(bitmap)
-                    text("What color is the circle? Return only the color.")
-                })
+                adapter.diagnoseImage(bitmap)
             } else {
-                model.generateContent("Extract the city name: The meeting is in Paris. Return only the city name.")
+                adapter.extractLocation("The meeting is in Paris.")
             }
         }
         currentCoroutineContext().ensureActive()
         val output = response.text?.trim().orEmpty()
         val expected = if (withImage) "red" else "Paris"
         val correct = output.trimEnd('.', '!').equals(expected, ignoreCase = true)
-        val local = response.inferenceSource == InferenceSource.ON_DEVICE
+        val local = response.source == ModelSource.ON_DEVICE
         val outcome = when {
             !local -> "推理来源未通过核验"
             !correct -> "输出与预期 $expected 不符"
             else -> "通过"
         }
-        val source = if (local) "ON_DEVICE" else response.inferenceSource.toString()
-        val version = response.modelVersion?.takeIf { it.isNotBlank() } ?: "未能读取"
-        val elapsed = SystemClock.elapsedRealtime() - startedAt
-        result.text = "${label}测试 · $outcome\n来源 $source · ${elapsed} ms\n模型 $version\n输出 ${output.ifEmpty { "空" }}"
+        val version = response.modelVersion ?: "未能读取"
+        result.text =
+            "${label}测试 · $outcome\n来源 ${response.source} · ${response.elapsedMs} ms\n模型 $version\n输出 ${output.ifEmpty { "空" }}"
     }
 
     private fun runOperation(errorView: TextView, block: suspend () -> Unit) {
         val scope = foreground ?: return
-        if (busy || !configured) return
+        if (busy || !adapter.configured) return
         busy = true
         updateButtons()
         scope.launch {
