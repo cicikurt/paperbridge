@@ -8,6 +8,8 @@ Android APK、模拟器和目标真机的验收进度见 [PB-006 实测记录](.
 
 Android 原生任务入口、取消和恢复的验收见 [PB-018 实测记录](../team-doc/PB-018/MILESTONE.md#实测记录)。
 
+Android 系统选图、断网 OCR、来源确认和保存范围见 [PB-019 实测记录](../team-doc/PB-019/MILESTONE.md#实测记录)。
+
 Android 本机记忆的双端合同、SQLite 事务与 API 35 模拟器验收见 [PB-020 实测记录](../team-doc/PB-020/MILESTONE.md#实测记录)。
 
 Chrome 公开查证、Firebase App Check 和 Grounding 的实测证据及待验条件见 [PB-007 实测记录](../team-doc/PB-007/MILESTONE.md#实测记录)。

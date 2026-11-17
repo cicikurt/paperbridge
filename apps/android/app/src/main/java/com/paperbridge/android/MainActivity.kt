@@ -21,9 +21,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
@@ -32,8 +37,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+    private val repository by lazy { MemoryRepository(MemoryDatabase.open(applicationContext)) }
     private val model by viewModels<TaskViewModel> {
         viewModelFactory {
             initializer {
@@ -44,7 +51,18 @@ class MainActivity : ComponentActivity() {
     private val memoryModel by viewModels<MemoryViewModel> {
         viewModelFactory {
             initializer {
-                MemoryViewModel(MemoryRepository(MemoryDatabase.open(applicationContext)))
+                MemoryViewModel(repository)
+            }
+        }
+    }
+    private val imageModel by viewModels<ImageImportViewModel> {
+        viewModelFactory {
+            initializer {
+                ImageImportViewModel(
+                    read = { readImportImage(applicationContext.contentResolver, it) },
+                    ocr = BundledImageOcr(),
+                    save = { id, facts -> repository.save(id, facts, expectedRevision = 0) },
+                )
             }
         }
     }
@@ -53,17 +71,29 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            PaperBridgeScreen(model, memoryModel) { startActivity(Intent(this, DiagnosticActivity::class.java)) }
+            PaperBridgeScreen(model, memoryModel, imageModel) {
+                startActivity(Intent(this, DiagnosticActivity::class.java))
+            }
         }
     }
 }
 
 @Composable
-internal fun PaperBridgeScreen(model: TaskViewModel, memoryModel: MemoryViewModel, openDiagnostics: () -> Unit) {
+internal fun PaperBridgeScreen(
+    model: TaskViewModel,
+    memoryModel: MemoryViewModel,
+    imageModel: ImageImportViewModel? = null,
+    openDiagnostics: () -> Unit,
+) {
     val state by model.state.collectAsStateWithLifecycle()
+    val importState = imageModel?.state?.collectAsStateWithLifecycle()?.value
     LifecycleResumeEffect(model) {
         model.enterForeground()
-        onPauseOrDispose { model.leaveForeground() }
+        imageModel?.enterForeground()
+        onPauseOrDispose {
+            model.leaveForeground()
+            imageModel?.leaveForeground()
+        }
     }
     MaterialTheme {
         Scaffold { insets ->
@@ -83,6 +113,7 @@ internal fun PaperBridgeScreen(model: TaskViewModel, memoryModel: MemoryViewMode
                     }
                 }
                 val scroll = key(state.page) { rememberScrollState() }
+                val scope = rememberCoroutineScope()
                 Column(
                     Modifier.fillMaxWidth().verticalScroll(scroll).padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -90,17 +121,24 @@ internal fun PaperBridgeScreen(model: TaskViewModel, memoryModel: MemoryViewMode
                     when (state.page) {
                         TaskPage.TASK -> TaskContent(state, model)
                         TaskPage.MEMORY -> {
-                            MemoryContent(memoryModel, state.manualTask, model::addManualFact, model::endManualTask)
-                            Text("临时草稿", style = MaterialTheme.typography.titleLarge)
-                            Text("草稿仅保留在当前运行的应用中。")
-                            OutlinedTextField(
-                                value = state.draft,
-                                onValueChange = model::editDraft,
-                                label = { Text("草稿内容") },
-                                modifier = Modifier.fillMaxWidth(),
-                                minLines = 3,
-                                maxLines = 6,
-                            )
+                            if (imageModel != null && importState != null) {
+                                ImageImportContent(imageModel, importState, state.manualTask, model) {
+                                    scope.launch { scroll.animateScrollTo(0) }
+                                }
+                            }
+                            if (importState == null || importState.phase == ImportPhase.IDLE) {
+                                MemoryContent(memoryModel, state.manualTask, model::addManualFact, model::endManualTask)
+                                Text("临时草稿", style = MaterialTheme.typography.titleLarge)
+                                Text("草稿仅保留在当前运行的应用中。")
+                                OutlinedTextField(
+                                    value = state.draft,
+                                    onValueChange = model::editDraft,
+                                    label = { Text("草稿内容") },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    minLines = 3,
+                                    maxLines = 6,
+                                )
+                            }
                         }
                         TaskPage.SETTINGS -> {
                             Text("端侧模型", style = MaterialTheme.typography.titleLarge)
@@ -171,7 +209,14 @@ private fun TaskContent(state: TaskUiState, model: TaskViewModel) {
         Text("手动任务进行中", style = MaterialTheme.typography.titleMedium)
         Text("仅本次资料")
         if (manual.facts.isEmpty()) Text("尚无仅本次资料")
-        for (fact in manual.facts) Text("${fact.key.label} · ${fact.value}")
+        var source by remember(manual.id) { mutableStateOf<Source?>(null) }
+        for (fact in manual.facts) {
+            Text("${fact.key.label} · ${fact.value}")
+            if (fact.source.id.startsWith("image:")) {
+                TextButton(onClick = { source = fact.source }) { Text("来源详情") }
+            }
+        }
+        source?.let { SourceDetails(it, null) { source = null } }
         Button(onClick = { model.select(TaskPage.MEMORY) }) { Text("添加仅本次资料") }
         Button(onClick = model::endManualTask) { Text("结束手动任务") }
         Button(onClick = model::endManualTask) { Text("取消手动任务") }

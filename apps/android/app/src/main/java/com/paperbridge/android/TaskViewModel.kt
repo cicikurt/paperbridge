@@ -101,11 +101,13 @@ internal class TaskViewModel(
 
     fun endManualTask() = mutableState.update { it.copy(manualTask = null) }
 
-    fun addManualFact(taskId: String, fact: Fact): Boolean {
+    fun addManualFact(taskId: String, fact: Fact): Boolean = addManualFacts(taskId, listOf(fact))
+
+    fun addManualFacts(taskId: String, facts: List<Fact>): Boolean {
         val state = mutableState.value
         val task = state.manualTask ?: return false
-        if (task.id != taskId) return false
-        return mutableState.compareAndSet(state, state.copy(manualTask = task.copy(facts = task.facts + fact)))
+        if (!state.foreground || task.id != taskId) return false
+        return mutableState.compareAndSet(state, state.copy(manualTask = task.copy(facts = task.facts + facts)))
     }
 
     fun enterForeground() {

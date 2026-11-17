@@ -114,19 +114,7 @@ internal fun MemoryContent(
     TextButton(onClick = { clearing = true }, enabled = !state.busy) { Text("清空本机记忆") }
 
     details?.let { entry ->
-        AlertDialog(
-            onDismissRequest = { details = null },
-            title = { Text("事实来源") },
-            text = {
-                Column {
-                    Text(entry.fact.source.label)
-                    Text("来源版本 ${entry.fact.source.revision}")
-                    entry.sourceDevice()?.let { Text(it) }
-                    if (!entry.fact.source.available) Text("来源不可用")
-                }
-            },
-            confirmButton = { TextButton(onClick = { details = null }) { Text("关闭") } },
-        )
+        SourceDetails(entry.fact.source, entry.sourceDevice()) { details = null }
     }
     deletion?.let { entry ->
         MemoryConfirmation("删除这条事实？", { deletion = null }) {
@@ -152,12 +140,30 @@ private fun MemoryEntry.sourceDevice(): String? {
 }
 
 @Composable
-private fun <T> MemoryChoice(
-    label: String, selected: T, options: List<T>, text: (T) -> String, enabled: Boolean, select: (T) -> Unit,
+internal fun SourceDetails(source: Source, device: String?, dismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = dismiss,
+        title = { Text("事实来源") },
+        text = {
+            Column {
+                Text(source.label)
+                Text("来源版本 ${source.revision}")
+                device?.let { Text(it) }
+                if (!source.available) Text("来源不可用")
+                if (source.id.startsWith("image:")) Text("原图仅用于导入时预览。")
+            }
+        },
+        confirmButton = { TextButton(onClick = dismiss) { Text("关闭") } },
+    )
+}
+
+@Composable
+internal fun <T> MemoryChoice(
+    label: String, selected: T?, options: List<T>, text: (T) -> String, enabled: Boolean, select: (T) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     Column {
-        TextButton(onClick = { expanded = true }, enabled = enabled) { Text("$label · ${text(selected)}") }
+        TextButton(onClick = { expanded = true }, enabled = enabled) { Text("$label · ${selected?.let(text) ?: "请选择"}") }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             for (item in options) {
                 DropdownMenuItem(text = { Text(text(item)) }, onClick = {
