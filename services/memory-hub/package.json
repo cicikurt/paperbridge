@@ -1,0 +1,21 @@
+{
+  "name": "@paperbridge/memory-hub",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "start": "node dist/server.js",
+    "migrate": "node dist/migrate.js",
+    "test": "pnpm run build && node --test test/health.test.mjs"
+  },
+  "dependencies": {
+    "fastify": "^5.12.8",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@types/pg": "^8.20.0",
+    "typescript": "^5.9.3"
+  }
+}

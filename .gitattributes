@@ -1,2 +1,4 @@
 apps/android/gradlew text eol=lf
 apps/android/gradlew.bat text eol=crlf
+infra/hub/*.sh text eol=lf
+services/memory-hub/migrations/*.sql text eol=lf
