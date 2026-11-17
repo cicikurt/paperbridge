@@ -63,12 +63,40 @@ export function valueFor(field: Field, fact: Fact): string | undefined {
   if (field.maxLength >= 0 && fact.value.length > field.maxLength) return;
   return fact.value;
 }
+/** Derived policy only: temporary conflicts must not rewrite durable facts. */
+export function withDetectedConflicts(notes: Memory[]): Memory[] {
+  const groups = new Map<Fact["key"], Fact[]>();
+  for (const note of notes) {
+    if (note.deleted) continue;
+    for (const fact of note.facts) {
+      if (!eligible({ ...fact, conflict: false })) continue;
+      groups.set(fact.key, [...(groups.get(fact.key) ?? []), fact]);
+    }
+  }
+  const blocked = new Set(
+    [...groups]
+      .filter(
+        ([, facts]) =>
+          facts.some((f) => f.conflict) ||
+          new Set(facts.map((f) => f.value.trim())).size > 1,
+      )
+      .map(([key]) => key),
+  );
+  return notes.map((note) => ({
+    ...note,
+    facts: note.facts.map((fact) =>
+      blocked.has(fact.key) && eligible({ ...fact, conflict: false })
+        ? { ...fact, conflict: true }
+        : fact,
+    ),
+  }));
+}
 export function plan(
   snapshot: Snapshot,
   notes: Memory[],
   modelOutput?: unknown,
 ) {
-  const candidates = notes
+  const candidates = withDetectedConflicts(notes)
     .filter((n) => !n.deleted)
     .flatMap((n) =>
       n.facts.filter((f) => eligible(f)).map((f) => ({ note: n, fact: f })),
