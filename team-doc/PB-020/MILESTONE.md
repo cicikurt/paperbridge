@@ -39,7 +39,7 @@
 
 ## 6. 回归与交接
 
-- [x] 开发中按改动跑定向测试和 lint，代码稳定后从仓库根目录执行 Android 回归。运行连接测试前确认只选用了目标模拟器。若改了共享样例，重新运行 Web 的 fixtures、memory 和 import-conflicts 测试。检查 `git diff` 与 `git diff --check`。本机 Gradle runner 启动结果及 ADB 的设备测试结果见实测记录。
+- [x] 开发中按改动跑定向测试和 lint，代码稳定后从仓库根目录执行 Android 回归。运行连接测试前确认只选用了目标模拟器。若改了共享样例，重新运行 Web 的 fixtures、memory 和 import-conflicts 测试。检查 `git diff` 与 `git diff --check`。`:app:connectedDebugAndroidTest` 已在 API 35 模拟器通过 7 项。
 
   ```powershell
   apps\android\gradlew.bat -p apps/android :app:checkDebugAarMetadata :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
@@ -63,7 +63,24 @@
 - 在同一模拟器用 `adb -s emulator-5556 install -r apps/android/app/build/outputs/apk/debug/app-debug.apk` 安装无 Firebase 配置的普通 APK，从系统桌面启动。保存并查找 `00123`、查看手动来源、编辑成 `00456`。用 `am force-stop com.paperbridge.android` 停止并从桌面重开，PID `3910 → 4376`，仍可查到 `00456` 与原确认来源。
 - 在普通 APK 的手动任务中加入虚构的「仅本次」事实并返回当前任务查看。应用主数据库、WAL 和最近 4000 行 logcat 未检出临时标记。强制停止并从桌面重开后，PID `4376 → 4789`，临时事实消失，普通记忆仍在。独立 Compose 用例核对 Room 的各表，以及 `SavedStateHandle` 仅保存页面和中断标记。
 - 在普通 APK 删除验收用的 `00456` 后，搜索结果为空。再次强制停止并从桌面重开，PID `4789 → 5023`，该事实仍找不到。
-- `:app:connectedDebugAndroidTest` 已用 `ANDROID_SERIAL=emulator-5556` 执行。补齐并校验测试运行器的依赖后，Gradle 仍报告 `Failed to receive the UTP test results`，UTP 日志显示在 `Constructing runner from config` 后启动失败。沙箱外复跑结果相同。Gradle UTP 入口未产出测试结果。同一构建的测试 APK 通过上文的 ADB 命令直接在目标模拟器完成全套 7 项测试。
+
+### Gradle 联机复验
+
+- 2026-11-17 在 `f09feae` 复现 Gradle 的 `Failed to receive the UTP test results`。给 Java 日志格式加上异常字段后，UTP 堆栈显示 `Cannot generate directories for path: /tmp`，底层为 `AccessDeniedException: D:\tmp`。UTP `0.0.9-alpha02` 初始化时固定创建 `/tmp`，从本机 D 盘检出运行时解析为不存在的 `D:\tmp`。在宿主机预先创建该目录后，用原 Gradle 任务复验通过。
+- 只连接 Android 15 API 35 模拟器 `emulator-5556`（`PaperBridge_API_35`）。Gradle 日志记录 `BUILD SUCCESSFUL in 1m 21s`，JUnit XML 记录 7 项通过、0 失败、0 错误、0 跳过。其中 3 项是真实 Room 测试，4 项是 Compose 测试。报告位于 `apps/android/app/build/reports/androidTests/connected/debug/index.html`。
+- 本机复验从既有检出根目录使用已校验的离线依赖执行以下 PowerShell 命令。预先创建 `D:\tmp` 只需一次。
+
+  ```powershell
+  $env:ANDROID_HOME = 'D:/projects/paperbridge/tmp/android-sdk'
+  $env:ANDROID_USER_HOME = 'D:/projects/paperbridge/tmp/android-user'
+  $env:GRADLE_USER_HOME = 'D:/projects/paperbridge/tmp/cache/gradle'
+  $env:ANDROID_SERIAL = 'emulator-5556'
+  apps\android\gradlew.bat -p apps/android '-Pkotlin.compiler.execution.strategy=in-process' `
+    --console=plain --max-workers=4 --offline `
+    -I D:/projects/paperbridge/tmp/pb020-ksp-local.init.gradle `
+    -I D:/projects/paperbridge/tmp/pb020-utp-local.init.gradle `
+    :app:connectedDebugAndroidTest
+  ```
 
 ### 接入点
 
