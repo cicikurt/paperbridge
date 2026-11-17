@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.SavedStateHandle
+import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
@@ -28,7 +29,9 @@ class TaskScreenTest {
     fun cancelAndBackgroundDiscardLateResultsUntilExplicitRestart() {
         val adapter = SlowAdapter()
         val model = TaskViewModel(SavedStateHandle(), adapter)
-        compose.setContent { PaperBridgeScreen(model, openDiagnostics = {}) }
+        val database = Room.inMemoryDatabaseBuilder(compose.activity, MemoryDatabase::class.java).build()
+        val memory = MemoryViewModel(MemoryRepository(database))
+        compose.setContent { PaperBridgeScreen(model, memory, openDiagnostics = {}) }
         compose.onNodeWithText("记忆").performClick()
         compose.onNodeWithText("草稿内容").performTextInput("Fictional draft")
         compose.onNodeWithText("当前任务").performClick()

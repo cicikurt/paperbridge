@@ -1,12 +1,48 @@
 import { it, expect } from "vitest";
+import "fake-indexeddb/auto";
+import sample from "../packages/test-fixtures/android-memory.json";
 import { memoryScenarios } from "../packages/test-fixtures/scenarios";
+import { MemoryStore } from "../apps/extension/lib/memory";
 import {
+  type Memory,
   validateMemory,
   validateSource,
   validateField,
   validateTask,
   validateSync,
 } from "../packages/contracts/src";
+
+it("matches the Android memory fixture at the schema and Web storage boundaries", async () => {
+  const { memory, operation, invalidFactFields, corruptMarkdown } = sample;
+  if (!validateMemory(memory)) throw new Error("Invalid shared fixture");
+  expect(validateSync({ ...operation, memory })).toBe(true);
+  const store = new MemoryStore("pb020-shared-fixture");
+  try {
+    const saved = await store.save(memory, 0, true);
+    expect(saved.markdown).toBe(memory.markdown);
+    expect(saved.facts).toEqual(memory.facts);
+    await store.rebuild();
+    expect((await store.list())[0]?.facts).toEqual(memory.facts);
+    expect(saved.facts[0]?.value).toBe("00123");
+    for (const patch of invalidFactFields) {
+      const invalid = { ...memory, facts: [{ ...memory.facts[0], ...patch }] };
+      expect(validateMemory(invalid)).toBe(false);
+      await expect(store.save(invalid as Memory, 1)).rejects.toThrow(
+        "INVALID_INPUT",
+      );
+    }
+    const duplicate = {
+      ...memory,
+      facts: [memory.facts[0]!, memory.facts[0]!],
+    };
+    expect(validateMemory(duplicate)).toBe(true);
+    await expect(store.save(duplicate, 1)).rejects.toThrow("INVALID_INPUT");
+    await store.notes.update(memory.id, { markdown: corruptMarkdown });
+    await expect(store.rebuild()).rejects.toThrow("INVALID_INPUT");
+  } finally {
+    await store.delete();
+  }
+});
 it("all shared semantic scenarios are structurally valid without normalizing strings", () => {
   for (const n of Object.values(memoryScenarios))
     expect(validateMemory(n)).toBe(true);

@@ -2,6 +2,13 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("org.jetbrains.kotlin.plugin.serialization")
+    id("com.google.devtools.ksp")
+    id("androidx.room")
+}
+
+room {
+    schemaDirectory("$projectDir/schemas")
 }
 
 if (file("google-services.json").isFile) {
@@ -30,6 +37,13 @@ android {
     }
     buildFeatures {
         compose = true
+    }
+    sourceSets.named("main") {
+        resources.srcDir(rootProject.file("../../packages/contracts"))
+        resources.include("schemas.json")
+    }
+    sourceSets.named("test") {
+        resources.srcDir(rootProject.file("../../packages/test-fixtures"))
     }
 
     if (pb008) {
@@ -60,6 +74,10 @@ dependencies {
     implementation("com.google.firebase:firebase-ai-ondevice:16.0.0-beta08")
     implementation("com.google.firebase:firebase-ai-ondevice-interop:16.0.0-beta08")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")
+    implementation("androidx.room:room-runtime:2.8.5")
+    implementation("androidx.room:room-ktx:2.8.5")
+    ksp("androidx.room:room-compiler:2.8.5")
     debugImplementation("com.google.firebase:firebase-appcheck-debug:20.1.0")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
     testImplementation("junit:junit:4.13.2")

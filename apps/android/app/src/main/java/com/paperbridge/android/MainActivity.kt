@@ -41,18 +41,25 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+    private val memoryModel by viewModels<MemoryViewModel> {
+        viewModelFactory {
+            initializer {
+                MemoryViewModel(MemoryRepository(MemoryDatabase.open(applicationContext)))
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            PaperBridgeScreen(model) { startActivity(Intent(this, DiagnosticActivity::class.java)) }
+            PaperBridgeScreen(model, memoryModel) { startActivity(Intent(this, DiagnosticActivity::class.java)) }
         }
     }
 }
 
 @Composable
-internal fun PaperBridgeScreen(model: TaskViewModel, openDiagnostics: () -> Unit) {
+internal fun PaperBridgeScreen(model: TaskViewModel, memoryModel: MemoryViewModel, openDiagnostics: () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     LifecycleResumeEffect(model) {
         model.enterForeground()
@@ -83,6 +90,7 @@ internal fun PaperBridgeScreen(model: TaskViewModel, openDiagnostics: () -> Unit
                     when (state.page) {
                         TaskPage.TASK -> TaskContent(state, model)
                         TaskPage.MEMORY -> {
+                            MemoryContent(memoryModel, state.manualTask, model::addManualFact, model::endManualTask)
                             Text("临时草稿", style = MaterialTheme.typography.titleLarge)
                             Text("草稿仅保留在当前运行的应用中。")
                             OutlinedTextField(
@@ -156,4 +164,17 @@ private fun TaskContent(state: TaskUiState, model: TaskViewModel) {
         ) { Text("开始端侧提取") }
     }
     Button(onClick = { model.select(TaskPage.MEMORY) }) { Text("继续手动编辑") }
+    val manual = state.manualTask
+    if (manual == null) {
+        Button(onClick = model::beginManualTask) { Text("开始手动任务") }
+    } else {
+        Text("手动任务进行中", style = MaterialTheme.typography.titleMedium)
+        Text("仅本次资料")
+        if (manual.facts.isEmpty()) Text("尚无仅本次资料")
+        for (fact in manual.facts) Text("${fact.key.label} · ${fact.value}")
+        Button(onClick = { model.select(TaskPage.MEMORY) }) { Text("添加仅本次资料") }
+        Button(onClick = model::endManualTask) { Text("结束手动任务") }
+        Button(onClick = model::endManualTask) { Text("取消手动任务") }
+        Button(onClick = model::beginManualTask) { Text("开始新手动任务") }
+    }
 }

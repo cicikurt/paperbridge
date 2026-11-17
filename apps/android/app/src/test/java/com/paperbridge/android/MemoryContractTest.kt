@@ -1,0 +1,75 @@
+package com.paperbridge.android
+
+import java.time.LocalDate
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
+import org.junit.Test
+
+class MemoryContractTest {
+    private val sample = checkNotNull(javaClass.classLoader?.getResourceAsStream("android-memory.json"))
+        .bufferedReader(Charsets.UTF_8).use { Json.parseToJsonElement(it.readText()).jsonObject }
+    private val sharedMemory = sample.getValue("memory").jsonObject
+
+    @Test
+    fun preservesSharedFieldsAndWebMarkdownExactly() {
+        val memory = MemoryContract.decodeMemory(sharedMemory.toString())
+        assertEquals("00123", memory.facts[0].value)
+        assertEquals("虚构学院 🎓", memory.facts[1].value)
+        assertEquals(memory.markdown, MemoryContract.markdownFor(memory.facts))
+        assertEquals(memory.facts, MemoryContract.factsFromMarkdown(memory.markdown))
+        assertEquals(sharedMemory, Json.parseToJsonElement(MemoryContract.encode(memory)))
+
+        val payload = JsonObject(sample.getValue("operation").jsonObject + ("memory" to sharedMemory))
+        val operation = MemoryContract.decodeSync(payload.toString())
+        assertEquals(payload, Json.parseToJsonElement(MemoryContract.encode(operation)))
+    }
+
+    @Test
+    fun rejectsMalformedStructuresAndInvalidRepositoryInputs() {
+        val firstFact = sharedMemory.getValue("facts").jsonArray.first().jsonObject
+        for (patch in sample.getValue("invalidFactFields").jsonArray) {
+            val invalidFacts = JsonArray(listOf(JsonObject(firstFact + patch.jsonObject)))
+            val invalid = JsonObject(sharedMemory + ("facts" to invalidFacts))
+            assertInvalid { MemoryContract.decodeMemory(invalid.toString()) }
+        }
+        val valid = MemoryContract.decodeMemory(sharedMemory.toString())
+        assertInvalid { MemoryContract.validateFacts(listOf(valid.facts.first(), valid.facts.first())) }
+        assertInvalid {
+            MemoryContract.factsFromMarkdown(sample.getValue("corruptMarkdown").jsonPrimitive.content)
+        }
+    }
+
+    @Test
+    fun flagsOnlyEligibleConflictingFactsWithoutChangingTheirStoredFlags() {
+        val first = MemoryContract.decodeMemory(sharedMemory.toString()).facts.first()
+        val later = first.copy(id = "later", value = "00456")
+        val today = LocalDate.parse("2026-11-17")
+        val ineligible = listOf(
+            later.copy(subject = Subject.other),
+            later.copy(subject = Subject.example),
+            later.copy(confirmed = false),
+            later.copy(sensitive = true),
+            later.copy(context = "per-case"),
+            later.copy(validUntil = "2026-11-16"),
+            later.copy(validUntil = "2026-02-30"),
+            later.copy(source = later.source.copy(available = false)),
+            later.copy(source = later.source.copy(label = "")),
+        )
+        assertEquals(emptySet<Fact>(), detectedConflicts(listOf(first, first.copy(value = " 00123 ")) + ineligible, today))
+        assertEquals(setOf(first, later), detectedConflicts(listOf(first, later), today))
+        assertEquals(setOf(first.copy(conflict = true)), detectedConflicts(listOf(first.copy(conflict = true)), today))
+        assertFalse(first.conflict)
+    }
+
+    private fun assertInvalid(action: () -> Unit) {
+        val error = assertThrows(MemoryFailure::class.java) { action() }
+        assertEquals(ErrorCode.INVALID_INPUT, error.code)
+    }
+}

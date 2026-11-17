@@ -1,0 +1,175 @@
+package com.paperbridge.android
+
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
+
+@Serializable
+internal data class Source(
+    val id: String,
+    val label: String,
+    val revision: Long,
+    val available: Boolean,
+)
+
+@Serializable
+internal enum class FactKey(val label: String) {
+    @SerialName("name") NAME("姓名"),
+    email("邮箱"), school("学校"), major("专业"), enrollmentDate("入学日期"), status("状态"),
+}
+
+@Serializable
+internal enum class Subject(val label: String) {
+    self("本人"), other("他人"), example("示例"),
+}
+
+@Serializable
+internal data class Fact(
+    val id: String,
+    val key: FactKey,
+    val value: String,
+    val subject: Subject,
+    val confirmed: Boolean,
+    val conflict: Boolean,
+    val sensitive: Boolean,
+    val context: String,
+    val validUntil: String,
+    val source: Source,
+)
+
+@Serializable
+internal data class Memory(
+    val schemaVersion: Int = 1,
+    val id: String,
+    val revision: Long,
+    val markdown: String,
+    val facts: List<Fact>,
+    val deleted: Boolean,
+    val updatedAt: String,
+)
+
+@Serializable
+internal data class SyncOperation(
+    val schemaVersion: Int = 1,
+    val opId: String,
+    val deviceId: String,
+    val vaultEpoch: Long,
+    val noteId: String,
+    val baseRevision: Long,
+    val memory: Memory,
+)
+
+internal class MemoryFailure(val code: ErrorCode) : Exception(code.name)
+
+@OptIn(ExperimentalSerializationApi::class)
+internal object MemoryContract {
+    private val json = Json { encodeDefaults = true }
+    private val pretty = Json(json) {
+        prettyPrint = true
+        prettyPrintIndent = "  "
+    }
+    private val header = "# Memory\n\n\u0060\u0060\u0060json\n"
+    private val footer = "\n\u0060\u0060\u0060\n"
+    private val schema by lazy {
+        val text = checkNotNull(javaClass.classLoader?.getResourceAsStream("schemas.json"))
+            .bufferedReader(Charsets.UTF_8).use { it.readText() }
+        json.parseToJsonElement(text).jsonObject
+    }
+    private val memorySchema get() = schema.getValue("Memory").jsonObject
+    private val factsSchema get() = memorySchema.getValue("properties").jsonObject.getValue("facts").jsonObject
+
+    fun validateFacts(facts: List<Fact>) {
+        requireInput(facts.map { it.id }.toSet().size == facts.size)
+        requireInput(matches(json.encodeToJsonElement(facts), factsSchema))
+    }
+
+    fun markdownFor(facts: List<Fact>): String = header + pretty.encodeToString(facts) + footer
+
+    fun factsFromMarkdown(markdown: String): List<Fact> = decode {
+        requireInput(markdown.startsWith(header) && markdown.endsWith(footer))
+        val element = json.parseToJsonElement(markdown.removePrefix(header).removeSuffix(footer))
+        requireInput(matches(element, factsSchema))
+        json.decodeFromJsonElement<List<Fact>>(element).also(::validateFacts)
+    }
+
+    fun validate(memory: Memory) {
+        val element = json.encodeToJsonElement(memory)
+        requireInput(matches(element, memorySchema))
+        validateFacts(memory.facts)
+    }
+
+    fun encode(memory: Memory): String {
+        validate(memory)
+        return json.encodeToString(memory)
+    }
+
+    fun decodeMemory(text: String): Memory = decode {
+        val element = json.parseToJsonElement(text)
+        requireInput(matches(element, memorySchema))
+        json.decodeFromJsonElement<Memory>(element).also { validateFacts(it.facts) }
+    }
+
+    fun encode(operation: SyncOperation): String {
+        requireInput(matches(json.encodeToJsonElement(operation), schema.getValue("Sync").jsonObject))
+        validateFacts(operation.memory.facts)
+        return json.encodeToString(operation)
+    }
+
+    fun decodeSync(text: String): SyncOperation = decode {
+        val element = json.parseToJsonElement(text)
+        requireInput(matches(element, schema.getValue("Sync").jsonObject))
+        json.decodeFromJsonElement<SyncOperation>(element).also { validateFacts(it.memory.facts) }
+    }
+
+    private inline fun <T> decode(block: () -> T): T = try {
+        block()
+    } catch (_: IllegalArgumentException) {
+        throw MemoryFailure(ErrorCode.INVALID_INPUT)
+    }
+
+    private fun requireInput(valid: Boolean) {
+        if (!valid) throw MemoryFailure(ErrorCode.INVALID_INPUT)
+    }
+
+    // The v1 Memory, Fact, Source and Sync schemas use this subset of JSON Schema.
+    private fun matches(value: JsonElement, rule: JsonObject): Boolean {
+        val type = rule["type"]?.jsonPrimitive?.content
+        val primitive = value as? JsonPrimitive
+        rule["const"]?.let { return value == it }
+        return when (type) {
+            "object" -> {
+                if (value !is JsonObject) return false
+                val properties = rule.getValue("properties").jsonObject
+                val required = rule.getValue("required") as JsonArray
+                required.all { it.jsonPrimitive.content in value } &&
+                    value.all { (key, field) -> properties[key]?.let { matches(field, it.jsonObject) } == true }
+            }
+            "array" -> value is JsonArray && value.size <= rule.getValue("maxItems").jsonPrimitive.content.toInt() &&
+                value.all { matches(it, rule.getValue("items").jsonObject) }
+            "string" -> {
+                if (primitive?.isString != true) return false
+                val s = primitive.content
+                val length = s.codePointCount(0, s.length)
+                length >= (rule["minLength"]?.jsonPrimitive?.content?.toInt() ?: 0) &&
+                    length <= (rule["maxLength"]?.jsonPrimitive?.content?.toInt() ?: Int.MAX_VALUE) &&
+                    (rule["pattern"]?.jsonPrimitive?.content?.let { Regex(it).matches(s) } ?: true) &&
+                    ((rule["enum"] as? JsonArray)?.contains(value) ?: true)
+            }
+            "integer" -> primitive?.isString == false &&
+                (primitive.longOrNull?.let { it >= rule.getValue("minimum").jsonPrimitive.content.toLong() } ?: false)
+            "boolean" -> primitive?.isString == false && primitive.booleanOrNull != null
+            else -> error("Unsupported memory schema type")
+        }
+    }
+}
