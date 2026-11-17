@@ -3,6 +3,7 @@ package com.paperbridge.android
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -24,7 +25,7 @@ internal enum class TaskPhase { IDLE, RUNNING, FINISHED, CANCELLED, INTERRUPTED 
 
 internal enum class Outcome { success, needs_user, unavailable, rejected }
 
-internal enum class ErrorCode { INVALID_INPUT, UNAVAILABLE, REJECTED }
+internal enum class ErrorCode { INVALID_INPUT, UNAVAILABLE, REJECTED, STALE, CONFLICT, STORAGE_FAILED }
 
 internal data class TaskResult(
     val outcome: Outcome,
@@ -46,6 +47,7 @@ internal data class TaskUiState(
     val foreground: Boolean = false,
     val sdkBusy: Boolean = false,
     val checkingOrDownloading: Boolean = false,
+    val manualTask: ManualTask? = null,
     val downloadProgress: String? = null,
 ) {
     val canCheck: Boolean
@@ -54,6 +56,8 @@ internal data class TaskUiState(
     val canStart: Boolean
         get() = foreground && capability == ModelStatus.READY && !checkingOrDownloading && !sdkBusy
 }
+
+internal data class ManualTask(val id: String, val facts: List<Fact> = emptyList())
 
 internal class TaskViewModel(
     private val savedState: SavedStateHandle,
@@ -90,6 +94,20 @@ internal class TaskViewModel(
 
     fun editDraft(text: String) = mutableState.update { it.copy(draft = text) }
 
+    fun beginManualTask() {
+        val task = ManualTask(UUID.randomUUID().toString())
+        mutableState.update { it.copy(manualTask = task) }
+    }
+
+    fun endManualTask() = mutableState.update { it.copy(manualTask = null) }
+
+    fun addManualFact(taskId: String, fact: Fact): Boolean {
+        val state = mutableState.value
+        val task = state.manualTask ?: return false
+        if (task.id != taskId) return false
+        return mutableState.compareAndSet(state, state.copy(manualTask = task.copy(facts = task.facts + fact)))
+    }
+
     fun enterForeground() {
         mutableState.update { it.copy(foreground = true) }
         refreshAfterRequest = state.value.sdkBusy
@@ -101,7 +119,7 @@ internal class TaskViewModel(
         if (activeRunId != null) stopRun(TaskPhase.INTERRUPTED)
         capabilityJob?.cancel()
         capabilityJob = null
-        mutableState.update { it.copy(foreground = false, checkingOrDownloading = false) }
+        mutableState.update { it.copy(foreground = false, checkingOrDownloading = false, manualTask = null) }
     }
 
     fun checkModel() {
@@ -166,7 +184,7 @@ internal class TaskViewModel(
         val runId = ++nextRunId
         activeRunId = runId
         savedState[INTERRUPTION_PENDING] = true
-        mutableState.update { it.copy(phase = TaskPhase.RUNNING, result = null, sdkBusy = true) }
+        mutableState.update { it.copy(phase = TaskPhase.RUNNING, result = null, sdkBusy = true, manualTask = null) }
 
         val request = viewModelScope.launch(start = CoroutineStart.LAZY) {
             val result = try {
