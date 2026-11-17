@@ -1,5 +1,10 @@
 import { browser } from "wxt/browser";
-import { canExecute, plan, transition } from "@paperbridge/core";
+import {
+  canExecute,
+  plan,
+  transition,
+  withDetectedConflicts,
+} from "@paperbridge/core";
 import {
   validateMappings,
   validateMemory,
@@ -14,7 +19,7 @@ let transientNotes: Memory[] = [];
 let transientTask: Task | undefined;
 const listNotes = async () => [...(await db.list()), ...transientNotes];
 const getNote = async (id: string) =>
-  transientNotes.find((n) => n.id === id) ?? (await db.notes.get(id));
+  withDetectedConflicts(await listNotes()).find((n) => n.id === id);
 const dom = (tabId: number, message: object) =>
   browser.tabs.sendMessage(
     tabId,
@@ -142,7 +147,7 @@ export async function handle(action: string, payload: any = {}) {
       const s = await snapshot(t.tabId);
       if (t.pageId !== s.pageId || t.url !== s.url) throw new Error("STALE");
       const notes = await listNotes();
-      return { task: t, snapshot: s, notes };
+      return { task: t, snapshot: s, notes: withDetectedConflicts(notes) };
     }
     case "model-plan": {
       const t = await current();

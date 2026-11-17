@@ -11,6 +11,7 @@ import {
 } from "../../lib/local-ai";
 import { localDebugBuild, requireLocalApp } from "../../lib/local-app";
 import { HubDiagnostic } from "./HubDiagnostic";
+import { DocumentImport } from "./DocumentImport";
 import "./style.css";
 
 declare const __PB008_HUB_ORIGIN__: string;
@@ -372,6 +373,16 @@ export function App() {
       {view === "Memory" && (
         <>
           <h2>Your local memory</h2>
+          <DocumentImport
+            notes={notes}
+            onSaved={async () => {
+              await refresh();
+              setConsent(false);
+            }}
+            canUseTemporary={
+              !!task && !["cancelled", "done"].includes(task.status)
+            }
+          />
           <p>
             Only confirmed, current, non-sensitive facts about you are eligible.
             Conflicting facts require review.
