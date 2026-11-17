@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 export default defineConfig({
   resolve: {
     alias: Object.fromEntries(
-      ["app", "app-check"].map((name) => [
+      ["app", "app-check", "ai"].map((name) => [
         `firebase/${name}`,
         fileURLToPath(
           new URL(
