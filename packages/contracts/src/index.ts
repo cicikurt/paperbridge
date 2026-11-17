@@ -71,6 +71,29 @@ export interface Task {
   proposals: Proposal[];
   missing: string[];
   authorized: boolean;
+  progress?: TaskProgress;
+}
+/** Historical counts only: never store prior URLs, labels, values or sources. */
+export interface PageProgress {
+  pageNumber: number;
+  fieldCount: number;
+  filledCount: number;
+  pendingCount: number;
+  missingCount: number;
+  preservedCount: number;
+}
+export interface CurrentPageProgress {
+  fieldCount: number;
+  appliedFieldIds: string[];
+  pendingCount: number;
+  missingCount: number;
+  preservedCount: number;
+  inspected: boolean;
+}
+export interface TaskProgress {
+  pageNumber: number;
+  current: CurrentPageProgress;
+  history: PageProgress[];
 }
 export interface SyncOperation {
   schemaVersion: 1;

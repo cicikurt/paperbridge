@@ -160,7 +160,7 @@ test("task-only facts never enter durable notes or task proposals and disappear 
   await panel.getByRole("button", { name: "Task", exact: true }).click();
   await form.bringToFront();
   await panel
-    .getByRole("button", { name: "Scan current page", exact: true })
+    .getByRole("button", { name: "Continue on current page", exact: true })
     .click();
   await expect(panel.getByText("6 suggestions", { exact: true })).toBeVisible();
   const durable = await panel.evaluate(async () => {

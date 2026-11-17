@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>PaperBridge two-page demo — step 2</title></head>
+<body><main>
+  <h1>Synthetic two-page form: step 2</h1>
+  <p>This page is not a complete application. No submission button is provided.</p>
+  <label>University<input name="school"></label>
+  <label>Major<select name="major"><option value="">Choose…</option><option value="cs">Computer Science</option><option value="art">Art</option></select></label>
+  <label><input type="checkbox" id="show-status">Show conditional status field</label>
+  <div id="conditional" hidden><label>Current status<input name="status"></label></div>
+  <p><a href="/step-one.html">Return to step 1</a></p>
+  <script type="module">document.querySelector('#show-status').addEventListener('change',event=>{document.querySelector('#conditional').hidden=!event.target.checked;});</script>
+  <style>body{font:16px/1.6 system-ui;margin:40px auto;max-width:720px;padding:20px;background:#f6f7f3}label{display:block;margin:20px 0}input:not([type=checkbox]),select{display:block;padding:10px;font:inherit}a{color:#245e4b}</style>
+</main></body></html>

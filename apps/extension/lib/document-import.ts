@@ -87,6 +87,41 @@ class NoExternalDataFactory {
   }
 }
 
+/** Best-effort bounded cleanup; a stalled transport must not retain its native worker. */
+export async function cleanupDocumentResources(
+  loading?: { destroy(): Promise<void> },
+  worker?: { destroy(): void },
+  nativeWorker?: { terminate(): void },
+) {
+  let cleanup: Promise<unknown> = Promise.resolve();
+  try {
+    cleanup = Promise.resolve(loading?.destroy()).catch(() => undefined);
+  } catch {
+    // Cleanup failure must not replace the parsing result/error.
+  }
+  try {
+    worker?.destroy();
+  } catch {
+    // Still terminate the native worker if the PDF.js wrapper failed.
+  }
+  try {
+    nativeWorker?.terminate();
+  } catch {
+    // There is no further local handle to dispose.
+  }
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      cleanup,
+      new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, 1_000);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function parseDocument(file: File): Promise<ImportedDocument> {
   if (!file.name.toLowerCase().endsWith(".pdf"))
     throw new Error(
@@ -120,36 +155,37 @@ export async function parseDocument(file: File): Promise<ImportedDocument> {
   const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
   let nativeWorker: Worker | undefined;
   let worker: InstanceType<typeof pdfjs.PDFWorker> | undefined;
-  if (typeof window !== "undefined") {
-    const { default: workerUrl } =
-      await import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url");
-    // Avoid PDF.js's blob wrapper for null chrome-extension origins: MV3
-    // permits this bundled module worker without relaxing script/worker CSP.
-    nativeWorker = new Worker(workerUrl, { type: "module" });
-    worker = pdfjs.PDFWorker.create({ port: nativeWorker });
-  }
-  const loading = pdfjs.getDocument({
-    worker,
-    data: bytes,
-    stopAtErrors: true,
-    useWorkerFetch: false,
-    useWasm: false,
-    enableXfa: false,
-    disableFontFace: true,
-    useSystemFonts: true,
-    isOffscreenCanvasSupported: false,
-    isImageDecoderSupported: false,
-    BinaryDataFactory: NoExternalDataFactory,
-    disableAutoFetch: true,
-    disableRange: true,
-    disableStream: true,
-    verbosity: 0,
-  });
+  let loading: ReturnType<typeof pdfjs.getDocument> | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
+    if (typeof window !== "undefined") {
+      const { default: workerUrl } =
+        await import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url");
+      // Avoid PDF.js's blob wrapper for null chrome-extension origins: MV3
+      // permits this bundled module worker without relaxing script/worker CSP.
+      nativeWorker = new Worker(workerUrl, { type: "module" });
+      worker = pdfjs.PDFWorker.create({ port: nativeWorker });
+    }
+    const task = (loading = pdfjs.getDocument({
+      worker,
+      data: bytes,
+      stopAtErrors: true,
+      useWorkerFetch: false,
+      useWasm: false,
+      enableXfa: false,
+      disableFontFace: true,
+      useSystemFonts: true,
+      isOffscreenCanvasSupported: false,
+      isImageDecoderSupported: false,
+      BinaryDataFactory: NoExternalDataFactory,
+      disableAutoFetch: true,
+      disableRange: true,
+      disableStream: true,
+      verbosity: 0,
+    }));
     return await Promise.race([
       (async (): Promise<ImportedDocument> => {
-        const pdf = await loading.promise;
+        const pdf = await task.promise;
         if ((await pdf.getPermissions()) !== null)
           throw new Error(
             "Encrypted/password-protected PDFs are not supported. Nothing was imported.",
@@ -254,11 +290,6 @@ export async function parseDocument(file: File): Promise<ImportedDocument> {
     });
   } finally {
     clearTimeout(timer);
-    try {
-      await loading.destroy();
-    } finally {
-      worker?.destroy();
-      nativeWorker?.terminate();
-    }
+    await cleanupDocumentResources(loading, worker, nativeWorker);
   }
 }
