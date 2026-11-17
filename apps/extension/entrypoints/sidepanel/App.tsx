@@ -3,7 +3,12 @@ import { browser } from "wxt/browser";
 import type { Fact, Memory, Snapshot, Task } from "@paperbridge/contracts";
 import { demoMemory } from "@paperbridge/test-fixtures";
 import { request } from "../../lib/api";
-import { hasConfig, infer } from "../../lib/local-ai";
+import {
+  hasConfig,
+  infer,
+  prepareLocalModel,
+  type LocalModelStatus,
+} from "../../lib/local-ai";
 import { localDebugBuild, requireLocalApp } from "../../lib/local-app";
 import { HubDiagnostic } from "./HubDiagnostic";
 import "./style.css";
@@ -24,6 +29,35 @@ export function App() {
   const [subject, setSubject] = useState<Fact["subject"]>("self");
   const [temporary, setTemporary] = useState(false);
   const stop = useRef(false);
+  const modelOperation = useRef<AbortController | null>(null);
+  const [modelReady, setModelReady] = useState(false);
+  const [modelRunning, setModelRunning] = useState(false);
+  function showModelStatus(status: LocalModelStatus) {
+    if (status.phase === "preparing") setModelReady(false);
+    if (status.phase === "ready") setModelReady(true);
+    setMessage(
+      status.phase === "downloading"
+        ? `Downloading local model: ${Math.round((status.progress ?? 0) * 100)}%. First download may take several minutes.`
+        : status.phase === "ready"
+          ? "Local model initialized. Actual ON_DEVICE inference still needs verification."
+          : status.phase === "generating"
+            ? "Generating on-device suggestions. No cloud fallback."
+            : "Preparing the local model. No form values are sent during preparation.",
+    );
+  }
+  async function withModel<T>(
+    operation: (signal: AbortSignal) => Promise<T>,
+  ): Promise<T> {
+    const controller = new AbortController();
+    modelOperation.current = controller;
+    setModelRunning(true);
+    try {
+      return await operation(controller.signal);
+    } finally {
+      modelOperation.current = null;
+      setModelRunning(false);
+    }
+  }
   async function refresh() {
     const state = await request<{ notes: Memory[]; task?: Task }>("state");
     setNotes(state.notes);
@@ -33,6 +67,7 @@ export function App() {
     void request("recover")
       .then(refresh)
       .catch(() => setMessage("Extension unavailable. Reload the side panel."));
+    return () => modelOperation.current?.abort();
   }, []);
   async function run(fn: () => Promise<void>) {
     setBusy(true);
@@ -91,6 +126,7 @@ export function App() {
     setConsent(false);
   }
   async function pause() {
+    modelOperation.current?.abort();
     stop.current = true;
     setConsent(false);
     await request<Task>("pause")
@@ -176,6 +212,11 @@ export function App() {
       <p className="notice" role="status" aria-live="polite">
         {message}
       </p>
+      {modelRunning && (
+        <button onClick={() => modelOperation.current?.abort()}>
+          Stop waiting for local AI
+        </button>
+      )}
       {view === "Task" && (
         <>
           <h2>Work on this page</h2>
@@ -243,7 +284,14 @@ export function App() {
                       snapshot: Snapshot;
                       notes: Memory[];
                     }>("model-input");
-                    const mappings = await infer(input.snapshot, input.notes);
+                    const mappings = await withModel((signal) =>
+                      infer(
+                        input.snapshot,
+                        input.notes,
+                        showModelStatus,
+                        signal,
+                      ),
+                    );
                     setTask(
                       await request("model-plan", {
                         taskId: input.task.id,
@@ -466,6 +514,19 @@ export function App() {
       {view === "Settings" && (
         <>
           <h2>Settings & boundaries</h2>
+          <button
+            disabled={busy || !hasConfig()}
+            onClick={() =>
+              run(async () => {
+                setModelReady(false);
+                await withModel((signal) =>
+                  prepareLocalModel(showModelStatus, signal),
+                );
+              })
+            }
+          >
+            Prepare local model
+          </button>
           {localDebugBuild && (
             <>
               <p>
@@ -494,7 +555,9 @@ export function App() {
           <p>
             Model:{" "}
             {hasConfig()
-              ? "configured, not yet verified"
+              ? modelReady
+                ? "initialized this session; inference requires separate verification"
+                : "configured, not yet verified"
               : "unavailable — Firebase / App Check configuration missing"}
           </p>
           <p>
