@@ -29,7 +29,7 @@
 | [PB-015](issues/PB-015.md) | Import local documents into sourced memory | P0 / C | PB-005, PB-010, PB-016 | 待认领 |
 | [PB-016](issues/PB-016.md) | Add memory review, retrieval and lifecycle controls | P0 / C | PB-002, PB-010 | 待认领 |
 | [PB-017](issues/PB-017.md) | Continue multi-step tasks and report honest readiness | P0 / C | PB-013, PB-014, PB-016 | 待认领 |
-| [PB-018](issues/PB-018.md) | Build native Android task shell and local adapter | P0 / D | PB-002, PB-006 | 待认领 |
+| [PB-018](issues/PB-018.md) | Build native Android task shell and local adapter | P0 / D | PB-002, PB-006 | 已完成（模拟器验收） |
 | [PB-019](issues/PB-019.md) | Import Android image and extract sourced facts | P0 / D | PB-018, PB-020 | 待认领 |
 | [PB-020](issues/PB-020.md) | Implement Android memory repository and controls | P0 / D | PB-002, PB-018 | 待认领 |
 | [PB-021](issues/PB-021.md) | Create Hub schema, migrations and local runtime | P0 / D | PB-001, PB-002, PB-008 | 待认领 |
