@@ -6,5 +6,6 @@ packages:
 allowBuilds:
   '@firebase/util': false
   protobufjs: false
+  tesseract.js: false
 overrides:
   '@grpc/grpc-js': 1.14.7

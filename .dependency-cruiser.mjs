@@ -29,7 +29,7 @@ export default {
         path: "^apps/extension/(lib/public-(query|cloud|lookup)([./-]|$)|entrypoints/public-lookup/)",
       },
       to: {
-        path: "(^apps/extension/(lib/(memory|controller|local-ai|document-import|import-confirmation|dom)([./-]|$)|entrypoints/form([./-]|$)))|((^|/)node_modules/dexie(/|$))",
+        path: "(^apps/extension/(lib/(memory|controller|local-ai|document-import|image-import|image-ocr|import-confirmation|dom)([./-]|$)|entrypoints/form([./-]|$)))|((^|/)node_modules/(dexie|tesseract[.]js)(/|$))",
         reachable: true,
       },
     },

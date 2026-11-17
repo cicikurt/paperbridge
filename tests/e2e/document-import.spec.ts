@@ -58,7 +58,9 @@ test("packaged PDF worker: preview, explicit confirmation, source provenance and
       mimeType: "application/pdf",
       buffer: Buffer.from(makeTextPdf([["Current status: Student"], []])),
     };
-    await panel.getByLabel("PDF file", { exact: true }).setInputFiles(file);
+    await panel
+      .getByLabel("Document or image file", { exact: true })
+      .setInputFiles(file);
     await expect(
       panel.getByText("2 pages inspected.", { exact: true }),
     ).toBeVisible();
@@ -115,7 +117,9 @@ test("packaged PDF worker: preview, explicit confirmation, source provenance and
     await panel.reload();
     await panel.getByRole("button", { name: "Memory", exact: true }).click();
     await expect(panel.getByText("Student", { exact: true })).toHaveCount(0);
-    await panel.getByLabel("PDF file", { exact: true }).setInputFiles(file);
+    await panel
+      .getByLabel("Document or image file", { exact: true })
+      .setInputFiles(file);
     await panel
       .getByRole("checkbox", { name: "Select status from page 1, line 1" })
       .check();

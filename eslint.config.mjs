@@ -8,6 +8,7 @@ export default defineConfig(
     "**/.wxt/",
     "**/dist/",
     "**/tmp/",
+    "apps/extension/public/ocr/",
     "packages/contracts/src/validators.{js,d.ts}",
   ]),
   {

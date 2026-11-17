@@ -134,3 +134,70 @@ describe("explicit PDF confirmation", () => {
     ).toThrow("version");
   });
 });
+
+describe("explicit image OCR confirmation", () => {
+  const image: ImportedDocument = {
+    ...document,
+    kind: "image",
+    fileName: "synthetic.png",
+    imageWidth: 800,
+    imageHeight: 200,
+    candidates: document.candidates.map((candidate) => ({
+      ...candidate,
+      bbox: { x0: 10, y0: 20, x1: 400, y1: 60 },
+      confidence: 92.5,
+    })),
+  };
+  it("binds only selected OCR evidence to image digest, region and confidence", () => {
+    const note = confirmImportedFacts(
+      image,
+      [{ ...selection[0], value: "Corrected Example" }],
+      "self",
+    );
+    expect(validateMemory(note)).toBe(true);
+    expect(note.facts).toHaveLength(1);
+    expect(note.facts[0].source.id).toBe(`image:${image.digest}`);
+    expect(note.facts[0].source.label).toContain("region (10, 20)–(400, 60)");
+    expect(note.facts[0].source.label).toContain(
+      "92.5/100 (not factual accuracy)",
+    );
+    expect(note.facts[0].source.label).toContain("corrected by user");
+    expect(JSON.stringify(note)).not.toContain("Private unselected text");
+    expect(JSON.stringify(note)).not.toContain("alex@example.com");
+  });
+  it.each([
+    { bbox: undefined },
+    { bbox: { x0: -1, y0: 0, x1: 10, y1: 10 } },
+    { bbox: { x0: 0, y0: 0, x1: 801, y1: 10 } },
+    { bbox: { x0: 0, y0: 0, x1: 10, y1: 0 } },
+    { bbox: { x0: Number.NaN, y0: 0, x1: 10, y1: 10 } },
+    { confidence: undefined },
+    { confidence: 101 },
+    { confidence: -1 },
+  ])("rejects invalid image provenance %#", (patch) => {
+    expect(() =>
+      confirmImportedFacts(
+        { ...image, candidates: [{ ...image.candidates[0], ...patch }] },
+        [selection[0]],
+        "self",
+      ),
+    ).toThrow("source region");
+  });
+  it("requires decoded image dimensions and an explicit subject", () => {
+    expect(() =>
+      confirmImportedFacts(
+        { ...image, imageWidth: undefined },
+        selection,
+        "self",
+      ),
+    ).toThrow("source region");
+    expect(() => confirmImportedFacts(image, selection, "")).toThrow(
+      "whose information",
+    );
+    expect(
+      confirmImportedFacts(image, selection, "example").facts.every(
+        (fact) => !eligible(fact),
+      ),
+    ).toBe(true);
+  });
+});
