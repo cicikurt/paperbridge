@@ -1,6 +1,6 @@
 # PB-018｜Android 原生任务界面与端侧模型适配
 
-调研日期：2026-11-17。代码基线：远程 `main` [`1c22cc5`](https://github.com/cicikurt/paperbridge/commit/1c22cc5ad35a3a860035cb720b0f74375e8d9004)。任务对应 [GitHub Issue #12](https://github.com/cicikurt/paperbridge/issues/12)，仍为开放状态。本文记录调查、推荐方案与验收口径。本轮未实现功能或运行 APK。
+调研日期：2026-11-17。调研基线为远程 `main` [`1c22cc5`](https://github.com/cicikurt/paperbridge/commit/1c22cc5ad35a3a860035cb720b0f74375e8d9004)。对应 [GitHub Issue #12](https://github.com/cicikurt/paperbridge/issues/12)，实际实现与验收结果见 [里程碑](MILESTONE.md)。
 
 ## 1. 现在有什么，可以从哪里开始
 
@@ -44,10 +44,12 @@ Issue #12 写了「三入口」，未列出名称；建议沿用 PaperBridge 已
 
 ## 4. 验收方案
 
+交付验收和最终视频中的 Android 段落使用 API 35 AOSP 模拟器。普通 APK 展示真实界面和手动操作。展示模拟适配器输出时在画面标明。支持手机上的真实端侧推理为可选补验。
+
 | 环境 | 核对内容 | 可以据此得出的结论 |
 | --- | --- | --- |
 | JVM 定向测试 | 用可控适配器模拟慢响应、超时、输入错误、空结果、非 `ON_DEVICE`、取消后的晚结果、重新开始。断言状态和候选文本，尤其是旧结果不覆盖新任务、手动编辑未被覆盖、恢复不发第二次调用。 | 证明应用状态和返回值校验正确，不证明真实 SDK 或 AICore。 |
 | Android 模拟器（先用 PB-006 的 API 35 基线） | 用不带 Firebase 配置的 APK 从系统桌面打开，检查三入口、能力提示、检查／运行按钮和手动查看编辑。旋转、按 Home 再回来，验证页面与草稿；将应用置于后台后用 `adb -s <serial> shell am kill com.paperbridge.android`，确认原 PID 已退出，再重新打开，验证无自动运行。`force-stop` 或移除最近任务可另测冷启动，不能拿来证明 `SavedStateHandle` 恢复。需要稳定复现运行中取消／超时可用仅测试可注入适配器，记录为模拟。 | 证明实际 APK、界面、无配置降级和恢复边界；模拟器的负向或 mock 不算 `ON_DEVICE` 成功。 |
-| 支持设备的目标手机（最后） | 配置开发用 Firebase/App Check 后，实测检查、必要时显式下载以及前台文本请求。保存成功时的虚构样例结果与 `ON_DEVICE`、耗时、型号/系统/SDK、可读模型版本；再检查运行中取消、离开前台、中断后显式重试。模型就绪后如设备允许，补做断网下的正常或失败行为，区分 App Check／下载联网与私人推理是否被发送。 | 只有原生产品入口返回有效的 `ON_DEVICE` 结果才记为真实端侧通过；仅诊断页通过时记录为诊断证据。缺合适设备或配置时列为 `not run`，仍可交付模拟器证明的手动路径。 |
+| 支持设备的目标手机（可选补验） | 配置开发用 Firebase/App Check 后，实测检查、必要时显式下载以及前台文本请求。保存成功时的虚构样例结果与 `ON_DEVICE`、耗时、型号/系统/SDK、可读模型版本；再检查运行中取消、离开前台、中断后显式重试。模型就绪后如设备允许，补做断网下的正常或失败行为，区分 App Check／下载联网与私人推理是否被发送。 | 原生产品入口返回有效的 `ON_DEVICE` 结果时记为真实端侧通过。诊断页结果记为诊断证据。缺合适设备或配置时列为 `not run`。 |
 
 Windows 上从仓库根目录运行 Android Wrapper：`apps\android\gradlew.bat -p apps/android :app:checkDebugAarMetadata :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`。按 [Android README](https://github.com/cicikurt/paperbridge/tree/1c22cc5ad35a3a860035cb720b0f74375e8d9004/apps/android)选定 `adb` 序列号安装 Debug APK，记录命令、构建变体、环境和实际结果。若改变 Manifest 或诊断入口，再验证 PB-008 专用变体仍可构建，普通发布产物不含调试 App Check Provider、测试 CA 或 Hub 诊断入口。本机下载、SDK、Gradle 缓存和 APK 尽量留在 D 盘，这项不写入共享 Gradle 配置。

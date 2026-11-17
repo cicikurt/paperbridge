@@ -6,7 +6,7 @@
 
 - PB-006 的前置任务只有 PB-001。`apps/android` 已有独立 Gradle Wrapper 和根工程，尚未包含 `:app`、Android SDK 配置或 Firebase 接入。PB-006 可以和 PB-002、PB-003 并行。PB-018 还依赖 PB-002。 [Android 骨架](../../apps/android/README.md) · [PB-018 任务卡](../../issues/PB-018.md)
 - **先用 Android 模拟器**跑通 Debug APK 的安装、启动、界面与端侧不可用时的降级。可以同时核对候选演示手机的型号、系统和 AICore 状态，无需等 APK 做完才找设备。 [Android 虚拟设备](https://developer.android.com/studio/run/managing-avds) · [ML Kit 自定义生成的设备支持](https://developers.google.com/ml-kit/genai/#custom_generation_and_agent_device_support)
-- **再用目标手机**安装同一份带 Firebase 配置的 Debug APK，测试一段文本和一张图片加文本，分别记录结果。没有合适手机时保留模拟器证据，端侧推理保持待验收。目标手机实测无法支持时，记录结果和降级表现，D 路线可延期。 [Issue #6](https://github.com/cicikurt/paperbridge/issues/6)
+- **有支持的手机时可补验**。安装带 Firebase 配置的 Debug APK，测试一段文本和一张图片加文本，分别记录结果。日常测试和最终视频使用模拟器，真实推理证据留待支持设备可用时补充。 [Issue #6](https://github.com/cicikurt/paperbridge/issues/6)
 
 ## 接入方案
 

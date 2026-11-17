@@ -1,6 +1,6 @@
 # PB-006 Milestone 与 Coding Agent 待办
 
-按 [Issue #6](https://github.com/cicikurt/paperbridge/issues/6) 和 [技术方案](README.md) 执行。先构建 Debug APK，再用 Android 模拟器验证启动和降级，最后用目标演示手机验证 Firebase 端侧文本与单图推理。确认目标手机和测试配置的工作可以与 APK 开发并行。
+按 [Issue #6](https://github.com/cicikurt/paperbridge/issues/6) 和 [技术方案](README.md) 构建 Debug APK，在 Android 模拟器验证启动和降级。最终视频中的 Android 段落按 [PB-018](../PB-018/MILESTONE.md) 使用模拟器。有支持设备时可补验 Firebase 端侧文本与单图推理。
 
 上次调查已验证独立 Gradle 骨架能通过 `projects`。下列事项在对应环境实测后勾选。遇到缺设备、缺配置或环境限制时，保留对应事项为待验收并记录原因。
 
@@ -24,7 +24,7 @@
 
 **通过条件**为 APK 能安装并打开诊断页，实际执行的配置与降级场景有可复现证据。模拟器结果计入 APK 和界面验证。
 
-## 4. 目标真机验收
+## 4. 目标真机可选补验
 
 - [ ] **安装并记录基线**。用 ADB 安装模拟器验收用的同一份带配置 APK，核对 SHA-256。分别记录 App 是否能启动、手机型号、系统版本、API level、AICore 版本和 Firebase 配置状态。
 - [ ] **检查模型及下载**。在前台读取初始模型状态。遇到 `DOWNLOADABLE` 时触发下载，记录进度、结果和最终状态。若已是 `AVAILABLE`，记录模型已就绪及下载过程未覆盖。若不可用，记录诊断和手动降级，把两条推理用例保留为待验收。
