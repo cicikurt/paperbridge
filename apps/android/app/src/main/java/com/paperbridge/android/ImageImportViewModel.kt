@@ -1,0 +1,254 @@
+package com.paperbridge.android
+
+import android.net.Uri
+import android.os.SystemClock
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import java.util.Locale
+import java.util.UUID
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+
+internal data class ImageCandidate(
+    val key: FactKey,
+    val excerpt: String,
+    val region: ImageRegion,
+    val recognized: String,
+    val value: String = recognized,
+    val selected: Boolean = false,
+    val conflict: Boolean = false,
+)
+
+private val labels = mapOf(
+    "name" to FactKey.NAME, "full name" to FactKey.NAME, "姓名" to FactKey.NAME,
+    "email" to FactKey.email, "email address" to FactKey.email, "邮箱" to FactKey.email,
+    "university" to FactKey.school, "school" to FactKey.school, "学校" to FactKey.school,
+    "major" to FactKey.major, "专业" to FactKey.major,
+    "enrollment date" to FactKey.enrollmentDate, "入学日期" to FactKey.enrollmentDate,
+    "current status" to FactKey.status, "身份" to FactKey.status,
+)
+private val labeledLine = Regex("""^\s*([^:：]{1,40})\s*[:：]\s*(\S.*?)\s*$""")
+
+internal fun imageCandidates(width: Int, height: Int, lines: List<RecognizedLine>): List<ImageCandidate> {
+    val candidates = lines.mapNotNull { (text, region) ->
+        if (region?.fits(width, height) != true) return@mapNotNull null
+        val (label, value) = labeledLine.matchEntire(text)?.destructured ?: return@mapNotNull null
+        val key = labels[label.trim().lowercase(Locale.ROOT)] ?: return@mapNotNull null
+        if (value.length > 2000) return@mapNotNull null
+        ImageCandidate(key, text.trim().take(256), region, value)
+    }
+    if (candidates.size > 50) throw ImageImportFailure(ImportProblem.CANDIDATES)
+    return candidates.map { candidate ->
+        candidate.copy(conflict = candidates.any { it.key == candidate.key && it.value != candidate.value })
+    }
+}
+
+internal enum class ImageScope(val label: String) { LOCAL("保存到本机"), TASK("仅本次") }
+
+internal data class ImageReview(
+    val session: Long,
+    val image: ImportImage,
+    val candidates: List<ImageCandidate>,
+    val elapsedMs: Long,
+    val noteId: String = UUID.randomUUID().toString(),
+    val subject: Subject? = null,
+    val scope: ImageScope? = null,
+    val taskId: String? = null,
+    val highlighted: Int? = null,
+) {
+    fun confirmedFacts(): List<Fact> {
+        val owner = subject ?: throw MemoryFailure(ErrorCode.INVALID_INPUT)
+        val chosen = candidates.filter { it.selected }
+        if (chosen.isEmpty() || chosen.any { it.value.isBlank() || it.value.length > 2000 }) {
+            throw MemoryFailure(ErrorCode.INVALID_INPUT)
+        }
+        return chosen.map { candidate ->
+            val region = candidate.region
+            val value = candidate.value.trim()
+            val conflicts = chosen.any { it.key == candidate.key && it.value.trim() != value }
+            val corrected = if (value != candidate.recognized) " · 值经修正" else ""
+            val source = Source(
+                image.id,
+                "${image.format} ${image.bitmap.width}×${image.bitmap.height} · " +
+                    "区域 [${region.left}, ${region.top}, ${region.right}, ${region.bottom}] · " +
+                    "原摘录：${candidate.excerpt}$corrected",
+                1,
+                true,
+            )
+            MemoryEditor(key = candidate.key, subject = owner, value = value).toFact()
+                .copy(conflict = conflicts, source = source)
+        }.also(MemoryContract::validateFacts)
+    }
+}
+
+internal enum class ImportPhase { IDLE, PICKER, PROCESSING, REVIEW, ERROR, SAVING }
+
+internal data class ImageImportState(
+    val phase: ImportPhase = ImportPhase.IDLE,
+    val review: ImageReview? = null,
+    val retryImage: ImportImage? = null,
+    val message: String? = null,
+)
+
+internal class ImageImportViewModel(
+    private val read: suspend (Uri) -> ImportImage,
+    private val ocr: ImageOcr,
+    private val save: suspend (String, List<Fact>) -> Unit,
+    private val timeoutMs: Long = 30_000,
+) : ViewModel() {
+    private val mutableState = MutableStateFlow(ImageImportState())
+    val state = mutableState.asStateFlow()
+    private var session = 0L
+    private var foreground = false
+    private var pendingUri: Uri? = null
+    private var processing: Job? = null
+
+    fun beginPicker(): Boolean {
+        if (!foreground || state.value.phase in listOf(ImportPhase.PICKER, ImportPhase.SAVING)) return false
+        invalidate()
+        mutableState.value = ImageImportState(ImportPhase.PICKER)
+        return true
+    }
+
+    fun picked(uri: Uri?) {
+        if (state.value.phase != ImportPhase.PICKER) return
+        if (uri == null) {
+            cancel()
+        } else {
+            pendingUri = uri
+            startIfReady()
+        }
+    }
+
+    fun pickerUnavailable() {
+        if (state.value.phase == ImportPhase.PICKER) {
+            mutableState.value = ImageImportState(ImportPhase.ERROR, message = ImportProblem.READ.message)
+        }
+    }
+
+    fun enterForeground() {
+        foreground = true
+        startIfReady()
+    }
+
+    private fun startIfReady() {
+        if (!foreground) return
+        val uri = pendingUri ?: return
+        pendingUri = null
+        process { read(uri) }
+    }
+
+    fun leaveForeground() {
+        foreground = false
+        when (state.value.phase) {
+            ImportPhase.PICKER, ImportPhase.SAVING -> Unit
+            ImportPhase.PROCESSING -> {
+                invalidate()
+                mutableState.value = ImageImportState(ImportPhase.ERROR, message = "导入已中断，请重新选图或手动录入。")
+            }
+            else -> cancel()
+        }
+    }
+
+    fun cancel() {
+        if (state.value.phase == ImportPhase.SAVING) return
+        invalidate()
+        mutableState.value = ImageImportState()
+    }
+
+    private fun invalidate() {
+        session++
+        pendingUri = null
+        processing?.cancel()
+        processing = null
+    }
+
+    fun retry() {
+        val image = state.value.retryImage ?: return
+        if (foreground && state.value.phase == ImportPhase.ERROR) process { image }
+    }
+
+    private fun process(load: suspend () -> ImportImage) {
+        val id = ++session
+        mutableState.value = ImageImportState(ImportPhase.PROCESSING)
+        processing = viewModelScope.launch {
+            var image: ImportImage? = null
+            try {
+                val review = withTimeoutOrNull(timeoutMs) {
+                    val loaded = load()
+                    image = loaded
+                    val started = SystemClock.elapsedRealtime()
+                    val lines = ocr.recognize(loaded.bitmap)
+                    val elapsed = SystemClock.elapsedRealtime() - started
+                    val candidates = imageCandidates(loaded.bitmap.width, loaded.bitmap.height, lines)
+                    if (candidates.isEmpty()) throw ImageImportFailure(ImportProblem.EMPTY)
+                    ImageReview(id, loaded, candidates, elapsed)
+                } ?: throw ImageImportFailure(ImportProblem.TIMEOUT)
+                currentCoroutineContext().ensureActive()
+                if (foreground && id == session) mutableState.value = ImageImportState(ImportPhase.REVIEW, review)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                if (!foreground || id != session) return@launch
+                val problem = (error as? ImageImportFailure)?.problem ?: ImportProblem.OCR
+                val retry = image.takeIf {
+                    problem in listOf(ImportProblem.OCR, ImportProblem.BUSY, ImportProblem.TIMEOUT)
+                }
+                mutableState.value = ImageImportState(ImportPhase.ERROR, retryImage = retry, message = problem.message)
+            }
+        }
+    }
+
+    fun change(review: ImageReview, update: (ImageReview) -> ImageReview) {
+        val current = activeReview(review.session) ?: return
+        mutableState.value = ImageImportState(ImportPhase.REVIEW, update(current))
+    }
+
+    fun confirm(session: Long, addToTask: (String, List<Fact>) -> Boolean) {
+        val review = activeReview(session) ?: return
+        val scope = review.scope ?: return
+        val facts = try {
+            review.confirmedFacts()
+        } catch (_: MemoryFailure) {
+            errorMessage("请选择需要保存的有效值（最多 2000 个字符）和主体。")
+            return
+        }
+        if (scope == ImageScope.TASK) {
+            if (review.taskId == null || !addToTask(review.taskId, facts)) {
+                change(review) { it.copy(scope = null, taskId = null) }
+                errorMessage("原手动任务已结束。请开始任务或重新选择保存范围。")
+            } else {
+                finish("图片事实已加入当前任务")
+            }
+            return
+        }
+
+        mutableState.value = ImageImportState(ImportPhase.SAVING, review)
+        viewModelScope.launch {
+            try {
+                save(review.noteId, facts)
+                finish("图片事实已保存到本机")
+            } catch (_: MemoryFailure) {
+                mutableState.value = ImageImportState(ImportPhase.REVIEW, review, message = "本机保存失败，请重试。")
+            }
+        }
+    }
+
+    private fun activeReview(id: Long): ImageReview? =
+        state.value.review?.takeIf { foreground && state.value.phase == ImportPhase.REVIEW && it.session == id }
+
+    private fun finish(message: String) {
+        invalidate()
+        mutableState.value = ImageImportState(message = message)
+    }
+
+    private fun errorMessage(message: String) {
+        mutableState.value = state.value.copy(message = message)
+    }
+}
