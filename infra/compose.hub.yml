@@ -1,0 +1,92 @@
+x-hub-image: &hub-image
+  image: paperbridge/memory-hub:local
+  build:
+    context: ..
+    dockerfile: services/memory-hub/Dockerfile
+
+x-db-environment: &db-environment
+  PGHOST: db
+  PGDATABASE: paperbridge
+
+services:
+  db:
+    image: postgres:17.11
+    environment:
+      POSTGRES_DB: paperbridge
+      POSTGRES_PASSWORD_FILE: /run/secrets/pb_db_password
+    command:
+      - postgres
+      - -c
+      - log_statement=none
+      - -c
+      - log_min_messages=log
+      - -c
+      - log_min_error_statement=panic
+      - -c
+      - log_error_verbosity=terse
+      - -c
+      - log_parameter_max_length=0
+      - -c
+      - log_parameter_max_length_on_error=0
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./hub/01-roles.sh:/docker-entrypoint-initdb.d/01-roles.sh:ro
+    secrets: [pb_db_password, pb_migrate_password, pb_hub_password]
+    networks: [private]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "pg_isready",
+          "-h",
+          "127.0.0.1",
+          "-U",
+          "postgres",
+          "-d",
+          "paperbridge",
+        ]
+      interval: 2s
+      timeout: 2s
+      retries: 20
+
+  migrate:
+    <<: *hub-image
+    command: ["node", "dist/migrate.js"]
+    environment:
+      <<: *db-environment
+      PGUSER: paperbridge_migrate
+      PG_PASSWORD_FILE: /run/secrets/pb_migrate_password
+    secrets: [pb_migrate_password]
+    networks: [private]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  hub:
+    <<: *hub-image
+    environment:
+      <<: *db-environment
+      PGUSER: paperbridge_hub
+      PG_PASSWORD_FILE: /run/secrets/pb_hub_password
+      HOST: 0.0.0.0
+      PORT: "3000"
+    secrets: [pb_hub_password]
+    networks: [private]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+networks:
+  private:
+    internal: true
+
+volumes:
+  pgdata:
+
+secrets:
+  pb_db_password:
+    file: ${PB_HUB_SECRET_DIR:?Set PB_HUB_SECRET_DIR}/db-password
+  pb_migrate_password:
+    file: ${PB_HUB_SECRET_DIR:?Set PB_HUB_SECRET_DIR}/migrate-password
+  pb_hub_password:
+    file: ${PB_HUB_SECRET_DIR:?Set PB_HUB_SECRET_DIR}/hub-password

@@ -58,7 +58,7 @@ pnpm audit --prod
 端到端测试运行真实打包扩展。自动化测试副本仅额外允许本机 demo origin，生产包仍只有 activeTab、scripting、sidePanel；另有生产包未获授权拒绝访问的测试。真实工具栏授权、实际侧栏与 Firebase 设备模型仍需人工/设备验收，不能把这些自动化结果当成全部完成。详见 [M1 验证记录](team-doc/M1/VALIDATION.md)。
 
 - [Android 入口](apps/android/README.md)：用 JDK 17 和 Gradle Wrapper 检查独立工程。
-- [Memory Hub 目录](services/memory-hub/README.md)：预留环境配置与部署说明。
+- [Memory Hub](services/memory-hub/README.md)：可选的本地 PostgreSQL、迁移和内部健康检查。
 - [PB-001 里程碑](team-doc/PB-001/MILESTONE.md)：实际验收结果和待复核项。
 
 ## 项目导航

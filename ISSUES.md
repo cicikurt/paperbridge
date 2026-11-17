@@ -32,7 +32,7 @@
 | [PB-018](issues/PB-018.md) | Build native Android task shell and local adapter | P0 / D | PB-002, PB-006 | 已完成（模拟器验收） |
 | [PB-019](issues/PB-019.md) | Import Android image and extract sourced facts | P0 / D | PB-018, PB-020 | 待认领 |
 | [PB-020](issues/PB-020.md) | Implement Android memory repository and controls | P0 / D | PB-002, PB-018 | 待认领 |
-| [PB-021](issues/PB-021.md) | Create Hub schema, migrations and local runtime | P0 / D | PB-001, PB-002, PB-008 | 待认领 |
+| [PB-021](issues/PB-021.md) | Create Hub schema, migrations and local runtime | P0 / D | PB-001, PB-002, PB-008 | 本机验收完成，待复核 |
 | [PB-022](issues/PB-022.md) | Add device pairing, authentication and TLS | P0 / D | PB-008, PB-021 | 待认领 |
 | [PB-023](issues/PB-023.md) | Implement revisioned idempotent sync API | P0 / D | PB-002, PB-021, PB-022 | 待认领 |
 | [PB-024](issues/PB-024.md) | Connect Chrome outbox to Memory Hub | P0 / D | PB-010, PB-016, PB-023 | 待认领 |

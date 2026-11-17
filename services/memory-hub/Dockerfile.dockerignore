@@ -1,0 +1,12 @@
+**
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!services/
+!services/memory-hub/
+!services/memory-hub/package.json
+!services/memory-hub/tsconfig.json
+!services/memory-hub/src/
+!services/memory-hub/src/**
+!services/memory-hub/migrations/
+!services/memory-hub/migrations/**
