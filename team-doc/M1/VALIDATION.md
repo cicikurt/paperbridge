@@ -33,6 +33,8 @@
 
 ## 仍需验收
 
+最新进展：用户提供实际 Edge 扩展侧栏截图，显示 `App Check token obtained. Local model inference is not yet verified.`。本机已填写被 Git 忽略的 Firebase Web 配置，带配置的 pb005-debug 构建成功。此证据解除此前配置/debug token 阻塞，但不证明 Chrome 本地模型、正式 attestation 或页面授权闭环。#5/#10/#18 保持开放，#1 总览同步已关闭的七个组件任务。
+
 2026-11-16 配置续作：已同步队友提交 bbcb821，增加 `pb005-debug` 专用构建、侧栏 App Check 检查按钮和 [本机配置步骤](FIREBASE-SETUP.md)。`pnpm test` 46/46、`pnpm test:e2e` 6/6、typecheck、lint、check:deps、完整 build 与 pb005 构建通过。新增 SDK mock 测试覆盖 token 拒绝、超时、手动重试及生产环境不启用 debug mode；不作为真实 token/模型成功证据。正式 manifest 无 host_permissions，pb005 仅增加 App Check API 主机。仍未提供真实 Firebase 配置；浏览器控制工具再次报 kernel assets 路径不存在。
 
 真实侧栏中工具栏授权；目标电脑本地模型下载/断网/超限/结构输出；扩展 origin 的 App Check；服务 worker 被浏览器回收时的手工恢复检查。未实现 iframe、Shadow DOM、自定义组件、自动提交、Hub 同步或 Android 业务。

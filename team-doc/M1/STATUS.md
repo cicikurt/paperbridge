@@ -13,7 +13,7 @@
 | #15 | Closed | 记忆来源/搜索/编辑/删除、仅本次资料不落库 |
 | #22 | Closed | 状态、授权、epoch、执行前校验 |
 | #25 | Closed | 授权填写、受控输入回读、暂停、条件撤销 |
-| #5 | Open | 真实 Firebase ON_DEVICE / App Check 尚无配置与成功证据 |
+| #5 | Open | 已配置 Firebase；用户 Edge 实机截图显示 App Check token obtained；Chrome ON_DEVICE 仍待验收 |
 | #10 | Open | 侧栏实现与扩展页面测试通过；生产侧栏实际授权流程待验收 |
 | #18 | Open | 确定性匹配与严格模型输出检查已实现；真实本地模型匹配待验收 |
 
