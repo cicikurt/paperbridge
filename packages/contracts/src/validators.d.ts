@@ -1,3 +1,4 @@
+export function validateFormKnowledge(value: unknown): boolean;
 export function validateMemory(value: unknown): boolean;
 export function validateSource(value: unknown): boolean;
 export function validateField(value: unknown): boolean;

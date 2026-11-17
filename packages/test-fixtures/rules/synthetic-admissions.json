@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "synthetic-admissions",
+  "version": 1,
+  "title": "Synthetic admissions comparison — demo only",
+  "validFrom": "2026-01-01",
+  "validUntil": "2027-12-31",
+  "source": {
+    "kind": "team-authored",
+    "title": "PaperBridge team-authored synthetic rule fixture",
+    "author": "PaperBridge team",
+    "revision": 1,
+    "provenance": "Synthetic rule authored for this demo; no third-party/search content"
+  },
+  "criteria": [
+    {
+      "id": "major-demo",
+      "label": "Demo major equals Computer Science",
+      "key": "major",
+      "operator": "equals",
+      "expected": "Computer Science"
+    },
+    {
+      "id": "enrollment-demo",
+      "label": "Demo enrollment date is on or before 2026-12-31",
+      "key": "enrollmentDate",
+      "operator": "dateOnOrBefore",
+      "expected": "2026-12-31"
+    }
+  ]
+}

@@ -1,6 +1,28 @@
 export default {
   forbidden: [
     {
+      name: "local-rules-no-public-results",
+      severity: "error",
+      from: {
+        path: "^(packages/(test-fixtures/rules/|core/src/form-knowledge[.])|apps/extension/entrypoints/sidepanel/FormKnowledge[.])",
+      },
+      to: {
+        path: "^apps/extension/(lib/public-|entrypoints/public-lookup/)",
+        reachable: true,
+      },
+    },
+    {
+      name: "public-results-no-local-rules",
+      severity: "error",
+      from: {
+        path: "^apps/extension/(lib/public-|entrypoints/public-lookup/)",
+      },
+      to: {
+        path: "^(packages/(test-fixtures/rules/|core/src/form-knowledge[.])|apps/extension/entrypoints/sidepanel/FormKnowledge[.])",
+        reachable: true,
+      },
+    },
+    {
       name: "public-lookup-no-private-modules",
       severity: "error",
       from: {

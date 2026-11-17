@@ -1,4 +1,164 @@
 {
+  "FormKnowledge": {
+    "type": "object",
+    "properties": {
+      "schemaVersion": {
+        "const": 1
+      },
+      "id": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+      },
+      "version": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "title": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 128
+      },
+      "validFrom": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "validUntil": {
+        "type": "string",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+      },
+      "source": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "const": "team-authored"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "author": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "provenance": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "author",
+          "revision",
+          "provenance"
+        ],
+        "additionalProperties": false
+      },
+      "criteria": {
+        "type": "array",
+        "items": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "key": {
+                  "type": "string",
+                  "enum": [
+                    "name",
+                    "email",
+                    "school",
+                    "major",
+                    "enrollmentDate",
+                    "status"
+                  ]
+                },
+                "operator": {
+                  "const": "equals"
+                },
+                "expected": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2000
+                }
+              },
+              "required": [
+                "id",
+                "label",
+                "key",
+                "operator",
+                "expected"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "key": {
+                  "const": "enrollmentDate"
+                },
+                "operator": {
+                  "const": "dateOnOrBefore"
+                },
+                "expected": {
+                  "type": "string",
+                  "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                }
+              },
+              "required": [
+                "id",
+                "label",
+                "key",
+                "operator",
+                "expected"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "maxItems": 10,
+        "minItems": 1
+      }
+    },
+    "required": [
+      "schemaVersion",
+      "id",
+      "version",
+      "title",
+      "validFrom",
+      "validUntil",
+      "source",
+      "criteria"
+    ],
+    "additionalProperties": false
+  },
   "Memory": {
     "type": "object",
     "properties": {

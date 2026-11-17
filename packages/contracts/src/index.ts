@@ -110,6 +110,30 @@ export interface PublicQuery {
   questionRef: "status-definition";
   language: "en" | "zh";
 }
+export interface FormCriterion {
+  id: string;
+  label: string;
+  key: FactKey;
+  operator: "equals" | "dateOnOrBefore";
+  expected: string;
+}
+/** Independently authored, display-only demo knowledge; never search output. */
+export interface FormKnowledge {
+  schemaVersion: 1;
+  id: string;
+  version: number;
+  title: string;
+  validFrom: string;
+  validUntil: string;
+  source: {
+    kind: "team-authored";
+    title: string;
+    author: string;
+    revision: number;
+    provenance: string;
+  };
+  criteria: FormCriterion[];
+}
 export const ERROR_CODES = [
   "INVALID_INPUT",
   "STALE",
@@ -127,4 +151,5 @@ export {
   validateSync,
   validatePublicQuery,
   validateMappings,
+  validateFormKnowledge,
 } from "./validators.js";
