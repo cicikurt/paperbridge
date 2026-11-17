@@ -103,32 +103,45 @@ export async function sendPublicQuery(input: unknown, search: boolean) {
       text: response.text(),
       retrievedAt: new Date().toISOString(),
       grounding: response.candidates?.[0]?.groundingMetadata,
+      parts: response.candidates?.[0]?.content?.parts,
     };
   });
 }
 
 export function publicCloudError(error: unknown) {
-  if (error instanceof Error && error.name === "AbortError")
+  if (
+    (error instanceof Error || error instanceof DOMException) &&
+    ["AbortError", "TimeoutError"].includes(error.name)
+  )
     return "Public lookup timed out. The service may already have processed the request. Retry manually if needed.";
   const { code, customData, customErrorData } = (error ?? {}) as {
     code?: string;
     customData?: { httpStatus?: number };
     customErrorData?: { status?: number; errorDetails?: { reason?: string }[] };
   };
-  const status = customErrorData?.status ?? Number(customData?.httpStatus);
-  const suffix = `${Number.isInteger(status) ? ` · HTTP ${status}` : ""}${/^(appCheck\/)?[a-z][\w-]{1,48}$/.test(code ?? "") ? ` · ${code}` : ""}`;
-  if (code?.startsWith("appCheck/"))
+  const rawStatus = customErrorData?.status ?? customData?.httpStatus;
+  const status =
+    typeof rawStatus === "number" || typeof rawStatus === "string"
+      ? Number(rawStatus)
+      : NaN;
+  const suffix = [401, 403, 429, 500, 503, 504].includes(status)
+    ? ` · HTTP ${status}`
+    : "";
+  if (typeof code === "string" && code.startsWith("appCheck/"))
     return `App Check could not obtain a token${suffix}. Check Web App configuration, debug token registration, and network access.`;
   if (status === 429)
     return `Firebase AI Logic quota, billing eligibility, or capacity limit${suffix}. Check the project limits before retrying manually.`;
   if (
     code === "api-not-enabled" ||
-    customErrorData?.errorDetails?.some(
-      (detail) => detail.reason === "SERVICE_DISABLED",
-    )
+    (Array.isArray(customErrorData?.errorDetails) &&
+      customErrorData.errorDetails.some(
+        (detail) => detail?.reason === "SERVICE_DISABLED",
+      ))
   )
     return `Firebase AI Logic API is not enabled${suffix}. In Firebase Console, open AI Logic, choose Gemini Developer API, and finish setup.`;
   if (status === 401 || status === 403)
     return `Firebase AI Logic rejected the request${suffix}. Check AI Logic setup, API key restrictions, and App Check enforcement.`;
+  if (typeof navigator !== "undefined" && navigator.onLine === false)
+    return "Public lookup is offline. Local features remain available. Reconnect and retry manually.";
   return `Public lookup failed${suffix}. Check the connection, project configuration, and model availability, then retry manually.`;
 }

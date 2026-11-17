@@ -159,17 +159,12 @@ function PublicLookup() {
             Received:{" "}
             <time dateTime={result.retrievedAt}>{result.retrievedAt}</time>
           </p>
-          {search || result.grounding ? (
-            <GroundedAnswer text={result.text} grounding={result.grounding} />
-          ) : (
-            <>
-              <p>
-                Cloud response only. Google Search was not requested; the answer
-                is unverified.
-              </p>
-              <p className="answer">{result.text}</p>
-            </>
-          )}
+          <GroundedAnswer
+            text={result.text}
+            grounding={result.grounding}
+            parts={result.parts}
+            searchRequested={search}
+          />
         </section>
       )}
     </main>
