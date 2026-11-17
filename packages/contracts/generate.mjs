@@ -126,6 +126,45 @@ const publicQuery = object({
   language: enumeration("en", "zh"),
 });
 const schemas = {
+  FormKnowledge: object({
+    schemaVersion: { const: 1 },
+    id,
+    version: { type: "integer", minimum: 1 },
+    title: id,
+    validFrom: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$" },
+    validUntil: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$" },
+    source: object({
+      kind: { const: "team-authored" },
+      title: id,
+      author: id,
+      revision: { type: "integer", minimum: 1 },
+      provenance: { type: "string", minLength: 1, maxLength: 2000 },
+    }),
+    criteria: {
+      ...array(
+        {
+          anyOf: [
+            object({
+              id,
+              label: id,
+              key: fact.properties.key,
+              operator: { const: "equals" },
+              expected: { type: "string", minLength: 1, maxLength: 2000 },
+            }),
+            object({
+              id,
+              label: id,
+              key: { const: "enrollmentDate" },
+              operator: { const: "dateOnOrBefore" },
+              expected: { type: "string", pattern: "^\\d{4}-\\d{2}-\\d{2}$" },
+            }),
+          ],
+        },
+        10,
+      ),
+      minItems: 1,
+    },
+  }),
   Memory: memory,
   Source: source,
   Field: field,

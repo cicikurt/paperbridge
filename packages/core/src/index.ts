@@ -1,4 +1,17 @@
 import {
+  eligible,
+  validDate,
+  normalize,
+  withDetectedConflicts,
+} from "./policy";
+export {
+  eligible,
+  validDate,
+  normalize,
+  withDetectedConflicts,
+} from "./policy";
+export * from "./form-knowledge";
+import {
   validateMappings,
   type Fact,
   type Field,
@@ -7,29 +20,6 @@ import {
   type Snapshot,
   type Task,
 } from "@paperbridge/contracts";
-export function validDate(value: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(`${value}T00:00:00Z`);
-  return (
-    !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
-  );
-}
-export function eligible(
-  f: Fact,
-  today = new Date().toISOString().slice(0, 10),
-) {
-  return (
-    f.subject === "self" &&
-    f.confirmed &&
-    !f.conflict &&
-    !f.sensitive &&
-    f.context === "general" &&
-    f.source.available &&
-    !!f.source.label.trim() &&
-    !!f.value.trim() &&
-    (!f.validUntil || (validDate(f.validUntil) && f.validUntil >= today))
-  );
-}
 const aliases: Record<Fact["key"], string[]> = {
   name: ["name", "full name", "姓名"],
   email: ["email", "email address", "邮箱"],
@@ -38,12 +28,6 @@ const aliases: Record<Fact["key"], string[]> = {
   enrollmentDate: ["enrollment date", "admission date", "入学日期"],
   status: ["current status", "status", "当前身份"],
 };
-export const normalize = (s: string) =>
-  s
-    .toLowerCase()
-    .replace(/[*:：]/g, "")
-    .trim()
-    .replace(/\s+/g, " ");
 export function valueFor(field: Field, fact: Fact): string | undefined {
   const knownKey = (Object.keys(aliases) as Fact["key"][]).find((key) =>
     aliases[key].includes(normalize(field.label)),
@@ -62,34 +46,6 @@ export function valueFor(field: Field, fact: Fact): string | undefined {
   if (field.type === "date" && !validDate(fact.value)) return;
   if (field.maxLength >= 0 && fact.value.length > field.maxLength) return;
   return fact.value;
-}
-/** Derived policy only: temporary conflicts must not rewrite durable facts. */
-export function withDetectedConflicts(notes: Memory[]): Memory[] {
-  const groups = new Map<Fact["key"], Fact[]>();
-  for (const note of notes) {
-    if (note.deleted) continue;
-    for (const fact of note.facts) {
-      if (!eligible({ ...fact, conflict: false })) continue;
-      groups.set(fact.key, [...(groups.get(fact.key) ?? []), fact]);
-    }
-  }
-  const blocked = new Set(
-    [...groups]
-      .filter(
-        ([, facts]) =>
-          facts.some((f) => f.conflict) ||
-          new Set(facts.map((f) => f.value.trim())).size > 1,
-      )
-      .map(([key]) => key),
-  );
-  return notes.map((note) => ({
-    ...note,
-    facts: note.facts.map((fact) =>
-      blocked.has(fact.key) && eligible({ ...fact, conflict: false })
-        ? { ...fact, conflict: true }
-        : fact,
-    ),
-  }));
 }
 export function plan(
   snapshot: Snapshot,

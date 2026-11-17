@@ -12,6 +12,7 @@ import {
 import { localDebugBuild, requireLocalApp } from "../../lib/local-app";
 import { HubDiagnostic } from "./HubDiagnostic";
 import { DocumentImport } from "./DocumentImport";
+import { FormKnowledge } from "./FormKnowledge";
 import "./style.css";
 
 declare const __PB008_HUB_ORIGIN__: string;
@@ -485,6 +486,7 @@ export function App() {
               !!task && !["cancelled", "done"].includes(task.status)
             }
           />
+          <FormKnowledge notes={notes} />
           <p>
             Only confirmed, current, non-sensitive facts about you are eligible.
             Conflicting facts require review.

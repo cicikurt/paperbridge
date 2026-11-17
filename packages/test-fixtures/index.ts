@@ -31,3 +31,4 @@ export const demoMemory: Memory = {
     },
   })),
 };
+export { default as syntheticFormKnowledge } from "./rules/synthetic-admissions.json";
