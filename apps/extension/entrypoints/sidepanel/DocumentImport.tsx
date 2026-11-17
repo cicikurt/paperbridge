@@ -103,7 +103,7 @@ export function DocumentImport({
       setSelections([]);
       setMessage(
         storage === "task"
-          ? "Confirmed for this task only. Rescan to use these facts."
+          ? "Confirmed for this task only. Use Continue on current page to use these facts."
           : "Selected facts and source excerpts saved locally. Rescan before filling.",
       );
       try {

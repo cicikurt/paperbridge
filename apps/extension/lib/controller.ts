@@ -12,11 +12,13 @@ import {
   type Memory,
   type Snapshot,
   type Task,
+  type CurrentPageProgress,
 } from "@paperbridge/contracts";
 import { MemoryStore } from "./memory";
 const db = new MemoryStore();
 let transientNotes: Memory[] = [];
 let transientTask: Task | undefined;
+let transientTaskUsed = false;
 const listNotes = async () => [...(await db.list()), ...transientNotes];
 const getNote = async (id: string) =>
   withDetectedConflicts(await listNotes()).find((n) => n.id === id);
@@ -36,15 +38,69 @@ async function current() {
 }
 async function persist(task: Task) {
   // Task-only facts never reach IndexedDB, including cached proposal values.
-  const durable = transientNotes.length
-    ? { ...task, proposals: [], authorized: false, status: "paused" as const }
+  const durable = transientTaskUsed
+    ? {
+        ...task,
+        url: new URL(task.url).origin,
+        missing: [],
+        proposals: [],
+        authorized: false,
+        status:
+          task.status === "cancelled"
+            ? ("cancelled" as const)
+            : ("paused" as const),
+      }
     : task;
   await db.transaction("rw", db.tasks, async () => {
     await db.tasks.clear();
     await db.saveTask(durable);
   });
-  transientTask = transientNotes.length ? task : undefined;
+  transientTask = transientTaskUsed ? task : undefined;
   return task;
+}
+function pageProgress(
+  s: Snapshot,
+  proposals: Task["proposals"],
+  applied: string[] = [],
+): CurrentPageProgress {
+  const appliedFieldIds = applied.filter((id) =>
+    s.fields.some((f) => f.id === id),
+  );
+  const preservedCount = s.fields.filter(
+    (f) => (f.value || f.touched) && !appliedFieldIds.includes(f.id),
+  ).length;
+  const pendingCount = proposals.filter(
+    (p) => !appliedFieldIds.includes(p.fieldId),
+  ).length;
+  return {
+    fieldCount: s.fields.length,
+    appliedFieldIds,
+    preservedCount,
+    pendingCount,
+    missingCount: Math.max(
+      0,
+      s.fields.length - appliedFieldIds.length - preservedCount - pendingCount,
+    ),
+    inspected: true,
+  };
+}
+function invalidate(task: Task): Task {
+  return {
+    ...transition(task, "paused"),
+    proposals: [],
+    ...(task.progress
+      ? {
+          progress: {
+            ...task.progress,
+            current: {
+              ...task.progress.current,
+              inspected: false,
+              pendingCount: 0,
+            },
+          },
+        }
+      : {}),
+  };
 }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- The existing message payload shape varies by action.
 export async function handle(action: string, payload: any = {}) {
@@ -55,6 +111,7 @@ export async function handle(action: string, payload: any = {}) {
         task: await current().catch(() => undefined),
       };
     case "recover":
+      transientTaskUsed = false;
       transientTask = undefined;
       transientNotes = [];
       return db.recoverTask();
@@ -75,10 +132,9 @@ export async function handle(action: string, payload: any = {}) {
           n.id === note.id ? note : n,
         );
         const t = await current();
-        await persist({ ...transition(t, "paused"), proposals: [] });
+        await persist(invalidate(t));
         return note;
       }
-      transientTask = undefined;
       if (payload.temporary === true) {
         const t = await current();
         if (t.status === "cancelled" || t.status === "done")
@@ -88,23 +144,38 @@ export async function handle(action: string, payload: any = {}) {
           id: `temporary-${crypto.randomUUID()}`,
           revision: 1,
         };
+        transientTaskUsed = true;
         transientNotes.push(note);
-        await persist({ ...transition(t, "paused"), proposals: [] });
+        await persist(invalidate(t));
         return note;
       }
-      return db.save(payload.note, payload.expected);
+      const live = transientTask;
+      const saved = await db.save(payload.note, payload.expected);
+      if (live) {
+        // Keep the full live page identity; only the durable task is redacted.
+        transientTask = invalidate(live);
+        await persist(transientTask);
+      }
+      return saved;
     }
     case "forget": {
       if (transientNotes.some((n) => n.id === payload.id)) {
-        transientNotes = transientNotes.filter((n) => n.id !== payload.id);
         const t = await current();
-        await persist({ ...transition(t, "paused"), proposals: [] });
+        transientNotes = transientNotes.filter((n) => n.id !== payload.id);
+        const next = invalidate(t);
+        await persist(next);
         return { ok: true };
       }
-      transientTask = undefined;
-      return db.forget(payload.id, payload.revision);
+      const live = transientTask;
+      const forgotten = await db.forget(payload.id, payload.revision);
+      if (live) {
+        transientTask = invalidate(live);
+        await persist(transientTask);
+      }
+      return forgotten;
     }
     case "erase":
+      transientTaskUsed = false;
       transientTask = undefined;
       transientNotes = [];
       await db.erase();
@@ -122,11 +193,10 @@ export async function handle(action: string, payload: any = {}) {
       });
       await dom(tab.id, { action: "begin" });
       const s = await snapshot(tab.id);
-      const previous = await current().catch(() => undefined);
-      if (previous?.pageId !== s.pageId || previous?.url !== s.url) {
-        transientNotes = [];
-        transientTask = undefined;
-      }
+      // Scan starts a new task; only explicit continuation may retain task-only facts.
+      transientTaskUsed = false;
+      transientNotes = [];
+      transientTask = undefined;
       const planned = plan(s, await listNotes());
       const task: Task = {
         schemaVersion: 1,
@@ -138,6 +208,73 @@ export async function handle(action: string, payload: any = {}) {
         status: "preview",
         authorized: false,
         ...planned,
+        progress: {
+          pageNumber: 1,
+          history: [],
+          current: pageProgress(s, planned.proposals),
+        },
+      };
+      await persist(task);
+      return { task, snapshot: s };
+    }
+    case "continue": {
+      const t = await current();
+      if (
+        t.id !== payload.taskId ||
+        t.epoch !== payload.epoch ||
+        t.status === "cancelled"
+      )
+        throw new Error("STALE");
+      // Revoke the previous page's grant even when a subsequent preflight fails.
+      const paused = await persist(invalidate(t));
+      const [tab] = await browser.tabs.query({
+        active: true,
+        lastFocusedWindow: true,
+      });
+      if (
+        tab?.id !== t.tabId ||
+        !tab.url ||
+        !/^https?:/.test(tab.url) ||
+        new URL(tab.url).origin !== new URL(t.url).origin
+      )
+        throw new Error("REJECTED");
+      await browser.scripting.executeScript({
+        target: { tabId: t.tabId },
+        files: ["/form.js"],
+      });
+      const s = await snapshot(t.tabId);
+      if (s.url !== tab.url || new URL(s.url).origin !== new URL(t.url).origin)
+        throw new Error("STALE");
+      const changed = s.pageId !== t.pageId || s.url !== t.url;
+      if (changed) await dom(t.tabId, { action: "begin" });
+      const old = t.progress;
+      if (changed && (old?.pageNumber ?? 1) >= 20) throw new Error("REJECTED");
+      const history = [...(old?.history ?? [])];
+      if (changed && old) {
+        const c = old.current;
+        history.push({
+          pageNumber: old.pageNumber,
+          fieldCount: c.fieldCount,
+          filledCount: c.appliedFieldIds.length,
+          pendingCount: c.pendingCount,
+          missingCount: c.missingCount,
+          preservedCount: c.preservedCount,
+        });
+      }
+      // Each inspection starts a new fill pass; existing values are preserved.
+      const planned = plan(s, await listNotes());
+      const task: Task = {
+        ...paused,
+        ...planned,
+        pageId: s.pageId,
+        url: s.url,
+        status: "preview",
+        authorized: false,
+        progress: {
+          pageNumber: (old?.pageNumber ?? 1) + (changed ? 1 : 0),
+          history,
+          current: pageProgress(s, planned.proposals),
+        },
       };
       await persist(task);
       return { task, snapshot: s };
@@ -176,9 +313,18 @@ export async function handle(action: string, payload: any = {}) {
         )
       )
         throw new Error("REJECTED");
+      const planned = plan(s, notes, mappings);
       return persist({
         ...transition(t, "preview"),
-        ...plan(s, notes, mappings),
+        ...planned,
+        ...(t.progress
+          ? {
+              progress: {
+                ...t.progress,
+                current: pageProgress(s, planned.proposals),
+              },
+            }
+          : {}),
       });
     }
     case "authorize": {
@@ -190,6 +336,7 @@ export async function handle(action: string, payload: any = {}) {
       )
         throw new Error("STALE");
       const s = await snapshot(t.tabId);
+      if (s.pageId !== t.pageId || s.url !== t.url) throw new Error("STALE");
       const next = transition(t, "authorized");
       for (const p of t.proposals)
         if (!canExecute(next, next.epoch, s, p, await getNote(p.noteId)))
@@ -202,6 +349,8 @@ export async function handle(action: string, payload: any = {}) {
         throw new Error("STALE");
       const p = t.proposals.find((p) => p.fieldId === payload.fieldId);
       if (!p) throw new Error("REJECTED");
+      if (t.progress?.current.appliedFieldIds.includes(p.fieldId))
+        throw new Error("REJECTED");
       const s = await snapshot(t.tabId);
       if (!canExecute(t, payload.epoch, s, p, await getNote(p.noteId)))
         throw new Error("STALE");
@@ -215,11 +364,39 @@ export async function handle(action: string, payload: any = {}) {
         signature: p.signature,
       });
       if (!result.ok) throw new Error("REJECTED");
+      if (t.progress) {
+        const c = t.progress.current;
+        await persist({
+          ...t,
+          progress: {
+            ...t.progress,
+            current: {
+              ...c,
+              appliedFieldIds: [...c.appliedFieldIds, p.fieldId],
+              pendingCount: Math.max(0, c.pendingCount - 1),
+            },
+          },
+        });
+      }
       return result;
     }
     case "finish": {
       const t = await current();
       if (t.id !== payload.taskId || t.epoch !== payload.epoch)
+        throw new Error("STALE");
+      const s = await snapshot(t.tabId);
+      if (
+        !t.authorized ||
+        !["authorized", "running"].includes(t.status) ||
+        s.pageId !== t.pageId ||
+        s.url !== t.url ||
+        !t.progress ||
+        t.proposals.some(
+          (p) =>
+            !t.progress!.current.appliedFieldIds.includes(p.fieldId) ||
+            !s.fields.some((f) => f.id === p.fieldId && f.value === p.value),
+        )
+      )
         throw new Error("STALE");
       return persist(transition(t, "done"));
     }
@@ -227,15 +404,22 @@ export async function handle(action: string, payload: any = {}) {
     case "cancel": {
       const t = await current();
       if (action === "cancel") {
+        const next = { ...transition(t, "cancelled"), proposals: [] };
+        if (transientNotes.length) {
+          next.url = new URL(next.url).origin;
+          next.missing = [];
+        }
         transientNotes = [];
         transientTask = undefined;
-        return persist({ ...transition(t, "cancelled"), proposals: [] });
+        return persist(next);
       }
       return persist(transition(t, "paused"));
     }
     case "undo": {
       const t = await current();
-      await persist(transition(t, "paused"));
+      const next = invalidate(t);
+      if (next.progress) next.progress.current.appliedFieldIds = [];
+      await persist(next);
       return dom(t.tabId, { action: "undo", pageId: t.pageId, url: t.url });
     }
     default:

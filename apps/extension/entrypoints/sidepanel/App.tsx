@@ -81,8 +81,10 @@ export function App() {
     }
   }
   async function scan() {
+    modelOperation.current?.abort();
     stop.current = true;
     setConsent(false);
+    setSnapshot(undefined);
     await run(async () => {
       const result = await request<{ task: Task; snapshot: Snapshot }>("scan");
       setTask(result.task);
@@ -91,6 +93,28 @@ export function App() {
         `Inspected ${result.snapshot.fields.length} fields on this page only. Later steps have not been checked.`,
       );
     });
+  }
+  async function continueTask() {
+    if (!task || task.status === "cancelled") return;
+    const original = task;
+    modelOperation.current?.abort();
+    stop.current = true;
+    setConsent(false);
+    setSnapshot(undefined);
+    await run(async () => {
+      const result = await request<{ task: Task; snapshot: Snapshot }>(
+        "continue",
+        { taskId: original.id, epoch: original.epoch },
+      );
+      setTask(result.task);
+      setSnapshot(result.snapshot);
+      setMessage(
+        `Continued this task on page ${result.task.progress?.pageNumber ?? 1}. Rechecked ${result.snapshot.fields.length} fields. Review new suggestions and authorize this page separately. Later pages remain uninspected.`,
+      );
+    });
+    // Continue revokes the old epoch before permission/origin checks, including
+    // failures. Keep the UI synchronized so returning to the original tab can retry.
+    await refresh().catch(() => undefined);
   }
   async function apply() {
     if (!task || !consent) return;
@@ -124,6 +148,7 @@ export function App() {
         );
       }
     });
+    await refresh().catch(() => undefined);
     setConsent(false);
   }
   async function pause() {
@@ -133,7 +158,9 @@ export function App() {
     await request<Task>("pause")
       .then(setTask)
       .then(() =>
-        setMessage("Paused. Rescan to continue; old suggestions are invalid."),
+        setMessage(
+          "Paused. Use Continue on current page to rescan this task; old suggestions are invalid.",
+        ),
       )
       .catch(() => setMessage("No active task."));
   }
@@ -171,7 +198,7 @@ export function App() {
       await refresh();
       setMessage(
         temporary
-          ? "Kept only for this task. Rescan to use it. Closing the panel or worker clears it."
+          ? "Kept only for this task. Use Continue on current page to use it. Closing the panel or worker clears it."
           : "Saved locally. Rescan before filling.",
       );
       setValue("");
@@ -185,6 +212,10 @@ export function App() {
         .includes(search.toLowerCase()),
     ),
   );
+  const canPreview =
+    task?.status === "preview" &&
+    snapshot?.pageId === task.pageId &&
+    (task.progress?.current.inspected ?? true);
   return (
     <main>
       <header>
@@ -229,6 +260,15 @@ export function App() {
             Scan current page
           </button>
           <p className="muted">
+            Scan starts a new task. To keep the current task, navigate manually
+            in the same tab and website, then continue below.
+          </p>
+          {task && task.status !== "cancelled" && (
+            <button disabled={busy} onClick={continueTask}>
+              Continue on current page
+            </button>
+          )}
+          <p className="muted">
             {hasConfig()
               ? "Local AI configured · availability checked on request"
               : "Firebase 尚未配置 · Local AI unavailable. Deterministic matching is available."}
@@ -236,10 +276,75 @@ export function App() {
           {task && (
             <>
               <div className="summary">
-                <strong>{task.proposals.length} suggestions</strong>
-                <span>{task.status}</span>
+                <strong>
+                  {task.progress?.current.pendingCount ?? task.proposals.length}{" "}
+                  suggestions
+                </strong>
+                <span>
+                  {task.status === "done" ? "Page fill finished" : task.status}
+                </span>
               </div>
               <p className="origin">Target: {new URL(task.url).origin}</p>
+              {task.progress && (
+                <section aria-label="Task progress">
+                  <h3>Page {task.progress.pageNumber}: last inspection</h3>
+                  {!task.progress.current.inspected && (
+                    <p className="warning">
+                      This page needs a fresh scan. Continue on current page
+                      before approving anything.
+                    </p>
+                  )}
+                  <ul>
+                    <li>
+                      Filled in this pass and read back:{" "}
+                      {task.progress.current.appliedFieldIds.length}
+                    </li>
+                    <li>
+                      Needs confirmation: {task.progress.current.pendingCount}
+                    </li>
+                    <li>
+                      Missing information: {task.progress.current.missingCount}
+                    </li>
+                    <li>
+                      Preserved existing or user-edited fields:{" "}
+                      {task.progress.current.preservedCount}
+                    </li>
+                    <li>
+                      Not inspected: later pages and any newly revealed fields
+                    </li>
+                  </ul>
+                  <p>
+                    Rechecking starts a new pass: existing values are counted as
+                    preserved. Your last fill can still be undone where safe.
+                  </p>
+                  {!!task.progress.history.length && (
+                    <details>
+                      <summary>
+                        Earlier page inspections ({task.progress.history.length}
+                        )
+                      </summary>
+                      <p>
+                        Historical readback only. Returning to a page requires a
+                        new scan; these counts do not prove its current values.
+                      </p>
+                      <ol>
+                        {task.progress.history.map((page) => (
+                          <li key={page.pageNumber}>
+                            Page {page.pageNumber}: {page.filledCount} filled
+                            and read back; {page.pendingCount} awaiting
+                            confirmation; {page.missingCount} missing;{" "}
+                            {page.preservedCount} preserved.
+                          </li>
+                        ))}
+                      </ol>
+                    </details>
+                  )}
+                  <p>
+                    This page's progress does not mean the whole application is
+                    complete. Navigate and submit on the website yourself.
+                  </p>
+                </section>
+              )}
               {snapshot?.warnings.map((w) => (
                 <p className="warning" key={w}>
                   {w}
@@ -277,7 +382,7 @@ export function App() {
                 </details>
               )}
               <button
-                disabled={busy || !hasConfig() || task.status !== "preview"}
+                disabled={busy || !hasConfig() || !canPreview}
                 onClick={() =>
                   run(async () => {
                     const input = await request<{
@@ -312,7 +417,7 @@ export function App() {
                 <input
                   type="checkbox"
                   checked={consent}
-                  disabled={busy || task.status !== "preview"}
+                  disabled={busy || !canPreview}
                   onChange={(e) => setConsent(e.target.checked)}
                 />
                 I authorize these values to be shared with this website. It may
@@ -321,10 +426,7 @@ export function App() {
               <button
                 className="primary"
                 disabled={
-                  busy ||
-                  !consent ||
-                  !task.proposals.length ||
-                  task.status !== "preview"
+                  busy || !consent || !task.proposals.length || !canPreview
                 }
                 onClick={apply}
               >

@@ -86,6 +86,30 @@ const task = object({
   missing: array(str),
   authorized: bool,
 });
+const fieldCount = { type: "integer", minimum: 0, maximum: 100 };
+const pageNumber = { type: "integer", minimum: 1, maximum: 20 };
+task.properties.progress = object({
+  pageNumber,
+  current: object({
+    fieldCount,
+    appliedFieldIds: { ...array(id), uniqueItems: true },
+    pendingCount: fieldCount,
+    missingCount: fieldCount,
+    preservedCount: fieldCount,
+    inspected: bool,
+  }),
+  history: array(
+    object({
+      pageNumber,
+      fieldCount,
+      filledCount: fieldCount,
+      pendingCount: fieldCount,
+      missingCount: fieldCount,
+      preservedCount: fieldCount,
+    }),
+    19,
+  ),
+});
 const sync = object({
   schemaVersion: { const: 1 },
   opId: id,

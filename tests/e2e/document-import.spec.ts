@@ -77,14 +77,14 @@ test("packaged PDF worker: preview, explicit confirmation, source provenance and
     await confirm.click();
     await expect(
       panel.getByText(
-        "Confirmed for this task only. Rescan to use these facts.",
+        "Confirmed for this task only. Use Continue on current page to use these facts.",
         { exact: true },
       ),
     ).toBeVisible();
     await panel.getByRole("button", { name: "Task", exact: true }).click();
     await form.bringToFront();
     await panel
-      .getByRole("button", { name: "Scan current page", exact: true })
+      .getByRole("button", { name: "Continue on current page", exact: true })
       .click();
     await expect(
       panel.getByText("1 suggestions", { exact: true }),

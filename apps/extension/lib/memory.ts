@@ -30,12 +30,10 @@ export class MemoryStore extends Dexie {
       .upgrade(async (tx) => {
         for (const note of await tx.table("notes").toArray()) {
           if (!validateMemory(note)) throw new Error("INVALID_INPUT");
-          await tx
-            .table("notes")
-            .put({
-              ...note,
-              markdown: note.deleted ? "" : markdownFor(note.facts),
-            });
+          await tx.table("notes").put({
+            ...note,
+            markdown: note.deleted ? "" : markdownFor(note.facts),
+          });
           if (!note.deleted)
             for (const fact of note.facts)
               await tx
@@ -102,6 +100,10 @@ export class MemoryStore extends Dexie {
           t.status = "paused";
           t.authorized = false;
           t.proposals = [];
+          if (t.progress) {
+            t.progress.current.inspected = false;
+            t.progress.current.pendingCount = 0;
+          }
         });
         return note;
       },
@@ -158,9 +160,21 @@ export class MemoryStore extends Dexie {
     const safe: Task = {
       ...task,
       epoch: task.epoch + 1,
-      status: "paused",
+      status: task.status === "cancelled" ? "cancelled" : "paused",
       authorized: false,
       proposals: [],
+      ...(task.progress
+        ? {
+            progress: {
+              ...task.progress,
+              current: {
+                ...task.progress.current,
+                inspected: false,
+                pendingCount: 0,
+              },
+            },
+          }
+        : {}),
     };
     await this.tasks.clear();
     await this.tasks.put(safe);

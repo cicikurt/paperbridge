@@ -356,6 +356,117 @@
       },
       "authorized": {
         "type": "boolean"
+      },
+      "progress": {
+        "type": "object",
+        "properties": {
+          "pageNumber": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "current": {
+            "type": "object",
+            "properties": {
+              "fieldCount": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "appliedFieldIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "maxItems": 100,
+                "uniqueItems": true
+              },
+              "pendingCount": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "missingCount": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "preservedCount": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "inspected": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "fieldCount",
+              "appliedFieldIds",
+              "pendingCount",
+              "missingCount",
+              "preservedCount",
+              "inspected"
+            ],
+            "additionalProperties": false
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "pageNumber": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 20
+                },
+                "fieldCount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "filledCount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "pendingCount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "missingCount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "preservedCount": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                }
+              },
+              "required": [
+                "pageNumber",
+                "fieldCount",
+                "filledCount",
+                "pendingCount",
+                "missingCount",
+                "preservedCount"
+              ],
+              "additionalProperties": false
+            },
+            "maxItems": 19
+          }
+        },
+        "required": [
+          "pageNumber",
+          "current",
+          "history"
+        ],
+        "additionalProperties": false
       }
     },
     "required": [
