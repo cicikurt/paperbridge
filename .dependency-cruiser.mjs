@@ -1,6 +1,17 @@
 export default {
   forbidden: [
     {
+      name: "public-lookup-no-private-modules",
+      severity: "error",
+      from: {
+        path: "^apps/extension/(lib/public-(query|cloud|lookup)([./-]|$)|entrypoints/public-lookup/)",
+      },
+      to: {
+        path: "(^apps/extension/(lib/(memory|controller|local-ai|document-import|import-confirmation|dom)([./-]|$)|entrypoints/form([./-]|$)))|((^|/)node_modules/dexie(/|$))",
+        reachable: true,
+      },
+    },
+    {
       name: "shared-no-products",
       severity: "error",
       from: { path: "^packages/(contracts|core)/" },

@@ -3,6 +3,8 @@ import { sendPublicQuery } from "../apps/extension/lib/public-cloud";
 import {
   admissionsQuery,
   publicPrompt,
+  preparePublicQuery,
+  publicCatalog,
 } from "../apps/extension/lib/public-query";
 
 describe("PB-007 public query boundary", () => {
@@ -19,4 +21,46 @@ describe("PB-007 public query boundary", () => {
       );
     },
   );
+  it("exposes one reviewed immutable intent and canonical copies for both languages", () => {
+    expect(publicCatalog).toHaveLength(1);
+    expect(Object.isFrozen(publicCatalog)).toBe(true);
+    expect(Object.isFrozen(publicCatalog[0])).toBe(true);
+    for (const language of ["en", "zh"] as const) {
+      const input = { ...admissionsQuery, language };
+      const prepared = preparePublicQuery(input)!;
+      expect(prepared.query).toEqual(input);
+      expect(prepared.query).not.toBe(input);
+      expect(prepared.prompt).toBe(publicPrompt(input));
+      expect(Object.isFrozen(prepared.query)).toBe(true);
+      expect(Object.isFrozen(prepared)).toBe(true);
+    }
+  });
+  it("rejects inherited, accessor and symbol properties without invoking getters", () => {
+    expect(preparePublicQuery(Object.create(admissionsQuery))).toBeUndefined();
+    let invoked = false;
+    const accessor = {
+      ...admissionsQuery,
+      get language() {
+        invoked = true;
+        return "en";
+      },
+    };
+    expect(preparePublicQuery(accessor)).toBeUndefined();
+    expect(invoked).toBe(false);
+    expect(
+      preparePublicQuery({ ...admissionsQuery, [Symbol("secret")]: "PRIVATE" }),
+    ).toBeUndefined();
+  });
+  it.each([
+    null,
+    [],
+    "PRIVATE_SENTINEL",
+    { ...admissionsQuery, language: "constructor" },
+    { ...admissionsQuery, formRef: "https://example.test/?sig=PRIVATE" },
+    { ...admissionsQuery, questionRef: "<form>PRIVATE</form>" },
+    { ...admissionsQuery, language: { text: "PRIVATE" } },
+    { ...admissionsQuery, schemaVersion: 2 },
+  ])("rejects non-catalog data %j", (input) => {
+    expect(preparePublicQuery(input)).toBeUndefined();
+  });
 });

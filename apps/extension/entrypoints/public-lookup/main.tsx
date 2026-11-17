@@ -7,7 +7,7 @@ import {
   publicModel,
   sendPublicQuery,
 } from "../../lib/public-cloud";
-import { admissionsQuery, publicPrompt } from "../../lib/public-query";
+import { preparePublicQuery, publicCatalog } from "../../lib/public-query";
 import { GroundedAnswer } from "./grounding";
 import "./style.css";
 
@@ -19,10 +19,27 @@ function PublicLookup() {
   const [result, setResult] =
     useState<Awaited<ReturnType<typeof sendPublicQuery>>>();
   const [search, setSearch] = useState(false);
-  const prompt = publicPrompt(admissionsQuery);
+  const [selection, setSelection] = useState("");
+  const [language, setLanguage] = useState("en");
+  const entry = publicCatalog.find((item) => item.id === selection);
+  const prepared = entry
+    ? preparePublicQuery({
+        schemaVersion: 1,
+        formRef: entry.formRef,
+        questionRef: entry.questionRef,
+        language,
+      })
+    : undefined;
+
+  function clearAnswer() {
+    setResult(undefined);
+    setStatus(
+      publicCloudNotice ?? "Review the public question before sending.",
+    );
+  }
 
   async function run(send: boolean) {
-    if (busy || publicCloudNotice || !prompt) return;
+    if (busy || publicCloudNotice || !prepared) return;
     setBusy(true);
     setResult(undefined);
     setStatus(
@@ -32,7 +49,7 @@ function PublicLookup() {
     );
     try {
       if (send) {
-        setResult(await sendPublicQuery(admissionsQuery, search));
+        setResult(await sendPublicQuery(prepared.query, search));
         setStatus("Cloud response received · IN_CLOUD");
       } else {
         await checkPublicApp();
@@ -52,13 +69,70 @@ function PublicLookup() {
       <p>
         Model: <code>{publicModel}</code>
       </p>
+      <fieldset disabled={busy}>
+        <legend>Choose a public question</legend>
+        <p>
+          <label>
+            Public question catalog{" "}
+            <select
+              value={selection}
+              onChange={(event) => {
+                setSelection(event.target.value);
+                clearAnswer();
+              }}
+            >
+              <option value="">Choose a question…</option>
+              {publicCatalog.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.label}
+                </option>
+              ))}
+              <option value="unsupported">
+                My question is not in this catalog
+              </option>
+            </select>
+          </label>
+        </p>
+        <p>
+          <label>
+            Question language{" "}
+            <select
+              value={language}
+              onChange={(event) => {
+                setLanguage(event.target.value);
+                clearAnswer();
+              }}
+            >
+              <option value="en">English</option>
+              <option value="zh">中文</option>
+            </select>
+          </label>
+        </p>
+      </fieldset>
       <h2>Exact text to send</h2>
-      <blockquote>{prompt}</blockquote>
+      {prepared ? (
+        <blockquote aria-label="Exact public prompt">
+          {prepared.prompt}
+        </blockquote>
+      ) : (
+        <p>
+          {selection
+            ? "Unsupported question. Nothing will be sent."
+            : "Choose a catalog question to preview its exact text."}
+        </p>
+      )}
+      {entry && prepared && (
+        <p>
+          Catalog version {entry.version} · Reviewed {entry.reviewedAt}
+        </p>
+      )}
       <p>
-        This diagnostic sends only this fixed question. Close this tab to cancel
-        before sending.
+        Only the reviewed catalog text is sent. This page does not use your
+        memory, form values, page URL or browsing history. Even a public
+        question reveals your topic and intent to the cloud provider. Review the
+        text before sending; close this tab to cancel before sending.
       </p>
-      <fieldset disabled={busy || !!publicCloudNotice || !prompt}>
+      <fieldset disabled={busy || !!publicCloudNotice || !prepared}>
         <legend>Public cloud diagnostic</legend>
         <label>
           <input
@@ -66,7 +140,7 @@ function PublicLookup() {
             checked={search}
             onChange={(event) => {
               setSearch(event.target.checked);
-              setResult(undefined);
+              clearAnswer();
             }}
           />{" "}
           Enable Google Search Grounding (verify project billing and quota
