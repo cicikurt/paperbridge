@@ -1,4 +1,4 @@
-import { publicPrompt } from "./public-query";
+import { preparePublicQuery } from "./public-query";
 
 export const publicModel = "gemini-3.5-flash-lite";
 const timeout = 20_000;
@@ -71,8 +71,10 @@ export async function checkPublicApp() {
 }
 
 export async function sendPublicQuery(input: unknown, search: boolean) {
-  const prompt = publicPrompt(input);
-  if (!prompt) throw new Error("Invalid public query.");
+  const prepared = preparePublicQuery(input);
+  if (!prepared || typeof search !== "boolean")
+    throw new Error("Invalid public query.");
+  const { prompt } = prepared;
   return withDeadline(async (signal) => {
     const app = await requireAppCheck(signal);
     const {
