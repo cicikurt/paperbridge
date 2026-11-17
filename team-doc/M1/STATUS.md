@@ -22,3 +22,11 @@
 再次刷新远端：队友的 #2/#9 已关闭，公共诊断及 CI 工作已保留合入。你此前认领的 #12/#17/#24 不混入 Chrome M1。
 
 按后续继续执行授权，在 M1 实机控制阻塞期间推进依赖已满足的 M2：#19 文本 PDF 路径合入 PR #53，OCR 未完成；#28 多页继续合入 PR #54 并关闭；#27 有限公开查询合入 PR #55 并关闭；#29 展示与隔离合入 PR #56，真实 Grounding 429 尚未解除，保持开放；#30 独立本地演示规则已实现并通过单元及打包浏览器测试。各项证据见 `team-doc/M2/`。
+
+## 2026-11-17 续作
+
+执行前已 pull/fetch，基于 PR #57 后的 main（3d85d56），按以下分工推进：parser agent 负责 #19 PNG/JPEG 本地 OCR、资源与取消边界；UI agent 负责候选/来源预览、显式确认与保存范围；reviewer agent 独立审查安全和测试；主 agent 负责真实 Chrome/Firebase 检查、整合、回归与 push/issue 同步。
+
+Chrome 侧栏现在可以通过原生界面读取，已观察到 `App Check token obtained`，但已加载的旧版本没有 `Prepare local model` 按钮。已提供重新加载最新 `chrome-mv3-pb005-debug` 的步骤，等待更新后继续真实 SDK 初始化/推理及工具栏授权验证。不能把旧包的认证成功或自动化合成测试当作 #5/#10/#18 完成。
+
+Edge Firebase 控制台已确认 Spark 方案、普通查询成功与 Grounding 额度失败记录。当前模型的 Google Search 功能不支持免费方案；具体证据和后续动作见 [429 排查](../M2/GROUNDED-RESULTS.md#2026-11-17：429-排查)。未升级计费、未修改认证设置；该公开搜索阻塞不阻止本地 OCR 实现。

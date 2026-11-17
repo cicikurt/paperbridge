@@ -9,8 +9,13 @@ export interface ImportCandidate {
   line: number;
   excerpt: string;
   conflict: boolean;
+  bbox?: { x0: number; y0: number; x1: number; y1: number };
+  confidence?: number;
 }
 export interface ImportedDocument {
+  kind?: "pdf" | "image";
+  imageWidth?: number;
+  imageHeight?: number;
   fileName: string;
   digest: string;
   pages: { pageNumber: number; text: string }[];
@@ -42,7 +47,7 @@ const labels: Record<string, FactKey> = {
   "current status": "status",
   身份: "status",
 };
-function candidatesFor(pages: ImportedDocument["pages"]): ImportCandidate[] {
+export function candidatesFor(pages: ImportedDocument["pages"]): ImportCandidate[] {
   const candidates: ImportCandidate[] = [];
   for (const page of pages) {
     for (const [index, line] of page.text.split("\n").entries()) {

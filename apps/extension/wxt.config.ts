@@ -1,5 +1,6 @@
 import { defineConfig } from "wxt";
 import process from "node:process";
+import { prepareOcrAssets } from "../../scripts/prepare-ocr-assets.mjs";
 
 function hubHost(mode: string) {
   if (mode !== "pb008-debug") return "";
@@ -12,6 +13,7 @@ function hubHost(mode: string) {
 }
 
 export default defineConfig({
+  hooks: { "build:before": async () => { await prepareOcrAssets(); } },
   modules: ["@wxt-dev/module-react"],
   vite: ({ mode }) => {
     const host = hubHost(mode);
@@ -29,6 +31,7 @@ export default defineConfig({
       },
     },
     permissions: ["sidePanel", "activeTab", "scripting"],
+    content_security_policy: { extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';" },
     ...(mode === "pb005-debug" && {
       name: "PaperBridge M1 — App Check Debug",
       host_permissions: ["https://content-firebaseappcheck.googleapis.com/*"],

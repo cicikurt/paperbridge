@@ -55,6 +55,20 @@ describe("public dependency isolation", () => {
     });
     expect(result.summary.violations).toEqual([]);
   });
+  it.each(["image-import", "image-ocr.worker"])(
+    "rejects reaching private OCR through a helper: %s",
+    async (module) => {
+      const result = await graph({
+        "apps/extension/lib/public-cloud.js": 'import "./helper.js";',
+        "apps/extension/lib/helper.js": `import "./${module}.js";`,
+        [`apps/extension/lib/${module}.js`]:
+          "export const privateImage = true;",
+      });
+      expect(
+        result.summary.violations.some((v) => v.rule.name === rule.name),
+      ).toBe(true);
+    },
+  );
   it("rejects importing private storage directly without the memory wrapper", async () => {
     const result = await graph({
       "apps/extension/lib/public-cloud.js": 'import "dexie";',

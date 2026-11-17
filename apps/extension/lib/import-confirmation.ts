@@ -16,7 +16,10 @@ export function confirmImportedFacts(
   if (!subject || !["self", "other", "example"].includes(subject))
     throw new Error("Choose whose information this is before confirming.");
   if (!/^[a-f0-9]{64}$/.test(document.digest))
-    throw new Error("Document version is missing. Select the PDF again.");
+    throw new Error("Document version is missing. Select the file again.");
+  const kind = document.kind ?? "pdf";
+  if (!["pdf", "image"].includes(kind))
+    throw new Error("Unsupported source type.");
   const selected = selections.filter((selection) => selection.selected);
   if (!selected.length || selected.length > 100)
     throw new Error("Select between 1 and 100 candidates.");
@@ -31,6 +34,33 @@ export function confirmImportedFacts(
     const value = selection.value.trim();
     if (!candidate || !value || value.length > 2000)
       throw new Error("Each selected candidate needs a valid, nonempty value.");
+    if (kind === "image") {
+      const box = candidate.bbox;
+      const width = document.imageWidth;
+      const height = document.imageHeight;
+      if (
+        !Number.isInteger(width) ||
+        !Number.isInteger(height) ||
+        !width ||
+        !height ||
+        width < 1 ||
+        height < 1 ||
+        !box ||
+        ![box.x0, box.y0, box.x1, box.y1].every(Number.isFinite) ||
+        box.x0 < 0 ||
+        box.y0 < 0 ||
+        box.x1 <= box.x0 ||
+        box.y1 <= box.y0 ||
+        box.x1 > width ||
+        box.y1 > height ||
+        !Number.isFinite(candidate.confidence) ||
+        candidate.confidence! < 0 ||
+        candidate.confidence! > 100
+      )
+        throw new Error(
+          "Image source region or OCR confidence is invalid. Select the image again.",
+        );
+    }
     return { candidate, value };
   });
   const facts: Fact[] = rows.map(({ candidate, value }) => ({
@@ -46,10 +76,10 @@ export function confirmImportedFacts(
     context: "general",
     validUntil: "",
     source: {
-      id: `pdf:${document.digest}`,
+      id: `${kind}:${document.digest}`,
       revision: 1,
       available: true,
-      label: `${document.fileName.slice(0, 240)} · SHA-256 ${document.digest} · page ${candidate.pageNumber}, line ${candidate.line} · extracted text: ${candidate.excerpt.slice(0, 1200)}${value !== candidate.value ? " · value corrected by user" : ""}`,
+      label: `${document.fileName.slice(0, 240)} · SHA-256 ${document.digest} · ${kind === "image" ? `image OCR region (${candidate.bbox!.x0}, ${candidate.bbox!.y0})–(${candidate.bbox!.x1}, ${candidate.bbox!.y1}) in ${document.imageWidth}x${document.imageHeight} decoded pixels · OCR confidence ${candidate.confidence!.toFixed(1)}/100 (not factual accuracy)` : `page ${candidate.pageNumber}, line ${candidate.line}`} · extracted text: ${candidate.excerpt.slice(0, 1200)}${value !== candidate.value ? " · value corrected by user" : ""}`,
     },
   }));
   const note: Memory = {

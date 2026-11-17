@@ -10,6 +10,7 @@ import {
   type ImportSelection,
 } from "../../lib/import-confirmation";
 import { request } from "../../lib/api";
+import { parseImage } from "../../lib/image-import";
 
 export function DocumentImport({
   notes,
@@ -21,26 +22,41 @@ export function DocumentImport({
   canUseTemporary: boolean;
 }) {
   const [document, setDocument] = useState<ImportedDocument>();
+  const [imageUrl, setImageUrl] = useState<string>();
+  const [region, setRegion] = useState<string>();
   const [selections, setSelections] = useState<ImportSelection[]>([]);
   const [subject, setSubject] = useState<Fact["subject"] | "">("");
   const [storage, setStorage] = useState<"" | "task" | "permanent">("");
   const [message, setMessage] = useState(
-    "Choose a text PDF. Nothing is saved until you confirm selected candidates.",
+    "Choose a text PDF or an English printed PNG/JPEG image. Nothing is saved until you confirm selected candidates.",
   );
   const [parsing, setParsing] = useState(false);
   const [saving, setSaving] = useState(false);
   const generation = useRef(0);
   const mounted = useRef(true);
+  const abort = useRef<AbortController | undefined>(undefined);
+  useEffect(
+    () => () => {
+      if (imageUrl) URL.revokeObjectURL(imageUrl);
+    },
+    [imageUrl],
+  );
   useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
       generation.current++;
+      abort.current?.abort();
     };
   }, []);
   async function chooseFile(file?: File) {
+    abort.current?.abort();
+    const controller = new AbortController();
+    abort.current = controller;
     const current = ++generation.current;
     setDocument(undefined);
+    setImageUrl(undefined);
+    setRegion(undefined);
     setSelections([]);
     setSubject("");
     setStorage("");
@@ -49,13 +65,21 @@ export function DocumentImport({
       return;
     }
     setParsing(true);
+    const image =
+      /^image\/(png|jpeg)$/.test(file.type) ||
+      /\.(png|jpe?g)$/i.test(file.name);
     setMessage(
-      "Parsing this PDF locally. No document data is sent to a model or server.",
+      image
+        ? "Recognizing English printed text locally. OCR can misread text; check every candidate against the image. No image data is sent to a server."
+        : "Parsing this PDF locally. No document data is sent to a model or server.",
     );
     try {
-      const parsed = await parseDocument(file);
+      const parsed = image
+        ? await parseImage(file, controller.signal)
+        : await parseDocument(file);
       if (current !== generation.current || !mounted.current) return;
       setDocument(parsed);
+      if (parsed.kind === "image") setImageUrl(URL.createObjectURL(file));
       setSelections(
         parsed.candidates.map((candidate) => ({
           id: candidate.id,
@@ -69,7 +93,7 @@ export function DocumentImport({
     } catch (error) {
       if (current === generation.current && mounted.current)
         setMessage(
-          error instanceof Error ? error.message : "Could not parse this PDF.",
+          error instanceof Error ? error.message : "Could not read this file.",
         );
     } finally {
       if (current === generation.current && mounted.current) setParsing(false);
@@ -100,6 +124,7 @@ export function DocumentImport({
       if (!mounted.current) return;
       // Clear immediately after the successful write so a failed refresh cannot duplicate it.
       setDocument(undefined);
+      setImageUrl(undefined);
       setSelections([]);
       setMessage(
         storage === "task"
@@ -127,17 +152,19 @@ export function DocumentImport({
   }
   return (
     <section aria-labelledby="document-import-heading">
-      <h3 id="document-import-heading">Import a text PDF</h3>
+      <h3 id="document-import-heading">Import a document or image</h3>
       <p>
-        Local text extraction only. Scanned PDFs and image OCR are not supported
-        here. The original file is not retained; confirmed facts keep its
-        fingerprint, page/line and a source excerpt.
+        Local text PDF extraction or PNG/JPEG OCR for English printed text.
+        Scanned PDFs, handwriting and other languages are not supported.
+        Blurred, rotated or complex layouts may produce incorrect or missing
+        text. The original file is not retained; confirmed facts keep its
+        fingerprint, page/line or image region and a source excerpt.
       </p>
       <label>
-        PDF file
+        Document or image file
         <input
           type="file"
-          accept="application/pdf,.pdf"
+          accept="application/pdf,image/png,image/jpeg,.pdf,.png,.jpg,.jpeg"
           disabled={saving}
           onChange={(event) => {
             const file = event.currentTarget.files?.[0];
@@ -151,13 +178,14 @@ export function DocumentImport({
         <button
           onClick={() => {
             generation.current++;
+            abort.current?.abort();
             setParsing(false);
             setMessage(
-              "Stopped waiting for PDF parsing. Its result will be discarded.",
+              "Import cancelled. Any late result will be discarded; nothing was saved.",
             );
           }}
         >
-          Stop waiting for PDF
+          Cancel import
         </button>
       )}
       {document && (
@@ -167,7 +195,67 @@ export function DocumentImport({
             <br />
             SHA-256: {document.digest}
           </p>
-          <p>{document.pages.length} pages inspected.</p>
+          {document.kind === "image" ? (
+            <>
+              <p>
+                Image OCR · English printed text · {document.imageWidth} ×{" "}
+                {document.imageHeight} decoded pixels. OCR confidence measures
+                recognition, not factual accuracy.
+              </p>
+              {imageUrl && (
+                <figure>
+                  <div style={{ position: "relative" }}>
+                    <img
+                      src={imageUrl}
+                      alt="Selected image for checking OCR candidates"
+                      style={{
+                        display: "block",
+                        width: "100%",
+                        height: "auto",
+                      }}
+                    />
+                    {region && (
+                      <svg
+                        aria-label="Selected source region"
+                        viewBox={`0 0 ${document.imageWidth} ${document.imageHeight}`}
+                        style={{
+                          position: "absolute",
+                          inset: 0,
+                          width: "100%",
+                          height: "100%",
+                          pointerEvents: "none",
+                        }}
+                      >
+                        {document.candidates
+                          .filter(
+                            (candidate) =>
+                              candidate.id === region && candidate.bbox,
+                          )
+                          .map((candidate) => (
+                            <rect
+                              key={candidate.id}
+                              x={candidate.bbox!.x0}
+                              y={candidate.bbox!.y0}
+                              width={candidate.bbox!.x1 - candidate.bbox!.x0}
+                              height={candidate.bbox!.y1 - candidate.bbox!.y0}
+                              fill="none"
+                              stroke="#db4b00"
+                              strokeWidth="3"
+                            />
+                          ))}
+                      </svg>
+                    )}
+                  </div>
+                  <figcaption>
+                    Temporary preview only. Compare the highlighted region with
+                    the extracted text before confirming.
+                  </figcaption>
+                </figure>
+              )}
+            </>
+          ) : (
+            <p>{document.pages.length} pages inspected.</p>
+          )}
           {document.warnings.map((warning, index) => (
             <p className="warning" key={index}>
               {warning}
@@ -201,8 +289,11 @@ export function DocumentImport({
                         update(candidate.id, { selected: event.target.checked })
                       }
                     />
-                    Select {candidate.key} from page {candidate.pageNumber},
-                    line {candidate.line}
+                    Select {candidate.key} from{" "}
+                    {document.kind === "image"
+                      ? "image OCR"
+                      : `page ${candidate.pageNumber}`}
+                    , line {candidate.line}
                   </label>
                   <label>
                     Candidate value ({candidate.key})
@@ -216,8 +307,18 @@ export function DocumentImport({
                     />
                   </label>
                   <small>
-                    Source: page {candidate.pageNumber}, line {candidate.line}
+                    {document.kind === "image" && candidate.bbox
+                      ? `Source: image region (${candidate.bbox.x0}, ${candidate.bbox.y0})–(${candidate.bbox.x1}, ${candidate.bbox.y1}) · OCR confidence ${candidate.confidence?.toFixed(1)}/100`
+                      : `Source: page ${candidate.pageNumber}, line ${candidate.line}`}
                   </small>
+                  {document.kind === "image" && candidate.bbox && (
+                    <button
+                      disabled={saving}
+                      onClick={() => setRegion(candidate.id)}
+                    >
+                      Show {candidate.key} source region
+                    </button>
+                  )}
                   <blockquote>{candidate.excerpt}</blockquote>
                   {conflictsWithExisting && (
                     <p className="warning">
@@ -290,7 +391,8 @@ export function DocumentImport({
                 }
                 onClick={() => void confirm()}
               >
-                Confirm selected PDF facts
+                Confirm selected {document.kind === "image" ? "image" : "PDF"}{" "}
+                facts
               </button>
             </>
           )}
@@ -299,13 +401,14 @@ export function DocumentImport({
             onClick={() => {
               generation.current++;
               setDocument(undefined);
+              setImageUrl(undefined);
               setSelections([]);
               setMessage(
                 "Preview discarded. Nothing from this preview was saved.",
               );
             }}
           >
-            Discard PDF preview
+            Discard {document.kind === "image" ? "image" : "PDF"} preview
           </button>
         </>
       )}

@@ -26,3 +26,16 @@
 合成元数据用于验证代码边界；#7 的真实 Grounding 请求曾返回 429，真实返回样式、来源和链接验收仍待可用额度。本轮不改变计费、配额或生产认证设置，不因此关闭 #29。
 
 尺寸收敛和动画拒绝只覆盖受测静态布局，不是任意 HTML/CSS 的完整可见性保证。例如交互伪类可改变布局；真实 provider 返回还需检查窄屏、深色模式和交互后的展示。此限制不改变 iframe 禁脚本及最终不透明来源的存储隔离。
+
+## 2026-11-17：429 排查
+
+通过用户 Edge 的 Firebase Console 只读检查：项目仍为 Spark；Gemini Developer API 已启用；AI monitoring 已启用且采样率 100%。监控包含普通公开查询成功记录，以及 2026-11-16 02:55:47（America/New_York）的失败记录。失败 trace 返回 `RESOURCE_EXHAUSTED`，提示检查当前额度、方案和计费；详情没有提供 quotaMetric/quotaId，不能声称已证明某项额度为零。
+
+[当前模型定价](https://aistudio.google.com/docs/pricing#gemini-3.5-flash-lite)明确 `gemini-3.5-flash-lite` 的 Google Search Grounding 在 Free Tier 不可用；[Firebase 错误说明](https://firebase.google.com/docs/ai-logic/error-codes)也将免费方案调用需要计费的高级功能列为 429 原因。因此当前 Spark 方案的功能资格是已确认的阻塞；并未改变计费或认证设置，也未自动反复重试。
+
+- 免费继续开发：公开查询不勾选 Google Search，答案仍标为未验证；不得将其来源链接伪称 Grounding metadata。M1 本地匹配及 #19 离线 OCR 不依赖该搜索请求。
+- 完整搜索验收：团队先取得具备该功能额度的比赛账号/项目，或自行决定升级 Blaze；取得配置后重新登记对应 App Check debug token，再用固定公开模板重测。比赛额度是否包含 Search 仍需验证，不能只凭账号发放即关闭 #29。
+- 不切换已弃用的 2.5 模型来掩盖问题，也不把 AI Studio 单独测试当扩展端 Firebase 验收。
+- 监控会记录公开提示与响应；当前模板仅包含预设通用问题，禁止将记忆、文件或表单值接入此出口。前端不持久化不等于供应商/控制台不记录。
+
+#29 保持开放，待真实 Grounding 成功后验证来源、Search Suggestions 和窄屏展示。
