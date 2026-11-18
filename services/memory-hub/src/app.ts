@@ -2,6 +2,7 @@ import Fastify from "fastify";
 import type { Pool } from "pg";
 import { matchesMigrationPrefix, type Migration } from "./migrations.js";
 import { AuthError, registerAuthentication, type AuthOptions } from "./auth.js";
+import { registerSync } from "./sync.js";
 
 const readinessSql = `
   SELECT version, checksum
@@ -49,6 +50,7 @@ export function createHub(
   });
   const authenticate = registerAuthentication(app, pool, options);
   app.decorate("authenticate", authenticate);
+  registerSync(app as typeof app & { authenticate: typeof authenticate }, pool);
   pool.on("error", () => console.error("Memory Hub database connection lost"));
   app.addHook("onClose", () => pool.end());
   app.get("/health", async (_request, reply) => {

@@ -138,6 +138,9 @@ importers:
 
   services/memory-hub:
     dependencies:
+      '@paperbridge/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       fastify:
         specifier: ^5.12.8
         version: 5.12.8

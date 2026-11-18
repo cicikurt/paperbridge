@@ -1,1 +1,13 @@
-{"name":"@paperbridge/contracts","version":"0.1.0","private":true,"type":"module","exports":"./src/index.ts"}
+{
+  "name": "@paperbridge/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./runtime": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc --project tsconfig.json && node build.mjs"
+  }
+}

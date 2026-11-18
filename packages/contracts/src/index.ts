@@ -104,6 +104,39 @@ export interface SyncOperation {
   baseRevision: number;
   memory: Memory;
 }
+export interface SyncPushResult {
+  ok: true;
+  opId: string;
+  noteId: string;
+  vaultEpoch: number;
+  serverRevision: number;
+  changeSeq: string;
+}
+export interface SyncFailure {
+  ok: false;
+  code: "INVALID_INPUT" | "REJECTED" | "CONFLICT" | "STALE" | "STORAGE_FAILED";
+  opId?: string;
+  noteId?: string;
+  currentRevision?: number;
+  vaultEpoch?: number;
+}
+export interface SyncPullQuery {
+  vaultEpoch: number;
+  after: string;
+  limit: number;
+}
+export interface SyncPullResult {
+  vaultEpoch: number;
+  nextCursor: string;
+  highWatermark: string;
+  hasMore: boolean;
+  changes: { seq: string; noteId: string; updatedBy: string; memory: Memory }[];
+}
+export {
+  canonicalJson,
+  validateSyncOperation,
+  parseSyncPullQuery,
+} from "./sync.js";
 export interface PublicQuery {
   schemaVersion: 1;
   formRef: "demo-admissions";
@@ -149,6 +182,10 @@ export {
   validateField,
   validateTask,
   validateSync,
+  validateSyncPushResult,
+  validateSyncFailure,
+  validateSyncPullQuery,
+  validateSyncPullResult,
   validatePublicQuery,
   validateMappings,
   validateFormKnowledge,

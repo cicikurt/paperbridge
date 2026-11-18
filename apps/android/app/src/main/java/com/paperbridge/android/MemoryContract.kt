@@ -70,6 +70,28 @@ internal data class SyncOperation(
     val memory: Memory,
 )
 
+@Serializable
+internal data class SyncPushResult(
+    val ok: Boolean,
+    val opId: String,
+    val noteId: String,
+    val vaultEpoch: Long,
+    val serverRevision: Long,
+    val changeSeq: String,
+)
+
+@Serializable
+internal data class SyncChange(val seq: String, val noteId: String, val updatedBy: String, val memory: Memory)
+
+@Serializable
+internal data class SyncPullResult(
+    val vaultEpoch: Long,
+    val nextCursor: String,
+    val highWatermark: String,
+    val hasMore: Boolean,
+    val changes: List<SyncChange>,
+)
+
 internal class MemoryFailure(val code: ErrorCode) : Exception(code.name)
 
 @OptIn(ExperimentalSerializationApi::class)
@@ -122,14 +144,40 @@ internal object MemoryContract {
 
     fun encode(operation: SyncOperation): String {
         requireInput(matches(json.encodeToJsonElement(operation), schema.getValue("Sync").jsonObject))
-        validateFacts(operation.memory.facts)
+        validateOperation(operation)
         return json.encodeToString(operation)
     }
 
     fun decodeSync(text: String): SyncOperation = decode {
         val element = json.parseToJsonElement(text)
         requireInput(matches(element, schema.getValue("Sync").jsonObject))
-        json.decodeFromJsonElement<SyncOperation>(element).also { validateFacts(it.memory.facts) }
+        json.decodeFromJsonElement<SyncOperation>(element).also(::validateOperation)
+    }
+
+    fun decodePushResult(text: String): SyncPushResult = decode {
+        val element = json.parseToJsonElement(text)
+        requireInput(matches(element, schema.getValue("SyncPushResult").jsonObject))
+        json.decodeFromJsonElement<SyncPushResult>(element)
+    }
+
+    fun decodePullResult(text: String): SyncPullResult = decode {
+        val element = json.parseToJsonElement(text)
+        requireInput(matches(element, schema.getValue("SyncPullResult").jsonObject))
+        json.decodeFromJsonElement<SyncPullResult>(element)
+    }
+
+    private fun validateOperation(operation: SyncOperation) {
+        val memory = operation.memory
+        validateFacts(memory.facts)
+        requireInput(operation.noteId == memory.id)
+        requireInput(if (memory.deleted) memory.markdown.isEmpty() && memory.facts.isEmpty()
+            else factsFromMarkdown(memory.markdown) == memory.facts)
+        fun validStrings(value: JsonElement): Boolean = when (value) {
+            is JsonObject -> value.values.all(::validStrings)
+            is JsonArray -> value.all(::validStrings)
+            is JsonPrimitive -> !value.isString || value.content.codePoints().allMatch { it != 0 && it !in 0xD800..0xDFFF }
+        }
+        requireInput(validStrings(json.encodeToJsonElement(operation)))
     }
 
     private inline fun <T> decode(block: () -> T): T = try {
@@ -167,7 +215,10 @@ internal object MemoryContract {
                     ((rule["enum"] as? JsonArray)?.contains(value) ?: true)
             }
             "integer" -> primitive?.isString == false &&
-                (primitive.longOrNull?.let { it >= rule.getValue("minimum").jsonPrimitive.content.toLong() } ?: false)
+                (primitive.longOrNull?.let {
+                    it >= rule.getValue("minimum").jsonPrimitive.content.toLong() &&
+                        it <= (rule["maximum"]?.jsonPrimitive?.content?.toLong() ?: Long.MAX_VALUE)
+                } ?: false)
             "boolean" -> primitive?.isString == false && primitive.booleanOrNull != null
             else -> error("Unsupported memory schema type")
         }

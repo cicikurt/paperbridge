@@ -18,6 +18,8 @@ Hub 回环 TLS、Chrome MV3 访问回环和 LAN 地址、Android 模拟器、一
 
 Hub 的 PostgreSQL 迁移、Compose 隔离、健康检查、持久性和客户端停机验证见 [PB-021 实测记录](../team-doc/PB-021/MILESTONE.md#实测记录)。
 
+Hub 同步 API 的幂等、并发、快照分页、删除与代际、真实 PostgreSQL／HTTPS 及双端共享合同见 [PB-023 实测记录](../team-doc/PB-023/VALIDATION-2026-11-18.md)。
+
 2026-11-15 的规划核查记录如下。2026-11-16 的 Web 骨架构建、独立 Gradle 入口及实机待验项见 [PB-001 验收记录](../team-doc/PB-001/MILESTONE.md#实测记录)。
 
 ## 已检查
