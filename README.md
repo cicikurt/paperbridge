@@ -63,6 +63,8 @@ pnpm audit --prod
 
 ## 项目导航
 
+- [离线填写 PDF](team-doc/M4/FILLABLE-PDF.md)：无需模型，手动或从已确认资料选择字段，审核后导出新副本及支持范围。
+
 - [开发计划](PLAN.md)：技术栈、最小范围、排期与接口。
 - [任务认领表](ISSUES.md)：42 项任务，依赖与独立卡片。
 - [技术依据](docs/SOURCES.md)：比赛和官方文档。

@@ -48,7 +48,7 @@
 | [PB-034](issues/PB-034.md) | Prepare demo video and competition submission | P0 / C | PB-033 | 待认领 |
 | [PB-035](issues/PB-035.md) | Audit privacy exits and release configuration | P0 / C | PB-007, PB-010, PB-015, PB-016, PB-028 | 待认领 |
 | [PB-036](issues/PB-036.md) | Measure coverage and validate independent forms | P0 / C | PB-003, PB-012, PB-014, PB-015, PB-017 | 待认领 |
-| [PB-037](issues/PB-037.md) | Support standard fillable PDFs on Chrome | P1 / X | PB-015, PB-016, PB-030 | 待认领 |
+| [PB-037](issues/PB-037.md) | Support standard fillable PDFs on Chrome | P1 / X | PB-015, PB-016, PB-030 | 已完成（受支持 AcroForm 范围，见卡片） |
 | [PB-038](issues/PB-038.md) | Validate native PDF support on Android | P1 / X | PB-019, PB-020, PB-032 | 待认领 |
 | [PB-039](issues/PB-039.md) | Add manual Dreaming with reversible proposals | P1 / X | PB-016, PB-026, PB-030 | 待认领 |
 | [PB-040](issues/PB-040.md) | Expand tested sites, languages and background jobs | P2 / X | PB-030, PB-031, PB-036, PB-039 | 待认领 |

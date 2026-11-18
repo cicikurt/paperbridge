@@ -13,6 +13,7 @@ import { localDebugBuild, requireLocalApp } from "../../lib/local-app";
 import { HubDiagnostic } from "./HubDiagnostic";
 import { DocumentImport } from "./DocumentImport";
 import { FormKnowledge } from "./FormKnowledge";
+import { FillablePdf } from "./FillablePdf";
 import "./style.css";
 
 declare const __PB008_HUB_ORIGIN__: string;
@@ -294,6 +295,7 @@ export function App() {
             </p>
           )}
           <button onClick={() => setView("Memory")}>Add information</button>
+          <button onClick={() => setView("PDF")}>Fill a PDF</button>
           <button
             className={
               !task || task.status === "cancelled" ? "primary" : undefined
@@ -541,6 +543,7 @@ export function App() {
         <>
           <h2>Your local memory</h2>
           <div className="actions">
+            <button onClick={() => setView("PDF")}>Fill a PDF</button>
             <button
               onClick={() => {
                 quickFactInput.current?.scrollIntoView({ block: "center" });
@@ -704,6 +707,12 @@ export function App() {
               Load synthetic demo facts
             </button>
           </details>
+        </>
+      )}
+      {view === "PDF" && (
+        <>
+          <button onClick={() => setView("Task")}>Back to task</button>
+          <FillablePdf notes={notes} onRefresh={refresh} />
         </>
       )}
       {view === "Settings" && (

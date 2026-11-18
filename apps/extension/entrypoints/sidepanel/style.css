@@ -212,3 +212,11 @@ li {
   border-radius: 7px;
   background: #edf3ec;
 }
+section[aria-label="Fillable PDF editor"] textarea {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 100px;
+  font: inherit;
+  padding: 9px;
+}
