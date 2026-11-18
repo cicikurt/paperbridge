@@ -74,3 +74,8 @@ jobs:
 
       - name: Check module boundaries
         run: pnpm check:deps
+
+      - name: Check Hub authentication and TLS
+        run: |
+          pnpm --filter @paperbridge/memory-hub typecheck
+          pnpm --filter @paperbridge/memory-hub test

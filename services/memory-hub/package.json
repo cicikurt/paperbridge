@@ -7,7 +7,8 @@
     "typecheck": "tsc --noEmit",
     "start": "node dist/server.js",
     "migrate": "node dist/migrate.js",
-    "test": "pnpm run build && node --test test/health.test.mjs"
+    "test": "pnpm run build && node --test test/*.test.mjs",
+    "pairing-admin": "node dist/pairing-admin.js"
   },
   "dependencies": {
     "fastify": "^5.12.8",

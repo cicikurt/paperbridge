@@ -1,0 +1,12 @@
+{
+    admin off
+    auto_https disable_redirects
+    skip_install_trust
+}
+
+https://{$PB_HUB_HOST}:8443 {
+    tls internal
+    reverse_proxy hub:3000 {
+        header_up X-Forwarded-Proto https
+    }
+}

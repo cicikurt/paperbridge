@@ -10,7 +10,17 @@ try {
     throw new Error("invalid port");
   const config = await databaseConfig();
   const migrations = await readMigrations();
-  app = createHub(new pg.Pool({ ...config, ...readinessTimeouts }), migrations);
+  const trustedProxyAddresses = (process.env.PB_TRUSTED_PROXY_ADDRESSES ?? "")
+    .split(",")
+    .map((address) => address.trim())
+    .filter(Boolean);
+  app = createHub(
+    new pg.Pool({ ...config, ...readinessTimeouts }),
+    migrations,
+    {
+      trustedProxyAddresses,
+    },
+  );
   await app.listen({ host: process.env.HOST ?? "127.0.0.1", port });
   console.info("Memory Hub listening");
 } catch {
