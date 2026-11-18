@@ -6,6 +6,7 @@ export default defineConfig({
       input: {
         main: resolve(import.meta.dirname, "index.html"),
         independent: resolve(import.meta.dirname, "independent.html"),
+        coverage: resolve(import.meta.dirname, "coverage.html"),
         controlled: resolve(import.meta.dirname, "controlled.html"),
         stepOne: resolve(import.meta.dirname, "step-one.html"),
         stepTwo: resolve(import.meta.dirname, "step-two.html"),
