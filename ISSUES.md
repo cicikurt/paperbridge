@@ -44,7 +44,7 @@
 | [PB-030](issues/PB-030.md) | Run policy, concurrency and adversarial regressions | P0 / C | PB-012, PB-013, PB-014, PB-015, PB-027, PB-028 | 待认领 |
 | [PB-031](issues/PB-031.md) | Test task usability and accessibility | P0 / C | PB-009, PB-014, PB-016, PB-017, PB-028 | 待认领 |
 | [PB-032](issues/PB-032.md) | Verify the Android-to-Chrome end-to-end journey | P0 / D | PB-017, PB-019, PB-026, PB-028, PB-029 | 待认领 |
-| [PB-033](issues/PB-033.md) | Package reproducible builds and judge setup | P0 / C | PB-004, PB-017, PB-028, PB-030, PB-031, PB-035, PB-036 | 待认领 |
+| [PB-033](issues/PB-033.md) | Package reproducible builds and judge setup | P0 / C | PB-004, PB-017, PB-028, PB-030, PB-031, PB-035, PB-036 | rhit-huangw5：离线包已测，完整验收待补 |
 | [PB-034](issues/PB-034.md) | Prepare demo video and competition submission | P0 / C | PB-033 | 待认领 |
 | [PB-035](issues/PB-035.md) | Audit privacy exits and release configuration | P0 / C | PB-007, PB-010, PB-015, PB-016, PB-028 | 待认领 |
 | [PB-036](issues/PB-036.md) | Measure coverage and validate independent forms | P0 / C | PB-003, PB-012, PB-014, PB-015, PB-017 | 待认领 |
