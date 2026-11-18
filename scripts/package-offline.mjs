@@ -22,6 +22,24 @@ import {
   sha256,
   verifyPackage,
 } from "./verify-offline-package.mjs";
+const releaseCopies = [
+  [
+    "packages/test-fixtures/rules/synthetic-admissions.json",
+    "rules/synthetic-admissions.json",
+  ],
+  ["docs/OFFLINE-QUICKSTART.md", "README.md"],
+  ["team-doc/M4/OFFLINE-PACKAGE.md", "docs/OFFLINE-PACKAGE.md"],
+  ["LICENSE", "LICENSE"],
+  ["scripts/serve-offline-demo.mjs", "serve-demo.mjs"],
+  ["scripts/verify-offline-package.mjs", "verify-package.mjs"],
+  ["vendor/ocr/THIRD-PARTY-NOTICES", "licenses/THIRD-PARTY-NOTICES"],
+  ["vendor/ocr/NOTICE-SOURCES.json", "licenses/NOTICE-SOURCES.json"],
+  ["vendor/ocr/TESSDATA-LICENSE", "licenses/TESSDATA-LICENSE"],
+  [
+    "apps/extension/public/PDF-THIRD-PARTY-NOTICES.txt",
+    "licenses/PDF-THIRD-PARTY-NOTICES.txt",
+  ],
+];
 
 export function sanitizeBuildEnv(input) {
   const allowed = new Set([
@@ -176,6 +194,19 @@ export async function packageOffline(root, commit, options = {}) {
     env,
   );
   await command("tar", ["-xf", archive, "-C", source], root, env);
+  for (const file of [
+    ...releaseCopies.map(([from]) => from),
+    "scripts/collect-release-licenses.mjs",
+    "package.json",
+    "pnpm-lock.yaml",
+    "vendor/ocr/eng.traineddata",
+  ]) {
+    const info = await lstat(join(source, file)).catch(() => {
+      throw new Error(`Required committed source file is missing: ${file}`);
+    });
+    if (!info.isFile() || info.isSymbolicLink())
+      throw new Error(`Invalid source file: ${file}`);
+  }
   const cli = await pnpmCli(env);
   const emptyConfig = join(work, "empty.npmrc");
   await writeFile(emptyConfig, "");
@@ -183,8 +214,8 @@ export async function packageOffline(root, commit, options = {}) {
   env.NPM_CONFIG_GLOBALCONFIG = emptyConfig;
   const pnpm = (args, cwd = source, capture = false) =>
     command(process.execPath, [cli, ...args], cwd, env, capture);
-  const pnpmVersion = await pnpm(["--version"], root, true);
-  const store = await pnpm(["store", "path"], root, true);
+  const pnpmVersion = await pnpm(["--version"], source, true);
+  const store = await pnpm(["store", "path"], source, true);
   // Do not load user-level npmrc credentials or hooks while installing/building.
   const pkg = JSON.parse(await readFile(join(source, "package.json"), "utf8"));
   if (pkg.packageManager !== `pnpm@${pnpmVersion}`)
@@ -210,27 +241,15 @@ export async function packageOffline(root, commit, options = {}) {
     join(stage, "extension"),
   );
   await copyTree(join(source, "apps/demo-forms/dist"), join(stage, "demo"));
-  for (const [from, to] of [
-    [
-      "packages/test-fixtures/rules/synthetic-admissions.json",
-      "rules/synthetic-admissions.json",
-    ],
-    ["docs/OFFLINE-QUICKSTART.md", "README.md"],
-    ["team-doc/M4/OFFLINE-PACKAGE.md", "docs/OFFLINE-PACKAGE.md"],
-    ["LICENSE", "LICENSE"],
-    ["scripts/serve-offline-demo.mjs", "serve-demo.mjs"],
-    ["scripts/verify-offline-package.mjs", "verify-package.mjs"],
-    ["vendor/ocr/THIRD-PARTY-NOTICES", "licenses/THIRD-PARTY-NOTICES"],
-    ["vendor/ocr/NOTICE-SOURCES.json", "licenses/NOTICE-SOURCES.json"],
-    ["vendor/ocr/TESSDATA-LICENSE", "licenses/TESSDATA-LICENSE"],
-    [
-      "apps/extension/public/PDF-THIRD-PARTY-NOTICES.txt",
-      "licenses/PDF-THIRD-PARTY-NOTICES.txt",
-    ],
-  ]) {
+  for (const [from, to] of releaseCopies) {
     await mkdir(dirname(join(stage, to)), { recursive: true });
     await copyFile(join(source, from), join(stage, to));
   }
+  // Run the committed collector from the isolated source, not the working copy.
+  const { collectReleaseLicenses } = await import(
+    pathToFileURL(join(source, "scripts/collect-release-licenses.mjs")).href
+  );
+  await collectReleaseLicenses(source, stage);
   const provenance = {
     sourceCommit,
     lockfileSha256: lockHash,

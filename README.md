@@ -63,6 +63,8 @@ pnpm audit --prod
 
 ## 项目导航
 
+项目原创代码采用 [Apache-2.0](LICENSE)（按 PLAN.md 的既定选型）；第三方库和 OCR 资产保留各自许可证及 notices，不因本项目许可证改变。
+
 - [离线演示包安装](docs/OFFLINE-QUICKSTART.md)：无需额外下载生成式模型的扩展、静态样表与合成规则安装步骤及验证边界。
 - [离线填写 PDF](team-doc/M4/FILLABLE-PDF.md)：无需模型，手动或从已确认资料选择字段，审核后导出新副本及支持范围。
 

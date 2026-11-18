@@ -6,6 +6,40 @@ import { resolve, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 export const indexName = "SHA256SUMS.json";
+export const requiredFiles = Object.freeze([
+  "README.md",
+  "LICENSE",
+  "serve-demo.mjs",
+  "verify-package.mjs",
+  "docs/OFFLINE-PACKAGE.md",
+  "rules/synthetic-admissions.json",
+  "extension/manifest.json",
+  "extension/background.js",
+  "extension/sidepanel.html",
+  "extension/public-lookup.html",
+  "extension/ocr/eng.traineddata",
+  "extension/ocr/worker.min.js",
+  "extension/ocr/tesseract-core-lstm.wasm.js",
+  "extension/ocr/worker.min.js.LICENSE.txt",
+  "extension/ocr/TESSERACT-LICENSE",
+  "extension/ocr/CORE-LICENSE",
+  "extension/ocr/TESSDATA-LICENSE",
+  "extension/ocr/THIRD-PARTY-NOTICES",
+  "extension/ocr/NOTICE-SOURCES.json",
+  "extension/PDF-THIRD-PARTY-NOTICES.txt",
+  "demo/index.html",
+  "licenses/THIRD-PARTY-NOTICES",
+  "licenses/NOTICE-SOURCES.json",
+  "licenses/TESSDATA-LICENSE",
+  "licenses/PDF-THIRD-PARTY-NOTICES.txt",
+  "licenses/DEPENDENCY-LICENSES.txt",
+  "licenses/DEPENDENCIES.json",
+]);
+function requireComplete(files) {
+  const present = new Set(files);
+  if (requiredFiles.some((path) => !present.has(path)))
+    throw new Error("Package is missing required release files");
+}
 export const sha256 = (data) => createHash("sha256").update(data).digest("hex");
 export function safeRelativePath(path) {
   if (
@@ -113,6 +147,7 @@ export function validateManifest(manifest) {
 }
 export async function createIndex(root, provenance) {
   const files = await listFiles(root);
+  requireComplete(files);
   const entries = {};
   for (const path of files) {
     if (path === indexName) continue;
@@ -126,6 +161,7 @@ export async function createIndex(root, provenance) {
 }
 export async function verifyPackage(root) {
   const files = await listFiles(root);
+  requireComplete(files);
   const index = JSON.parse(await readFile(join(root, indexName), "utf8"));
   if (
     index.schemaVersion !== 1 ||
@@ -135,6 +171,7 @@ export async function verifyPackage(root) {
   )
     throw new Error("Invalid checksum index");
   const expected = Object.keys(index.files).sort();
+  requireComplete(expected);
   if (
     expected.some(
       (path) =>

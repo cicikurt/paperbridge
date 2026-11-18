@@ -17,6 +17,7 @@ import {
   safeRelativePath,
   validateManifest,
   verifyPackage,
+  requiredFiles,
 } from "../scripts/verify-offline-package.mjs";
 const directories: string[] = [];
 afterEach(async () => {
@@ -40,7 +41,10 @@ function manifest() {
 async function fixture() {
   const directory = await mkdtemp(join(tmpdir(), "pb-offline-package-test-"));
   directories.push(directory);
-  await mkdir(join(directory, "extension"));
+  for (const path of requiredFiles) {
+    await mkdir(join(directory, path, ".."), { recursive: true });
+    await writeFile(join(directory, path), "Synthetic fixture content.");
+  }
   await writeFile(
     join(directory, "extension/manifest.json"),
     JSON.stringify(manifest()),
@@ -65,7 +69,9 @@ async function fixture() {
 describe("offline package integrity boundary", () => {
   it("indexes exact content and detects mutation", async () => {
     const directory = await fixture();
-    expect((await verifyPackage(directory)).fileCount).toBe(2);
+    expect((await verifyPackage(directory)).fileCount).toBe(
+      requiredFiles.length,
+    );
     await writeFile(join(directory, "README.md"), "changed");
     await expect(verifyPackage(directory)).rejects.toThrow("Checksum mismatch");
   });
@@ -79,6 +85,29 @@ describe("offline package integrity boundary", () => {
     await rm(join(directory, "README.md"));
     await expect(verifyPackage(directory)).rejects.toThrow("missing");
   });
+  it.each([
+    "demo/index.html",
+    "extension/ocr/eng.traineddata",
+    "licenses/DEPENDENCY-LICENSES.txt",
+    "serve-demo.mjs",
+  ])(
+    "cannot bless incomplete releases by reindexing without %s",
+    async (path) => {
+      const directory = await fixture();
+      await rm(join(directory, path));
+      await expect(createIndex(directory, {})).rejects.toThrow(
+        "required release files",
+      );
+      const index = JSON.parse(
+        await readFile(join(directory, indexName), "utf8"),
+      );
+      delete index.files[path];
+      await writeFile(join(directory, indexName), JSON.stringify(index));
+      await expect(verifyPackage(directory)).rejects.toThrow(
+        "required release files",
+      );
+    },
+  );
   it("does not accept a debug manifest even with recomputed checksums", async () => {
     const directory = await fixture();
     await writeFile(

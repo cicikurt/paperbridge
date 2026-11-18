@@ -46,6 +46,8 @@ pnpm test:offline-package
 
 此文档定义离线交付步骤，不替代验证结果。#36 的独立人工清洁安装与云端评测可用性仍待验收，不据此宣称 M4 全部完成。
 
+依赖声明补充：`licenses/DEPENDENCIES.json` 和 `DEPENDENCY-LICENSES.txt` 扫描已安装 pnpm 实际包根，包含开发/构建工具超集，并非运行时捆绑代码的精确清单。部分包没有根目录 LICENSE/LICENCE/COPYING/NOTICE 文件，真实缺项保留在 `missingRootLicenseFiles`，不能根据 package.json 声明推断许可证材料完整。后续仍需核对上游或嵌套 notice；本次内部离线验收包可以记录这一限制继续验证功能，但不因此关闭 #36 或宣称发布许可证审计完成。
+
 `SHA256SUMS.json` 记录文件 SHA-256 与构建来源；校验可以发现文件变动，不等于发布者签名或跨平台逐字节可复现声明。
 
 发布时记录：源 commit、打包命令、包内校验结果、正式 manifest、静态服务器绑定地址，以及使用该产物的自动化结果。另由独立人员在新浏览器 profile 中按包内 README 完成安装、工具栏授权、填写/手改/撤销和 PDF 下载，记录浏览器、平台、成功项与失败原因。真实云端或模型验证单独记载，不用离线结果代替。
