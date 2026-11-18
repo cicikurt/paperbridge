@@ -18,6 +18,8 @@
 
 ## 已自动处理 / 验收边界
 
+2026-11-17 重新核对[比赛规则](https://firebasehybridaihackathon.devpost.com/rules)：参赛提交明确接受 App Check debug token。因此正式 attestation 是正式发布的后续要求，不应列为本次比赛的前置阻塞；仍需真实 Firebase 调用证据，并妥善保管调试令牌，不把它放入公开仓库。
+
 - 专用 `pb005-debug` 构建在 SDK 初始化前启用 profile-local debug mode，只申请 App Check API 主机权限；没有云生成权限、页面通配权限或 token 硬编码。
 - Check 按钮只交换 App Check token，不传记忆，不执行模型。返回认证成功不等于模型下载成功或 M1 通过。
 - 私人匹配仍使用 Firebase AI Logic `ONLY_ON_DEVICE`，拒绝非 `ON_DEVICE` 返回。认证失败先停止；不回退云。

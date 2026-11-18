@@ -39,3 +39,9 @@
 - 监控会记录公开提示与响应；当前模板仅包含预设通用问题，禁止将记忆、文件或表单值接入此出口。前端不持久化不等于供应商/控制台不记录。
 
 #29 保持开放，待真实 Grounding 成功后验证来源、Search Suggestions 和窄屏展示。
+
+## 比赛额度核查（2026-11-17）
+
+[官方比赛页面](https://firebasehybridaihackathon.devpost.com/)提供 [Google Account Quota 申请](https://forms.gle/uPcDhaYW3iVo2AYw5)，用于需要计费的模型能力。Sprint 2 截止 11 月 18 日 10:00 PT / 13:00 美东，11 月 19 日发账号；Sprint 3 截止 11 月 25 日同一时间，11 月 27 日发账号。账号有效期只有发放起 4 天，审批不保证通过，超出配置额度或有效期的费用由使用者承担。
+
+公开说明没有明确承诺 Google Search Grounding 的额度，所以目前只能确认申请渠道存在，不能保证它能解除 #29。申请/向主办方确认时应明确写 `gemini-3.5-flash-lite + Google Search Grounding via Firebase AI Logic`。取得账号后还须核对项目方案、对应功能额度并运行一次固定公开模板，成功后再完成实际返回的展示验收。短期账号也不能单独保障整个评审期的可用性。
