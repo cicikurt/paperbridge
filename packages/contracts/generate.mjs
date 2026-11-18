@@ -1,10 +1,15 @@
 import Ajv from "ajv";
 import standaloneCode from "ajv/dist/standalone/index.js";
+import ucs2length from "ajv/dist/runtime/ucs2length.js";
 import { writeFileSync } from "node:fs";
 import { URL } from "node:url";
 const str = { type: "string", maxLength: 2000 };
 const id = { type: "string", minLength: 1, maxLength: 128 };
-const integer = { type: "integer", minimum: 0 };
+const integer = {
+  type: "integer",
+  minimum: 0,
+  maximum: Number.MAX_SAFE_INTEGER,
+};
 const bool = { type: "boolean" };
 const enumeration = (...values) => ({ type: "string", enum: values });
 const object = (properties) => ({
@@ -119,6 +124,23 @@ const sync = object({
   baseRevision: integer,
   memory,
 });
+const cursor = { type: "string", pattern: "^(0|[1-9][0-9]*)$", maxLength: 19 };
+const syncFailure = object({
+  ok: { const: false },
+  code: enumeration(
+    "INVALID_INPUT",
+    "REJECTED",
+    "CONFLICT",
+    "STALE",
+    "STORAGE_FAILED",
+  ),
+});
+Object.assign(syncFailure.properties, {
+  opId: id,
+  noteId: id,
+  currentRevision: integer,
+  vaultEpoch: integer,
+});
 const publicQuery = object({
   schemaVersion: { const: 1 },
   formRef: enumeration("demo-admissions"),
@@ -170,6 +192,30 @@ const schemas = {
   Field: field,
   Task: task,
   Sync: sync,
+  SyncPushResult: object({
+    ok: { const: true },
+    opId: id,
+    noteId: id,
+    vaultEpoch: integer,
+    serverRevision: { ...integer, minimum: 1 },
+    changeSeq: cursor,
+  }),
+  SyncFailure: syncFailure,
+  SyncPullQuery: object({
+    vaultEpoch: integer,
+    after: cursor,
+    limit: { type: "integer", minimum: 1, maximum: 50 },
+  }),
+  SyncPullResult: object({
+    vaultEpoch: integer,
+    nextCursor: cursor,
+    highWatermark: cursor,
+    hasMore: bool,
+    changes: array(
+      object({ seq: cursor, noteId: id, updatedBy: id, memory }),
+      50,
+    ),
+  }),
   PublicQuery: publicQuery,
   Mappings: array(mapping, 30),
 };
@@ -181,7 +227,10 @@ for (const [name, schema] of Object.entries(schemas)) {
 }
 writeFileSync(
   new URL("./src/validators.js", import.meta.url),
-  standaloneCode(ajv, exports),
+  standaloneCode(ajv, exports).replaceAll(
+    'require("ajv/dist/runtime/ucs2length").default',
+    `(${ucs2length.default.toString()})`,
+  ),
 );
 writeFileSync(
   new URL("./schemas.json", import.meta.url),

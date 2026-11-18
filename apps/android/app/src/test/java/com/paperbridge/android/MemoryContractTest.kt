@@ -18,6 +18,25 @@ class MemoryContractTest {
     private val sharedMemory = sample.getValue("memory").jsonObject
 
     @Test
+    fun syncUsesTheSharedVersionAndCursorFixtures() {
+        val fixture = checkNotNull(javaClass.classLoader?.getResourceAsStream("sync.json"))
+            .bufferedReader(Charsets.UTF_8).use { Json.parseToJsonElement(it.readText()).jsonObject }
+        val operationJson = fixture.getValue("operation")
+        val operation = MemoryContract.decodeSync(operationJson.toString())
+        assertEquals(7L, operation.memory.revision)
+        assertEquals(0L, operation.baseRevision)
+        assertEquals(operationJson, Json.parseToJsonElement(MemoryContract.encode(operation)))
+        assertEquals(1L, MemoryContract.decodePushResult(fixture.getValue("push").toString()).serverRevision)
+        val page = MemoryContract.decodePullResult(fixture.getValue("pull").toString())
+        assertEquals("9007199254740993", page.nextCursor)
+        assertEquals("00123", page.changes.first().memory.facts.first().value)
+        assertEquals("虚构学院 🎓", page.changes.first().memory.facts[1].value)
+        assertInvalid { MemoryContract.encode(operation.copy(baseRevision = 9007199254740992L)) }
+        assertInvalid { MemoryContract.encode(operation.copy(noteId = "wrong")) }
+        assertInvalid { MemoryContract.encode(operation.copy(memory = operation.memory.copy(markdown = "wrong"))) }
+    }
+
+    @Test
     fun preservesSharedFieldsAndWebMarkdownExactly() {
         val memory = MemoryContract.decodeMemory(sharedMemory.toString())
         assertEquals("00123", memory.facts[0].value)

@@ -2,6 +2,13 @@
 !package.json
 !pnpm-lock.yaml
 !pnpm-workspace.yaml
+!packages/
+!packages/contracts/
+!packages/contracts/package.json
+!packages/contracts/tsconfig.json
+!packages/contracts/build.mjs
+!packages/contracts/src/
+!packages/contracts/src/**
 !services/
 !services/memory-hub/
 !services/memory-hub/package.json

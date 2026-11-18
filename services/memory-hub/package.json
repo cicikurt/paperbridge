@@ -3,14 +3,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc",
-    "typecheck": "tsc --noEmit",
+    "build": "pnpm --filter @paperbridge/contracts build && tsc",
+    "typecheck": "pnpm --filter @paperbridge/contracts build && tsc --noEmit",
     "start": "node dist/server.js",
     "migrate": "node dist/migrate.js",
     "test": "pnpm run build && node --test test/*.test.mjs",
     "pairing-admin": "node dist/pairing-admin.js"
   },
   "dependencies": {
+    "@paperbridge/contracts": "workspace:*",
     "fastify": "^5.12.8",
     "pg": "^8.23.1"
   },
