@@ -4,6 +4,7 @@ import process from "node:process";
 import { URL } from "node:url";
 import pg from "pg";
 import { databaseConfig } from "./dist/db.js";
+import { readMigrations } from "./dist/migrations.js";
 
 const { memory } = JSON.parse(
   await readFile(new URL("./fixture.json", import.meta.url), "utf8"),
@@ -37,9 +38,11 @@ const readHistory = async () => {
   const { rows } = await client.query(
     "SELECT version, checksum FROM hub.schema_migrations ORDER BY version",
   );
-  assert.equal(rows.length, 1);
-  assert.equal(rows[0].version, "001");
-  assert.match(rows[0].checksum, /^[a-f0-9]{64}$/);
+  const expected = (await readMigrations()).map(({ version, checksum }) => ({
+    version,
+    checksum,
+  }));
+  assert.deepEqual(rows, expected);
 };
 
 try {
@@ -52,8 +55,22 @@ try {
     await assert.rejects(client.query("SELECT note_id FROM hub.notes"), {
       code: "42501",
     });
+    await assert.rejects(
+      client.query(
+        "INSERT INTO hub.pairing_codes(code_digest, expires_at) VALUES ($1, clock_timestamp() + interval '1 minute')",
+        ["a".repeat(64)],
+      ),
+      { code: "42501" },
+    );
+    await assert.rejects(
+      client.query(
+        "UPDATE hub.devices SET revoked_at = clock_timestamp() WHERE device_id = $1",
+        [device],
+      ),
+      { code: "42501" },
+    );
     process.stdout.write(
-      "Runtime role can read migration history; CREATE and note reads denied.\n",
+      "Runtime role can read migration history; CREATE, note reads, pairing-code minting and device revocation denied.\n",
     );
   } else if (process.argv[2] === "verify") {
     await readNote();
