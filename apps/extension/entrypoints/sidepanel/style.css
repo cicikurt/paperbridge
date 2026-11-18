@@ -200,3 +200,15 @@ footer {
 li {
   overflow-wrap: anywhere;
 }
+.workflow {
+  padding-left: 22px;
+}
+.workflow li {
+  margin: 9px 0;
+}
+.next-step {
+  padding: 10px 12px;
+  border: 1px solid #cdd7d0;
+  border-radius: 7px;
+  background: #edf3ec;
+}

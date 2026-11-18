@@ -30,6 +30,7 @@ export function App() {
   const [value, setValue] = useState("");
   const [subject, setSubject] = useState<Fact["subject"]>("self");
   const [temporary, setTemporary] = useState(false);
+  const quickFactInput = useRef<HTMLInputElement>(null);
   const stop = useRef(false);
   const modelOperation = useRef<AbortController | null>(null);
   const [modelReady, setModelReady] = useState(false);
@@ -55,6 +56,13 @@ export function App() {
     setModelRunning(true);
     try {
       return await operation(controller.signal);
+    } catch (error) {
+      if (controller.signal.aborted)
+        throw new Error(
+          "Stopped waiting for local AI. Return to Task to review existing suggestions or add information and recheck. Chrome may continue model work in the background; no cloud fallback is used.",
+          { cause: error },
+        );
+      throw error;
     } finally {
       modelOperation.current = null;
       setModelRunning(false);
@@ -87,7 +95,16 @@ export function App() {
     setConsent(false);
     setSnapshot(undefined);
     await run(async () => {
-      const result = await request<{ task: Task; snapshot: Snapshot }>("scan");
+      const result = await request<{ task: Task; snapshot: Snapshot }>(
+        "scan",
+      ).catch((error) => {
+        if (error instanceof Error && /unavailable/i.test(error.message))
+          throw new Error(
+            "Page access unavailable. Open the form tab and click the PaperBridge toolbar icon (or Ctrl+Shift+Y), then scan again. Page access is separate from local AI availability.",
+            { cause: error },
+          );
+        throw error;
+      });
       setTask(result.task);
       setSnapshot(result.snapshot);
       setMessage(
@@ -246,34 +263,74 @@ export function App() {
         {message}
       </p>
       {modelRunning && (
-        <button onClick={() => modelOperation.current?.abort()}>
-          Stop waiting for local AI
-        </button>
+        <div className="next-step">
+          <p>
+            AI is optional. Stop waiting to return to the basic path: review
+            existing matches, add missing information, and fill after your
+            approval.
+          </p>
+          <button
+            onClick={() => {
+              setConsent(false);
+              modelOperation.current?.abort();
+            }}
+          >
+            Stop waiting for local AI
+          </button>
+        </div>
       )}
       {view === "Task" && (
         <>
           <h2>Work on this page</h2>
-          <p>
-            Read only the current form after you start. No Hub or profile setup
-            required.
-          </p>
-          <button className="primary" disabled={busy} onClick={scan}>
+          <ol className="workflow" aria-label="Steps to finish your form">
+            <li>Scan the current form.</li>
+            <li>Add any missing information.</li>
+            <li>Review, approve and fill.</li>
+          </ol>
+          {!notes.length && (
+            <p className="next-step">
+              No facts saved yet. Scan to see what is needed, or add
+              information.
+            </p>
+          )}
+          <button onClick={() => setView("Memory")}>Add information</button>
+          <button
+            className={
+              !task || task.status === "cancelled" ? "primary" : undefined
+            }
+            disabled={busy}
+            onClick={scan}
+          >
             Scan current page
           </button>
           <p className="muted">
-            Scan starts a new task. To keep the current task, navigate manually
-            in the same tab and website, then continue below.
+            Scan starts a new task and clears task-only information and previous
+            progress. Continue keeps this task.
           </p>
           {task && task.status !== "cancelled" && (
-            <button disabled={busy} onClick={continueTask}>
+            <button className="primary" disabled={busy} onClick={continueTask}>
               Continue on current page
             </button>
           )}
           <p className="muted">
             {hasConfig()
-              ? "Local AI configured · availability checked on request"
-              : "Firebase 尚未配置 · Local AI unavailable. Deterministic matching is available."}
+              ? "AI is optional. Basic matching and approved filling work without it."
+              : "AI is unavailable here. You can still add information, review matches and fill."}
           </p>
+          <details>
+            <summary>Page access and finishing your form</summary>
+            <p>
+              Open the form tab and click the PaperBridge toolbar icon (or
+              Ctrl+Shift+Y) to grant access to that page. This does not require
+              AI, Hub or profile setup.
+            </p>
+            <p>
+              For another step, navigate manually in the same tab and website,
+              then use Continue on current page. Check the website and submit
+              there yourself. Undo last fill restores unchanged fields where
+              safe.
+            </p>
+          </details>
           {task && (
             <>
               <div className="summary">
@@ -286,6 +343,13 @@ export function App() {
                 </span>
               </div>
               <p className="origin">Target: {new URL(task.url).origin}</p>
+              {canPreview && !task.proposals.length && (
+                <p className="next-step">
+                  No ready-to-fill suggestions yet. Add the missing information,
+                  then use Continue on current page to recheck. You can also
+                  complete unmatched fields yourself on the website.
+                </p>
+              )}
               {task.progress && (
                 <section aria-label="Task progress">
                   <h3>Page {task.progress.pageNumber}: last inspection</h3>
@@ -476,6 +540,21 @@ export function App() {
       {view === "Memory" && (
         <>
           <h2>Your local memory</h2>
+          <div className="actions">
+            <button
+              onClick={() => {
+                quickFactInput.current?.scrollIntoView({ block: "center" });
+                quickFactInput.current?.focus({ preventScroll: true });
+              }}
+            >
+              Add a fact
+            </button>
+            <button onClick={() => setView("Task")}>Back to task</button>
+          </div>
+          <p>
+            Enter one fact quickly, or import below. After saving, return to
+            Task and recheck before filling.
+          </p>
           <DocumentImport
             notes={notes}
             onSaved={async () => {
@@ -572,6 +651,7 @@ export function App() {
           <label>
             Value
             <input
+              ref={quickFactInput}
               value={value}
               maxLength={2000}
               onChange={(e) => setValue(e.target.value)}

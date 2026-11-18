@@ -5,6 +5,7 @@ const sdk = vi.hoisted(() => ({
   init: vi.fn(),
   generate: vi.fn(),
   getModel: vi.fn(),
+  availability: vi.fn(),
 }));
 vi.mock("../apps/extension/lib/local-app", () => ({
   hasConfig: () => true,
@@ -44,6 +45,8 @@ const answer = (value: unknown, source = "on_device") => ({
 });
 beforeEach(() => {
   vi.clearAllMocks();
+  sdk.availability.mockResolvedValue("available");
+  vi.stubGlobal("LanguageModel", { availability: sdk.availability });
   sdk.init.mockResolvedValue(undefined);
   sdk.generate.mockResolvedValue(
     answer([{ fieldId: "field", factId: "demo-name" }]),
@@ -53,7 +56,73 @@ beforeEach(() => {
     generateContent: sdk.generate,
   });
 });
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+it.each(["available", "downloadable", "downloading"])(
+  "checks matching text/en availability (%s) before Firebase initialization",
+  async (state) => {
+    sdk.availability.mockResolvedValue(state);
+    await prepareLocalModel();
+    expect(sdk.availability).toHaveBeenCalledWith({
+      expectedInputs: [{ type: "text", languages: ["en"] }],
+      expectedOutputs: [{ type: "text", languages: ["en"] }],
+    });
+    expect(sdk.availability.mock.invocationCallOrder[0]).toBeLessThan(
+      sdk.getModel.mock.invocationCallOrder[0]!,
+    );
+    expect(sdk.init).toHaveBeenCalledOnce();
+    expect(sdk.generate).not.toHaveBeenCalled();
+  },
+);
+it("rejects missing API instead of reporting ready from SDK's no-op initialization", async () => {
+  vi.stubGlobal("LanguageModel", undefined);
+  const status = vi.fn();
+  await expect(prepareLocalModel(status)).rejects.toThrow("API is missing");
+  expect(status.mock.calls.map(([s]) => s.phase)).toEqual(["preparing"]);
+  expect(sdk.getModel).not.toHaveBeenCalled();
+  expect(sdk.init).not.toHaveBeenCalled();
+});
+it.each(["unavailable", "unexpected"])(
+  "rejects device state %s before using Firebase model",
+  async (state) => {
+    sdk.availability.mockResolvedValue(state);
+    await expect(prepareLocalModel()).rejects.toThrow(
+      state === "unavailable" ? "22 GB" : "unrecognized",
+    );
+    expect(sdk.getModel).not.toHaveBeenCalled();
+    expect(sdk.generate).not.toHaveBeenCalled();
+  },
+);
+it("bounds availability to 10 seconds and ignores late success", async () => {
+  vi.useFakeTimers();
+  let resolve: (state: string) => void = () => {};
+  sdk.availability.mockReturnValue(
+    new Promise<string>((r) => {
+      resolve = r;
+    }),
+  );
+  const status = vi.fn();
+  const result = expect(prepareLocalModel(status)).rejects.toThrow(
+    "10 seconds",
+  );
+  await vi.advanceTimersByTimeAsync(10_001);
+  await result;
+  resolve("available");
+  await vi.advanceTimersByTimeAsync(1);
+  expect(sdk.getModel).not.toHaveBeenCalled();
+  expect(status.mock.calls.map(([s]) => s.phase)).toEqual(["preparing"]);
+});
+it("reports only approved native error names, never private error text", async () => {
+  sdk.availability.mockRejectedValue(
+    Object.assign(new Error("PRIVATE_SENTINEL"), { name: "NotAllowedError" }),
+  );
+  const error = await prepareLocalModel().catch((error: Error) => error);
+  expect(String(error)).toContain("NotAllowedError");
+  expect(String(error)).not.toContain("PRIVATE_SENTINEL");
+  expect(sdk.getModel).not.toHaveBeenCalled();
+});
 it("prepares via Firebase SDK before generating and constrains text/JSON output", async () => {
   const status = vi.fn();
   expect(await infer(snapshot, [demoMemory], status)).toEqual([
