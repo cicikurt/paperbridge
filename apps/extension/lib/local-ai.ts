@@ -15,6 +15,57 @@ export type LocalModelStatus = {
 };
 type Report = (status: LocalModelStatus) => void;
 class LocalModelError extends Error {}
+const textSessionOptions = {
+  expectedInputs: [{ type: "text" as const, languages: ["en"] }],
+  expectedOutputs: [{ type: "text" as const, languages: ["en"] }],
+};
+
+async function checkDevice(controller: AbortController) {
+  const provider = (
+    globalThis as typeof globalThis & {
+      LanguageModel?: {
+        availability(options: typeof textSessionOptions): Promise<unknown>;
+      };
+    }
+  ).LanguageModel;
+  if (!provider || typeof provider.availability !== "function")
+    throw new LocalModelError(
+      "Chrome LanguageModel API is missing in this context. Use a supported Chrome extension page and check Chrome model settings. No cloud fallback was attempted.",
+    );
+  let availability: unknown;
+  try {
+    availability = await stage(
+      () => provider.availability(textSessionOptions),
+      10_000,
+      controller,
+      "Chrome device availability check timed out after 10 seconds. Check chrome://on-device-internals and retry. No cloud fallback was attempted.",
+    );
+  } catch (error) {
+    if (error instanceof LocalModelError) throw error;
+    // Never expose browser error messages that may contain request data.
+    const code =
+      error instanceof Error &&
+      ["NotAllowedError", "NotSupportedError", "InvalidStateError"].includes(
+        error.name,
+      )
+        ? ` (${error.name})`
+        : "";
+    throw new LocalModelError(
+      `Chrome device availability check failed${code}. Check browser model settings and policy. No cloud fallback was attempted.`,
+    );
+  }
+  if (availability === "unavailable")
+    throw new LocalModelError(
+      "Chrome reports the local model unavailable. Check supported hardware, model settings and policy, and at least 22 GB free on the Chrome profile drive for download. Inspect chrome://on-device-internals for the actual reason. No cloud fallback was attempted.",
+    );
+  if (
+    typeof availability !== "string" ||
+    !["available", "downloadable", "downloading"].includes(availability)
+  )
+    throw new LocalModelError(
+      "Chrome returned an unrecognized device availability state. Update or check Chrome before retrying. No cloud fallback was attempted.",
+    );
+}
 let generationPending = false;
 function requireIdleGeneration() {
   if (generationPending)
@@ -80,6 +131,7 @@ async function withModel<T>(
   if (signal?.aborted) cancel();
   try {
     onStatus?.({ phase: "preparing" });
+    await checkDevice(controller);
     const app = await stage(
       requireLocalApp,
       25_000,
@@ -95,8 +147,7 @@ async function withModel<T>(
         mode: InferenceMode.ONLY_ON_DEVICE,
         onDeviceParams: {
           createOptions: {
-            expectedInputs: [{ type: "text", languages: ["en"] }],
-            expectedOutputs: [{ type: "text", languages: ["en"] }],
+            ...textSessionOptions,
             signal: controller.signal,
           },
           promptOptions: { responseConstraint: mappingSchema },

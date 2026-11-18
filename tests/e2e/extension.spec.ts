@@ -62,6 +62,43 @@ test.afterAll(async () => {
   await context?.close();
   if (folder) await rm(folder, { recursive: true, force: true });
 });
+test("first use offers an accessible path to add facts without AI setup", async () => {
+  await panel.setViewportSize({ width: 390, height: 844 });
+  await expect(
+    panel.getByText("No facts saved yet.", { exact: false }),
+  ).toBeVisible();
+  await panel
+    .getByRole("button", { name: "Add information", exact: true })
+    .focus();
+  await panel.keyboard.press("Enter");
+  await expect(
+    panel.getByRole("heading", { name: "Your local memory" }),
+  ).toBeVisible();
+  await panel.getByRole("button", { name: "Add a fact", exact: true }).click();
+  await expect(panel.getByLabel("Value", { exact: true })).toBeFocused();
+  await panel
+    .getByRole("button", { name: "Back to task", exact: true })
+    .click();
+  await expect(
+    panel.getByRole("heading", { name: "Work on this page" }),
+  ).toBeVisible();
+  await expect(
+    panel.getByRole("button", { name: "Scan current page", exact: true }),
+  ).toBeEnabled();
+  await expect(
+    panel.getByText("You can still add information, review matches and fill.", {
+      exact: false,
+    }),
+  ).toBeVisible();
+  expect(
+    await panel.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await panel.screenshot({ path: "tmp/m1-first-use.png", fullPage: true });
+  expect(errors).toEqual([]);
+});
+
 test("real packaged extension: memory → scan → disclosure → fill → conditional undo", async () => {
   await panel.getByRole("button", { name: "Memory", exact: true }).click();
   await panel
@@ -79,6 +116,15 @@ test("real packaged extension: memory → scan → disclosure → fill → condi
     .getByRole("button", { name: "Scan current page", exact: true })
     .click();
   await expect(panel.getByText("5 suggestions", { exact: true })).toBeVisible();
+  await expect(
+    panel.getByRole("button", {
+      name: "Continue on current page",
+      exact: true,
+    }),
+  ).toHaveClass("primary");
+  await expect(
+    panel.getByRole("button", { name: "Scan current page", exact: true }),
+  ).not.toHaveClass("primary");
   await expect(
     panel.getByText("Current status: missing or conflicting information"),
   ).toBeVisible();
