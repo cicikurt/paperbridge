@@ -1,0 +1,29 @@
+# Chrome data exits — #34
+
+Scope: the Chrome extension release build and synthetic local import/memory flow. This is not a claim that the complete cross-device product or all malicious code paths are isolated.
+
+## Boundaries inspected
+
+| Exit              | Current behavior and evidence                                                                                                                                                                                          | Limit                                                                                                                              |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Private inference | `local-ai.ts` uses Firebase `ONLY_ON_DEVICE`, checks returned inference source, and rejects unknown mappings.                                                                                                          | Real model download/inference remains separately gated by device readiness; tests are not device proof.                            |
+| Public cloud      | `public-query.ts` accepts only reviewed catalog IDs and language, rejects extra properties, and constructs its own fixed prompt. Production `public-cloud.ts` refuses requests until production App Check is verified. | Debug cloud requires explicit user action and sends public prompts to Firebase; static dependency gates are not a runtime sandbox. |
+| Import            | PDF/OCR preview is local; only selected confirmed facts/source excerpts are saved. Raw files are not intentionally retained.                                                                                           | Selected excerpts are private local data. Browser process memory, swap and OS crash dumps are outside this application guarantee.  |
+| Website           | Filling requires explicit authorization; page scripts can read values before Submit.                                                                                                                                   | Undo cannot retract disclosed data. This canary test deliberately does not authorize filling.                                      |
+| Logs / exports    | No application crash-reporting uploader or automatic download/export was found in the inspected Chrome entrypoints. Canary regression captures console/page errors and download events.                                | Not an OS/browser telemetry audit. No claim about browser's internal diagnostics.                                                  |
+| Browser Sync      | Release manifest has no `storage` permission; app memory uses IndexedDB, not `chrome.storage.sync`.                                                                                                                    | IndexedDB is not encrypted by this application. Browser/OS profile backup is outside scope.                                        |
+| Hub               | `MemoryStore.save` defaults to no sync; the Hub diagnostic is a separate debug mode.                                                                                                                                   | Android, authenticated Hub sync, transport persistence and cross-device deletion need their own acceptance evidence.               |
+
+## Release configuration
+
+Release keeps only `sidePanel`, `activeTab`, `scripting`; it grants no permanent host access. The OCR runtime needs `wasm-unsafe-eval`, not remote JavaScript. App Check debug mode is restricted to `pb005-debug` / `pb007-debug` entrypoint gates; debug packages/tokens must not be distributed as release artifacts. Firebase web configuration is not a private server credential. A generated debug token is sensitive and must remain private. CI scans Git history with Gitleaks; it does not replace inspecting the actual release artifact.
+
+## Regression coverage
+
+`tests/privacy-release.test.ts`: evaluates actual manifest modes; verifies broker rejection of extra private fields; checks provider error redaction; verifies configured production public lookup fails closed before initialization.
+
+`tests/e2e/privacy-exits.spec.ts`: runs the packaged release in an isolated profile with synthetic selected/unselected PDF canaries, checks memory persistence and lack of pre-consent form disclosure, captures HTTP URL/body/headers, console errors and downloads. It blocks external page HTTP requests rather than sending canaries to real services. Only the local sample origin is allowed. The host grant in its copied manifest simulates activeTab for automation and is not a product permission change.
+
+The browser test is a finite-flow regression, not proof against every possible channel. Playwright routing does not constitute an OS firewall or reliably intercept all browser-internal/service-worker traffic. Release code has no cloud operation in this tested flow; browser-wide packet capture and debug-build traffic require separate validation. Existing OCR tests cover bundled assets separately. Test reports, screenshots and traces must use synthetic data only.
+
+Execution: all 10 release/privacy unit cases and the packaged PDF canary browser scenario passed on 2026-11-17. The browser run verified selected/unselected persistence boundaries, zero remote requests/downloads and no canary in captured HTTP fields or logs. No real private data, cloud inference or model download was requested. Android/Hub, debug cloud traffic and real-device acceptance remain separate; these Chrome results do not close those gates.

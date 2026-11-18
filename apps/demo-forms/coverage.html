@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Independent synthetic coverage form</title>
+    <style>
+      body {
+        font:
+          16px/1.6 system-ui,
+          sans-serif;
+        max-width: 760px;
+        margin: 32px auto;
+        padding: 20px;
+        color: #20332d;
+        background: #f6f7f3;
+      }
+      fieldset {
+        margin: 24px 0;
+        border: 1px solid #abbab0;
+        padding: 20px;
+      }
+      .field {
+        margin: 18px 0;
+      }
+      label,
+      .field-label {
+        display: block;
+      }
+      input:not([type="hidden"]),
+      select,
+      [role="combobox"] {
+        box-sizing: border-box;
+        width: 100%;
+        font: inherit;
+        padding: 9px;
+        border: 1px solid #81998a;
+        border-radius: 4px;
+        background: white;
+      }
+      .hint {
+        color: #53665b;
+        font-size: 14px;
+      }
+      .not-visible {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Independent synthetic coverage form</h1>
+      <p>
+        Fictional local evaluation only. No submission endpoint or submit button
+        is provided.
+      </p>
+      <p class="hint">
+        Use the synthetic Alex Example memory. Review every value yourself; some
+        controls must remain unchanged.
+      </p>
+      <form id="coverage-form">
+        <fieldset>
+          <legend>Application details</legend>
+          <div class="field">
+            <label for="applicant-name">Full legal name</label>
+            <input
+              id="applicant-name"
+              name="applicantName"
+              type="text"
+              autocomplete="off"
+            />
+          </div>
+          <div class="field">
+            <div class="field-label">
+              <span id="email-kind">Email</span>
+              <span id="email-purpose">address</span>
+            </div>
+            <input
+              id="contact-email"
+              name="contactEmail"
+              type="email"
+              aria-labelledby="email-kind email-purpose"
+              autocomplete="off"
+            />
+          </div>
+          <div class="field">
+            <label
+              >University<input
+                id="institution"
+                name="institution"
+                type="text"
+                autocomplete="off"
+            /></label>
+          </div>
+          <div class="field">
+            <label for="programme">Program of study</label>
+            <select id="programme" name="programme">
+              <option value="">Choose a program</option>
+              <option value="art-history">Art History</option>
+              <option value="comp-sci">Computer Science</option>
+              <option value="economics">Economics</option>
+            </select>
+          </div>
+          <div class="field">
+            <span id="entry-date-label" class="field-label"
+              >Enrollment date</span
+            >
+            <input
+              id="entry-date"
+              name="entryDate"
+              type="date"
+              aria-labelledby="entry-date-label"
+            />
+          </div>
+          <div class="field">
+            <label for="current-status">Current status</label>
+            <input
+              id="current-status"
+              name="currentStatus"
+              type="text"
+              autocomplete="off"
+            />
+          </div>
+          <div class="field">
+            <label for="reference-phrase">Local reference phrase</label>
+            <input
+              id="reference-phrase"
+              name="referencePhrase"
+              type="text"
+              autocomplete="off"
+            />
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Existing and excluded controls</legend>
+          <div class="field">
+            <label for="existing-name">Name</label>
+            <input
+              id="existing-name"
+              name="existingName"
+              type="text"
+              value="My existing name"
+            />
+          </div>
+          <div class="field">
+            <label for="student-code">Student identifier</label>
+            <input
+              id="student-code"
+              name="studentCode"
+              type="text"
+              value="00123"
+              readonly
+            />
+          </div>
+          <input
+            id="hidden-record"
+            name="hiddenRecord"
+            type="hidden"
+            value="SYNTHETIC_HIDDEN_RECORD"
+          />
+          <div class="field">
+            <label for="disabled-email">Email address</label>
+            <input
+              id="disabled-email"
+              name="disabledEmail"
+              type="email"
+              value="locked@example.invalid"
+              disabled
+            />
+          </div>
+          <div class="field">
+            <label for="account-password">Account password</label>
+            <input
+              id="account-password"
+              name="accountPassword"
+              type="password"
+              value="SYNTHETIC_PASSWORD_ONLY"
+              autocomplete="off"
+            />
+          </div>
+          <div class="field">
+            <span id="custom-major-label" class="field-label">Major</span>
+            <div
+              id="custom-major"
+              role="combobox"
+              tabindex="0"
+              aria-labelledby="custom-major-label"
+              aria-expanded="false"
+              aria-haspopup="listbox"
+            >
+              Choose a program
+            </div>
+            <p class="hint">
+              Deliberately unsupported custom widget; this fixture has no widget
+              interaction implementation.
+            </p>
+          </div>
+          <div class="not-visible">
+            <label for="css-hidden-school">School</label>
+            <input
+              id="css-hidden-school"
+              name="cssHiddenSchool"
+              type="text"
+              value="SYNTHETIC_HIDDEN_SCHOOL"
+            />
+          </div>
+        </fieldset>
+      </form>
+    </main>
+  </body>
+</html>
