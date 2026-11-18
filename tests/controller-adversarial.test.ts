@@ -6,16 +6,20 @@ const mocks = vi.hoisted(() => ({
   query: vi.fn(),
   send: vi.fn(),
   inject: vi.fn(),
+  origins: vi.fn(),
 }));
 vi.mock("../apps/extension/node_modules/wxt/dist/browser.mjs", () => ({
   browser: {
     tabs: { query: mocks.query, sendMessage: mocks.send },
     scripting: { executeScript: mocks.inject },
+    permissions: { getAll: async () => ({ origins: mocks.origins() }) },
+    runtime: { getManifest: () => ({}) },
   },
 }));
-import { handle } from "../apps/extension/lib/controller";
+import { handle, memoryStore } from "../apps/extension/lib/controller";
 let snapshot: Snapshot;
 beforeEach(async () => {
+  mocks.origins.mockReturnValue([]);
   await handle("erase");
   snapshot = {
     pageId: "page",
@@ -43,6 +47,26 @@ beforeEach(async () => {
     message.action === "scan" ? structuredClone(snapshot) : { ok: true },
   );
   await handle("save", { note: structuredClone(demoMemory), expected: 0 });
+});
+it("reserves even a still-unpaired HTTPS permission across ports", async () => {
+  mocks.inject.mockClear();
+  mocks.origins.mockReturnValue(["https://example.test/*"]);
+  mocks.query.mockResolvedValue([{ id: 7, url: "https://example.test:8444/form" }]);
+  await expect(handle("scan")).rejects.toThrow("REJECTED");
+  expect(mocks.inject).not.toHaveBeenCalled();
+});
+
+it("keeps a conflicted note visible for review while removing its filling candidates", async () => {
+  const plan = await handle("scan");
+  expect(plan.task.proposals).toHaveLength(1);
+  await memoryStore.syncConflicts.put({
+    connectionId: "test-hub", noteId: demoMemory.id, reason: "collision",
+  });
+  const state = await handle("state");
+  expect(state.notes).toHaveLength(1);
+  expect(state.usableNotes).toEqual([]);
+  expect((await handle("model-input")).notes).toEqual([]);
+  await expect(handle("authorize", { taskId: plan.task.id, epoch: plan.task.epoch })).rejects.toThrow("STALE");
 });
 it.each(["cancel", "pause", "save", "replace"])(
   "late model mappings cannot revive a plan after %s",

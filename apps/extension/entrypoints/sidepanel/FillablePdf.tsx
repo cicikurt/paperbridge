@@ -145,8 +145,8 @@ export function FillablePdf({
   }
   async function verifySources(selected: Row[]) {
     if (!selected.some((row) => row.source)) return;
-    const live = await request<{ notes: Memory[] }>("state");
-    const available = sourcesFor(live.notes);
+    const live = await request<{ usableNotes: Memory[] }>("state");
+    const available = sourcesFor(live.usableNotes);
     if (
       selected.some(
         (row) =>

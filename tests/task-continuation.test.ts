@@ -13,6 +13,8 @@ vi.mock("../apps/extension/node_modules/wxt/dist/browser.mjs", () => ({
   browser: {
     tabs: { query: mocks.query, sendMessage: mocks.send },
     scripting: { executeScript: mocks.inject },
+    permissions: { getAll: async () => ({ origins: [] }) },
+    runtime: { getManifest: () => ({}) },
   },
 }));
 import { handle } from "../apps/extension/lib/controller";

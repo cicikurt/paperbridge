@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({ listen: vi.fn(), handle: vi.fn() }));
 vi.mock("../apps/extension/node_modules/wxt/dist/browser.mjs", () => ({
   browser: {
     runtime: {
+      getManifest: () => ({}),
       id: "trusted-extension",
       getURL: (path: string) => `chrome-extension://trusted-extension${path}`,
       onMessage: { addListener: mocks.listen },
@@ -11,7 +12,11 @@ vi.mock("../apps/extension/node_modules/wxt/dist/browser.mjs", () => ({
     },
   },
 }));
-vi.mock("../apps/extension/lib/controller", () => ({ handle: mocks.handle }));
+vi.mock("../apps/extension/lib/controller", () => ({
+  handle: mocks.handle,
+  memoryStore: {},
+  invalidateLiveTask: vi.fn(),
+}));
 import background from "../apps/extension/entrypoints/background";
 
 const trusted = {
@@ -37,6 +42,15 @@ it.each([
 ])("rejects forged runtime sender %j before controller execution", (sender) => {
   const listener = mocks.listen.mock.calls[0][0];
   expect(listener(message, sender)).toBeUndefined();
+  expect(listener({ ...message, action: "hub-pair" }, sender)).toBeUndefined();
+  expect(listener({ ...message, action: "hub-approve" }, sender)).toBeUndefined();
+  expect(mocks.handle).not.toHaveBeenCalled();
+});
+it("does not permit Hub messages in the offline distribution", async () => {
+  const listener = mocks.listen.mock.calls[0][0];
+  expect(await listener({ ...message, action: "hub-pair" }, trusted)).toEqual({
+    error: "Operation unavailable or stale. Rescan and try again.",
+  });
   expect(mocks.handle).not.toHaveBeenCalled();
 });
 it("rejects a forged DOM channel even from the panel", () => {

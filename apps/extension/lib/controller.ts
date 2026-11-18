@@ -15,21 +15,41 @@ import {
   type CurrentPageProgress,
 } from "@paperbridge/contracts";
 import { MemoryStore } from "./memory";
+import { hubHostPattern } from "./hub-origin";
 const db = new MemoryStore();
+export { db as memoryStore };
 let transientNotes: Memory[] = [];
 let transientTask: Task | undefined;
 let transientTaskUsed = false;
 const listNotes = async () => [...(await db.list()), ...transientNotes];
-const getNote = async (id: string) =>
-  withDetectedConflicts(await listNotes()).find((n) => n.id === id);
+async function usableNotes(notes?: Memory[]) {
+  const blocked = await db.blockedNoteIds();
+  return withDetectedConflicts(notes ?? await listNotes()).filter((note) => !blocked.has(note.id));
+}
+
+const getNote = async (id: string) => (await usableNotes()).find((n) => n.id === id);
+
+async function checkFormTarget(url: string) {
+  if (!url.startsWith("https:")) return;
+  const pattern = hubHostPattern(new URL(url).origin);
+  const grant = await browser.permissions.getAll();
+  const mandatory = browser.runtime.getManifest().host_permissions ?? [];
+  const isHubGrant = grant.origins?.includes(pattern) && !mandatory.includes(pattern);
+  const active = await db.hubConnections.get("active");
+  if (isHubGrant || (active && hubHostPattern(active.origin) === pattern))
+    throw new Error("REJECTED");
+}
 const dom = (tabId: number, message: object) =>
   browser.tabs.sendMessage(
     tabId,
     { channel: "paperbridge-dom", ...message },
     { frameId: 0 },
   );
-async function snapshot(tabId: number): Promise<Snapshot> {
-  return dom(tabId, { action: "scan" });
+async function snapshot(tabId: number, url: string): Promise<Snapshot> {
+  await checkFormTarget(url);
+  const result = await dom(tabId, { action: "scan", url });
+  if (result?.url !== url) throw new Error("STALE");
+  return result;
 }
 async function current() {
   const t = transientTask ?? (await db.tasks.toArray())[0];
@@ -102,14 +122,23 @@ function invalidate(task: Task): Task {
       : {}),
   };
 }
+export function invalidateLiveTask() {
+  if (transientTask) transientTask = invalidate(transientTask);
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- The existing message payload shape varies by action.
-export async function handle(action: string, payload: any = {}) {
+export async function handle(action: string, payload: any = {}, syncRunning = false) {
   switch (action) {
-    case "state":
+    case "state": {
+      const notes = await listNotes();
       return {
-        notes: await listNotes(),
+        notes,
+        usableNotes: await usableNotes(notes),
+        temporaryIds: transientNotes.map((note) => note.id),
+        sync: await db.syncStatus(syncRunning),
         task: await current().catch(() => undefined),
       };
+    }
     case "recover":
       transientTaskUsed = false;
       transientTask = undefined;
@@ -175,10 +204,10 @@ export async function handle(action: string, payload: any = {}) {
       return forgotten;
     }
     case "erase":
+      await db.erase();
       transientTaskUsed = false;
       transientTask = undefined;
       transientNotes = [];
-      await db.erase();
       return { ok: true };
     case "scan": {
       const [tab] = await browser.tabs.query({
@@ -187,17 +216,18 @@ export async function handle(action: string, payload: any = {}) {
       });
       if (!tab?.id || !tab.url || !/^https?:/.test(tab.url))
         throw new Error("UNAVAILABLE");
+      await checkFormTarget(tab.url);
       await browser.scripting.executeScript({
         target: { tabId: tab.id },
         files: ["/form.js"],
       });
-      await dom(tab.id, { action: "begin" });
-      const s = await snapshot(tab.id);
+      await dom(tab.id, { action: "begin", url: tab.url });
+      const s = await snapshot(tab.id, tab.url);
       // Scan starts a new task; only explicit continuation may retain task-only facts.
       transientTaskUsed = false;
       transientNotes = [];
       transientTask = undefined;
-      const planned = plan(s, await listNotes());
+      const planned = plan(s, await usableNotes());
       const task: Task = {
         schemaVersion: 1,
         id: crypto.randomUUID(),
@@ -238,15 +268,16 @@ export async function handle(action: string, payload: any = {}) {
         new URL(tab.url).origin !== new URL(t.url).origin
       )
         throw new Error("REJECTED");
+      await checkFormTarget(tab.url);
       await browser.scripting.executeScript({
         target: { tabId: t.tabId },
         files: ["/form.js"],
       });
-      const s = await snapshot(t.tabId);
+      const s = await snapshot(t.tabId, tab.url);
       if (s.url !== tab.url || new URL(s.url).origin !== new URL(t.url).origin)
         throw new Error("STALE");
       const changed = s.pageId !== t.pageId || s.url !== t.url;
-      if (changed) await dom(t.tabId, { action: "begin" });
+      if (changed) await dom(t.tabId, { action: "begin", url: tab.url });
       const old = t.progress;
       if (changed && (old?.pageNumber ?? 1) >= 20) throw new Error("REJECTED");
       const history = [...(old?.history ?? [])];
@@ -262,7 +293,7 @@ export async function handle(action: string, payload: any = {}) {
         });
       }
       // Each inspection starts a new fill pass; existing values are preserved.
-      const planned = plan(s, await listNotes());
+      const planned = plan(s, await usableNotes());
       const task: Task = {
         ...paused,
         ...planned,
@@ -281,10 +312,9 @@ export async function handle(action: string, payload: any = {}) {
     }
     case "model-input": {
       const t = await current();
-      const s = await snapshot(t.tabId);
+      const s = await snapshot(t.tabId, t.url);
       if (t.pageId !== s.pageId || t.url !== s.url) throw new Error("STALE");
-      const notes = await listNotes();
-      return { task: t, snapshot: s, notes: withDetectedConflicts(notes) };
+      return { task: t, snapshot: s, notes: await usableNotes() };
     }
     case "model-plan": {
       const t = await current();
@@ -295,7 +325,7 @@ export async function handle(action: string, payload: any = {}) {
         !validateMappings(payload.mappings)
       )
         throw new Error("STALE");
-      const s = await snapshot(t.tabId);
+      const s = await snapshot(t.tabId, t.url);
       if (
         s.pageId !== t.pageId ||
         s.url !== t.url ||
@@ -303,7 +333,7 @@ export async function handle(action: string, payload: any = {}) {
       )
         throw new Error("STALE");
       // IDs must be in the current eligible candidate set; core also checks eligibility.
-      const notes = await listNotes();
+      const notes = await usableNotes();
       const ids = new Set(notes.flatMap((n) => n.facts.map((f) => f.id)));
       const mappings = payload.mappings as Mapping[];
       if (
@@ -335,7 +365,7 @@ export async function handle(action: string, payload: any = {}) {
         t.status !== "preview"
       )
         throw new Error("STALE");
-      const s = await snapshot(t.tabId);
+      const s = await snapshot(t.tabId, t.url);
       if (s.pageId !== t.pageId || s.url !== t.url) throw new Error("STALE");
       const next = transition(t, "authorized");
       for (const p of t.proposals)
@@ -351,7 +381,7 @@ export async function handle(action: string, payload: any = {}) {
       if (!p) throw new Error("REJECTED");
       if (t.progress?.current.appliedFieldIds.includes(p.fieldId))
         throw new Error("REJECTED");
-      const s = await snapshot(t.tabId);
+      const s = await snapshot(t.tabId, t.url);
       if (!canExecute(t, payload.epoch, s, p, await getNote(p.noteId)))
         throw new Error("STALE");
       const result = await dom(t.tabId, {
@@ -384,7 +414,7 @@ export async function handle(action: string, payload: any = {}) {
       const t = await current();
       if (t.id !== payload.taskId || t.epoch !== payload.epoch)
         throw new Error("STALE");
-      const s = await snapshot(t.tabId);
+      const s = await snapshot(t.tabId, t.url);
       if (
         !t.authorized ||
         !["authorized", "running"].includes(t.status) ||
@@ -417,6 +447,7 @@ export async function handle(action: string, payload: any = {}) {
     }
     case "undo": {
       const t = await current();
+      await checkFormTarget(t.url);
       const next = invalidate(t);
       if (next.progress) next.progress.current.appliedFieldIds = [];
       await persist(next);

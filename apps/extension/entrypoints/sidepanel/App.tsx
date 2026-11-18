@@ -14,6 +14,8 @@ import { HubDiagnostic } from "./HubDiagnostic";
 import { DocumentImport } from "./DocumentImport";
 import { FormKnowledge } from "./FormKnowledge";
 import { FillablePdf } from "./FillablePdf";
+import { HubConflict, HubMemory, HubSettings } from "./HubSettings";
+import type { SyncStatus } from "../../lib/sync-types";
 import "./style.css";
 
 declare const __PB008_HUB_ORIGIN__: string;
@@ -21,6 +23,10 @@ declare const __PB008_HUB_ORIGIN__: string;
 export function App() {
   const [view, setView] = useState("Task");
   const [notes, setNotes] = useState<Memory[]>([]);
+  const [usableNotes, setUsableNotes] = useState<Memory[]>([]);
+  const [temporaryIds, setTemporaryIds] = useState<string[]>([]);
+  const [sync, setSync] = useState<SyncStatus>();
+  const hubBuild = browser.runtime.getManifest().optional_host_permissions?.includes("https://*/*");
   const [task, setTask] = useState<Task>();
   const [snapshot, setSnapshot] = useState<Snapshot>();
   const [message, setMessage] = useState("Start on a form when you are ready.");
@@ -70,15 +76,33 @@ export function App() {
     }
   }
   async function refresh() {
-    const state = await request<{ notes: Memory[]; task?: Task }>("state");
+    const state = await request<{
+      notes: Memory[]; usableNotes: Memory[]; temporaryIds: string[]; sync: SyncStatus; task?: Task;
+    }>("state");
     setNotes(state.notes);
+    setUsableNotes(state.usableNotes);
+    setTemporaryIds(state.temporaryIds);
+    setSync(state.sync);
     setTask(state.task);
   }
   useEffect(() => {
     void request("recover")
       .then(refresh)
       .catch(() => setMessage("Extension unavailable. Reload the side panel."));
-    return () => modelOperation.current?.abort();
+    const receiveUpdate: Parameters<typeof browser.runtime.onMessage.addListener>[0] = (update, sender) => {
+      if (sender.id !== browser.runtime.id || sender.tab || update?.channel !== "paperbridge-sync-update") return;
+      if (update.memoryChanged === true) {
+        stop.current = true;
+        setConsent(false);
+        modelOperation.current?.abort();
+      }
+      void refresh().catch(() => {});
+    };
+    browser.runtime.onMessage.addListener(receiveUpdate);
+    return () => {
+      modelOperation.current?.abort();
+      browser.runtime.onMessage.removeListener(receiveUpdate);
+    };
   }, []);
   async function run(fn: () => Promise<void>) {
     setBusy(true);
@@ -568,7 +592,7 @@ export function App() {
               !!task && !["cancelled", "done"].includes(task.status)
             }
           />
-          <FormKnowledge notes={notes} />
+          <FormKnowledge notes={usableNotes} />
           <p>
             Only confirmed, current, non-sensitive facts about you are eligible.
             Conflicting facts require review.
@@ -590,6 +614,7 @@ export function App() {
                     Edit value
                     <input
                       aria-label={`Edit ${f.key}`}
+                      key={n.revision}
                       defaultValue={f.value}
                       onBlur={(e) => {
                         if (e.target.value !== f.value)
@@ -614,6 +639,14 @@ export function App() {
                   </label>
                 </div>
               ))}
+              {hubBuild && sync && !temporaryIds.includes(n.id) && (
+                <HubMemory note={n} sync={sync} busy={busy} onApprove={(connectionId) => {
+                  void run(async () => {
+                    await request("hub-approve", { connectionId, noteId: n.id, revision: n.revision });
+                    await refresh();
+                  });
+                }} />
+              )}
               <button
                 disabled={busy}
                 onClick={() =>
@@ -622,7 +655,9 @@ export function App() {
                     await refresh();
                     setConsent(false);
                     setMessage(
-                      "Deleted locally. Any offline copies on other devices are unaffected.",
+                      sync?.notes[n.id]?.approved
+                        ? "Deleted locally. Hub deletion is queued."
+                        : "Deleted locally.",
                     );
                   })
                 }
@@ -631,6 +666,9 @@ export function App() {
               </button>
             </article>
           ))}
+          {hubBuild && sync?.conflicts.filter((conflict) => !notes.some((note) => note.id === conflict.noteId)).map((conflict) =>
+            <HubConflict key={JSON.stringify([conflict.connectionId, conflict.noteId])} conflict={conflict} />
+          )}
           <h3>Add a confirmed fact</h3>
           <label>
             Field
@@ -712,7 +750,7 @@ export function App() {
       {view === "PDF" && (
         <>
           <button onClick={() => setView("Task")}>Back to task</button>
-          <FillablePdf notes={notes} onRefresh={refresh} />
+          <FillablePdf notes={usableNotes} onRefresh={refresh} />
         </>
       )}
       {view === "Settings" && (
@@ -765,12 +803,12 @@ export function App() {
               : "unavailable — Firebase / App Check configuration missing"}
           </p>
           <p>
-            Memory is stored in this extension’s IndexedDB, not Chrome Sync. Hub
-            synchronization is not connected.
+            Memory is stored in this extension’s IndexedDB.
           </p>
+          {hubBuild && <HubSettings sync={sync} onRefresh={refresh} />}
           <p>
-            Clear removes local memory and tasks. It cannot erase copies on
-            offline devices or information already disclosed to websites.
+            Clear removes local memory and tasks and turns off Hub sync. Copies
+            already sent to the Hub, other devices or websites remain there.
           </p>
           <button
             disabled={busy}

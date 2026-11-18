@@ -13,18 +13,25 @@ import config from "../apps/extension/wxt.config";
 
 afterEach(() => vi.unstubAllEnvs());
 
-it("release manifest has no permanent network, sync, clipboard or download grant", () => {
+it("release manifest has alarms and only a user-requested HTTPS host range", () => {
   const manifest = (
     config.manifest as (env: { mode: string }) => Record<string, unknown>
   )({ mode: "production" });
-  expect(manifest.permissions).toEqual(["sidePanel", "activeTab", "scripting"]);
+  expect(manifest.permissions).toEqual(["sidePanel", "activeTab", "scripting", "alarms"]);
   expect(manifest.host_permissions).toBeUndefined();
-  expect(manifest.optional_host_permissions).toBeUndefined();
+  expect(manifest.optional_host_permissions).toEqual(["https://*/*"]);
   expect(manifest.content_security_policy).toEqual({
     extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';",
   });
   // wasm-unsafe-eval is required by local OCR, not permission for remote JS.
   expect(manifest.name).toBe("PaperBridge");
+});
+
+it("the offline distribution still builds with the original isolated permissions", () => {
+  const manifest = (config.manifest as (env: { mode: string }) => Record<string, unknown>)({ mode: "offline" });
+  expect(manifest.permissions).toEqual(["sidePanel", "activeTab", "scripting"]);
+  expect(manifest.host_permissions).toBeUndefined();
+  expect(manifest.optional_host_permissions).toBeUndefined();
 });
 
 it("debug network permissions remain limited to explicitly selected build modes", () => {
