@@ -28,6 +28,8 @@
 
 ## 复现与未完成项
 
+2026-11-18 后续 #42 以本样例定位别名缺口后，将其转为回归样例。重测为 4/5，详见 [字段适配记录](FIELD-ADAPTATION.md) 和 [新测量数据](coverage-after-aliases.json)；上面的首次 3/5 基线保持不变。
+
 先 `pnpm build:extension`，再 `pnpm exec playwright test tests/e2e/coverage.spec.ts`。不要手动启动占用 5173 的服务；测试会自行启动样表。新结果写入 `tmp/coverage-report.json`，保留本文件首次基线，不用后续波动覆盖它。
 
 - 另有 controlled-form 回归覆盖受控组件拒绝输入、恢复和条件撤销。

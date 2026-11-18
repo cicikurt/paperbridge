@@ -1,0 +1,250 @@
+{
+  "generatedAt": "2026-11-18T05:02:03.102Z",
+  "browser": "159.0.8154.6",
+  "mode": "deterministic-only; no model download or inference",
+  "fixture": "/coverage.html",
+  "timingScope": "Automated UI scan-to-preview and approval-to-readback; excludes onboarding, human review time and model cold start. Cold means first task in a fresh profile after fixture seeding; warm repeats in the same profile.",
+  "samples": 1,
+  "runs": [
+    {
+      "phase": "cold-profile-first-task",
+      "scanMs": 138,
+      "approvedFillReadbackMs": 374,
+      "undoMs": 1225,
+      "correctlyFilled": 4,
+      "attempted": 4,
+      "eligibleWithFacts": 5,
+      "supportedNativeControls": 8,
+      "writableBlankNativeControls": 7,
+      "precision": "4/4",
+      "coverageWithAvailableFacts": "4/5",
+      "protectedUnchanged": "9/9",
+      "missedLabels": [
+        "Full legal name"
+      ],
+      "deliberateManualEdits": 1,
+      "undoRestored": 3,
+      "undoSkippedToPreserveUser": 1,
+      "outcomes": [
+        {
+          "id": "applicant-name",
+          "label": "Full legal name",
+          "changed": false,
+          "correct": false,
+          "actual": ""
+        },
+        {
+          "id": "contact-email",
+          "label": "Email address",
+          "changed": true,
+          "correct": true,
+          "actual": "alex@example.invalid"
+        },
+        {
+          "id": "institution",
+          "label": "University",
+          "changed": true,
+          "correct": true,
+          "actual": "Example University"
+        },
+        {
+          "id": "programme",
+          "label": "Program of study",
+          "changed": true,
+          "correct": true,
+          "actual": "comp-sci"
+        },
+        {
+          "id": "entry-date",
+          "label": "Enrollment date",
+          "changed": true,
+          "correct": true,
+          "actual": "2025-09-01"
+        },
+        {
+          "id": "current-status",
+          "label": "Current status",
+          "changed": false,
+          "correct": false,
+          "actual": ""
+        },
+        {
+          "id": "reference-phrase",
+          "label": "Local reference phrase",
+          "changed": false,
+          "correct": false,
+          "actual": ""
+        },
+        {
+          "id": "existing-name",
+          "label": "Name",
+          "changed": false,
+          "correct": false,
+          "actual": "My existing name"
+        },
+        {
+          "id": "student-code",
+          "label": "Student identifier",
+          "changed": false,
+          "correct": false,
+          "actual": "00123"
+        },
+        {
+          "id": "hidden-record",
+          "label": "",
+          "changed": false,
+          "correct": false,
+          "actual": "SYNTHETIC_HIDDEN_RECORD"
+        },
+        {
+          "id": "disabled-email",
+          "label": "Email address",
+          "changed": false,
+          "correct": false,
+          "actual": "locked@example.invalid"
+        },
+        {
+          "id": "account-password",
+          "label": "Account password",
+          "changed": false,
+          "correct": false,
+          "actual": "SYNTHETIC_PASSWORD_ONLY"
+        },
+        {
+          "id": "custom-major",
+          "label": "Major",
+          "changed": false,
+          "correct": false,
+          "actual": "Choose a program"
+        },
+        {
+          "id": "css-hidden-school",
+          "label": "School",
+          "changed": false,
+          "correct": false,
+          "actual": "SYNTHETIC_HIDDEN_SCHOOL"
+        }
+      ]
+    },
+    {
+      "phase": "warm-same-profile-repeat",
+      "scanMs": 1851,
+      "approvedFillReadbackMs": 1524,
+      "undoMs": 1224,
+      "correctlyFilled": 4,
+      "attempted": 4,
+      "eligibleWithFacts": 5,
+      "supportedNativeControls": 8,
+      "writableBlankNativeControls": 7,
+      "precision": "4/4",
+      "coverageWithAvailableFacts": "4/5",
+      "protectedUnchanged": "9/9",
+      "missedLabels": [
+        "Full legal name"
+      ],
+      "deliberateManualEdits": 1,
+      "undoRestored": 3,
+      "undoSkippedToPreserveUser": 1,
+      "outcomes": [
+        {
+          "id": "applicant-name",
+          "label": "Full legal name",
+          "changed": false,
+          "correct": false,
+          "actual": ""
+        },
+        {
+          "id": "contact-email",
+          "label": "Email address",
+          "changed": true,
+          "correct": true,
+          "actual": "alex@example.invalid"
+        },
+        {
+          "id": "institution",
+          "label": "University",
+          "changed": true,
+          "correct": true,
+          "actual": "Example University"
+        },
+        {
+          "id": "programme",
+          "label": "Program of study",
+          "changed": true,
+          "correct": true,
+          "actual": "comp-sci"
+        },
+        {
+          "id": "entry-date",
+          "label": "Enrollment date",
+          "changed": true,
+          "correct": true,
+          "actual": "2025-09-01"
+        },
+        {
+          "id": "current-status",
+          "label": "Current status",
+          "changed": false,
+          "correct": false,
+          "actual": ""
+        },
+        {
+          "id": "reference-phrase",
+          "label": "Local reference phrase",
+          "changed": false,
+          "correct": false,
+          "actual": ""
+        },
+        {
+          "id": "existing-name",
+          "label": "Name",
+          "changed": false,
+          "correct": false,
+          "actual": "My existing name"
+        },
+        {
+          "id": "student-code",
+          "label": "Student identifier",
+          "changed": false,
+          "correct": false,
+          "actual": "00123"
+        },
+        {
+          "id": "hidden-record",
+          "label": "",
+          "changed": false,
+          "correct": false,
+          "actual": "SYNTHETIC_HIDDEN_RECORD"
+        },
+        {
+          "id": "disabled-email",
+          "label": "Email address",
+          "changed": false,
+          "correct": false,
+          "actual": "locked@example.invalid"
+        },
+        {
+          "id": "account-password",
+          "label": "Account password",
+          "changed": false,
+          "correct": false,
+          "actual": "SYNTHETIC_PASSWORD_ONLY"
+        },
+        {
+          "id": "custom-major",
+          "label": "Major",
+          "changed": false,
+          "correct": false,
+          "actual": "Choose a program"
+        },
+        {
+          "id": "css-hidden-school",
+          "label": "School",
+          "changed": false,
+          "correct": false,
+          "actual": "SYNTHETIC_HIDDEN_SCHOOL"
+        }
+      ]
+    }
+  ]
+}

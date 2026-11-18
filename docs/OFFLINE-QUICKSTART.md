@@ -63,7 +63,7 @@ No credentials, debug tokens, browser profiles or personal documents are needed.
 - `extension/`: unpacked release extension, including local PDF/OCR resources and third-party notices.
 - `demo/`: prebuilt fictional forms; served by `serve-demo.mjs`.
 - `rules/`: team-authored synthetic rule fixtures, not real-world requirements.
-- `licenses/DEPENDENCIES.json` and `licenses/DEPENDENCY-LICENSES.txt`: installed-dependency inventory and available root license texts, including build tools. Some packages have no root license file; the recorded missing list still needs upstream/nested-notice review. This is not a completed license audit.
+- `licenses/DEPENDENCIES.json` and `licenses/DEPENDENCY-LICENSES.txt`: installed-dependency inventory and root/bounded nested license texts plus exact-version, hash-checked upstream supplements, including build tools. The inventory retains the original missing-root list separately from missingAnyLicenseEvidence; remaining gaps and scan-limit flags still need review. This is not a completed license audit.
 - `LICENSE`, this `README.md`, `SHA256SUMS.json`, and package verification/server scripts.
 
 The index and verifier check the delivered files against their recorded inventory. Checksums detect changes; they are not a publisher signature and do not establish that an untrusted package is genuine. Keep the package intact. Stop the local server with **Ctrl+C** when finished; disable or remove PaperBridge at `chrome://extensions` if desired.

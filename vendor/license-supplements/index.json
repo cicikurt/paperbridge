@@ -1,0 +1,719 @@
+{
+  "schemaVersion": 1,
+  "entries": [
+    {
+      "name": "@firebase/ai",
+      "version": "3.1.0",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-06fd360fcae4f2b61571a7ca772f5172a0bf2084-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/06fd360fcae4f2b61571a7ca772f5172a0bf2084/LICENSE",
+          "upstreamCommit": "06fd360fcae4f2b61571a7ca772f5172a0bf2084",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Fai/3.1.0 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/analytics-compat",
+      "version": "0.2.31",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-9045b759b70e9d19b8cf007d69d988893d845a1e-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/9045b759b70e9d19b8cf007d69d988893d845a1e/LICENSE",
+          "upstreamCommit": "9045b759b70e9d19b8cf007d69d988893d845a1e",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Fanalytics-compat/0.2.31 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/analytics-types",
+      "version": "0.8.5",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-6cde0c0230b4c1da01d4a058333daa7663322fd1-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/6cde0c0230b4c1da01d4a058333daa7663322fd1/LICENSE",
+          "upstreamCommit": "6cde0c0230b4c1da01d4a058333daa7663322fd1",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Fanalytics-types/0.8.5 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/analytics",
+      "version": "0.10.25",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-9045b759b70e9d19b8cf007d69d988893d845a1e-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/9045b759b70e9d19b8cf007d69d988893d845a1e/LICENSE",
+          "upstreamCommit": "9045b759b70e9d19b8cf007d69d988893d845a1e",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Fanalytics/0.10.25 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/app-check-compat",
+      "version": "0.4.7",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-6cde0c0230b4c1da01d4a058333daa7663322fd1-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/6cde0c0230b4c1da01d4a058333daa7663322fd1/LICENSE",
+          "upstreamCommit": "6cde0c0230b4c1da01d4a058333daa7663322fd1",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Fapp-check-compat/0.4.7 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/app-check-interop-types",
+      "version": "0.3.5",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-6cde0c0230b4c1da01d4a058333daa7663322fd1-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/6cde0c0230b4c1da01d4a058333daa7663322fd1/LICENSE",
+          "upstreamCommit": "6cde0c0230b4c1da01d4a058333daa7663322fd1",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Fapp-check-interop-types/0.3.5 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/app-check-types",
+      "version": "0.5.5",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-6cde0c0230b4c1da01d4a058333daa7663322fd1-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/6cde0c0230b4c1da01d4a058333daa7663322fd1/LICENSE",
+          "upstreamCommit": "6cde0c0230b4c1da01d4a058333daa7663322fd1",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Fapp-check-types/0.5.5 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/app-check",
+      "version": "0.13.1",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-6cde0c0230b4c1da01d4a058333daa7663322fd1-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/6cde0c0230b4c1da01d4a058333daa7663322fd1/LICENSE",
+          "upstreamCommit": "6cde0c0230b4c1da01d4a058333daa7663322fd1",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Fapp-check/0.13.1 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/app-compat",
+      "version": "0.5.22",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-06fd360fcae4f2b61571a7ca772f5172a0bf2084-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/06fd360fcae4f2b61571a7ca772f5172a0bf2084/LICENSE",
+          "upstreamCommit": "06fd360fcae4f2b61571a7ca772f5172a0bf2084",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Fapp-compat/0.5.22 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/app-types",
+      "version": "0.9.6",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-6cde0c0230b4c1da01d4a058333daa7663322fd1-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/6cde0c0230b4c1da01d4a058333daa7663322fd1/LICENSE",
+          "upstreamCommit": "6cde0c0230b4c1da01d4a058333daa7663322fd1",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Fapp-types/0.9.6 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/app",
+      "version": "0.16.6",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-06fd360fcae4f2b61571a7ca772f5172a0bf2084-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/06fd360fcae4f2b61571a7ca772f5172a0bf2084/LICENSE",
+          "upstreamCommit": "06fd360fcae4f2b61571a7ca772f5172a0bf2084",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Fapp/0.16.6 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/auth-compat",
+      "version": "0.6.15",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-06fd360fcae4f2b61571a7ca772f5172a0bf2084-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/06fd360fcae4f2b61571a7ca772f5172a0bf2084/LICENSE",
+          "upstreamCommit": "06fd360fcae4f2b61571a7ca772f5172a0bf2084",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Fauth-compat/0.6.15 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/auth-interop-types",
+      "version": "0.2.6",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-6cde0c0230b4c1da01d4a058333daa7663322fd1-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/6cde0c0230b4c1da01d4a058333daa7663322fd1/LICENSE",
+          "upstreamCommit": "6cde0c0230b4c1da01d4a058333daa7663322fd1",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Fauth-interop-types/0.2.6 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/auth-types",
+      "version": "0.13.2",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-6cde0c0230b4c1da01d4a058333daa7663322fd1-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/6cde0c0230b4c1da01d4a058333daa7663322fd1/LICENSE",
+          "upstreamCommit": "6cde0c0230b4c1da01d4a058333daa7663322fd1",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Fauth-types/0.13.2 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/auth",
+      "version": "1.13.10",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-06fd360fcae4f2b61571a7ca772f5172a0bf2084-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/06fd360fcae4f2b61571a7ca772f5172a0bf2084/LICENSE",
+          "upstreamCommit": "06fd360fcae4f2b61571a7ca772f5172a0bf2084",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Fauth/1.13.10 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/component",
+      "version": "0.7.5",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-6cde0c0230b4c1da01d4a058333daa7663322fd1-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/6cde0c0230b4c1da01d4a058333daa7663322fd1/LICENSE",
+          "upstreamCommit": "6cde0c0230b4c1da01d4a058333daa7663322fd1",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Fcomponent/0.7.5 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/crashlytics",
+      "version": "0.1.1",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-06fd360fcae4f2b61571a7ca772f5172a0bf2084-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/06fd360fcae4f2b61571a7ca772f5172a0bf2084/LICENSE",
+          "upstreamCommit": "06fd360fcae4f2b61571a7ca772f5172a0bf2084",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Fcrashlytics/0.1.1 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/data-connect",
+      "version": "0.7.4",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-6cde0c0230b4c1da01d4a058333daa7663322fd1-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/6cde0c0230b4c1da01d4a058333daa7663322fd1/LICENSE",
+          "upstreamCommit": "6cde0c0230b4c1da01d4a058333daa7663322fd1",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Fdata-connect/0.7.4 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/database-compat",
+      "version": "2.1.8",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-06fd360fcae4f2b61571a7ca772f5172a0bf2084-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/06fd360fcae4f2b61571a7ca772f5172a0bf2084/LICENSE",
+          "upstreamCommit": "06fd360fcae4f2b61571a7ca772f5172a0bf2084",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Fdatabase-compat/2.1.8 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/database-types",
+      "version": "1.0.22",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-6cde0c0230b4c1da01d4a058333daa7663322fd1-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/6cde0c0230b4c1da01d4a058333daa7663322fd1/LICENSE",
+          "upstreamCommit": "6cde0c0230b4c1da01d4a058333daa7663322fd1",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Fdatabase-types/1.0.22 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/database",
+      "version": "1.1.6",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-06fd360fcae4f2b61571a7ca772f5172a0bf2084-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/06fd360fcae4f2b61571a7ca772f5172a0bf2084/LICENSE",
+          "upstreamCommit": "06fd360fcae4f2b61571a7ca772f5172a0bf2084",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Fdatabase/1.1.6 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/firestore-compat",
+      "version": "0.4.18",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-06fd360fcae4f2b61571a7ca772f5172a0bf2084-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/06fd360fcae4f2b61571a7ca772f5172a0bf2084/LICENSE",
+          "upstreamCommit": "06fd360fcae4f2b61571a7ca772f5172a0bf2084",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Ffirestore-compat/0.4.18 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/firestore-types",
+      "version": "3.0.5",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-6cde0c0230b4c1da01d4a058333daa7663322fd1-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/6cde0c0230b4c1da01d4a058333daa7663322fd1/LICENSE",
+          "upstreamCommit": "6cde0c0230b4c1da01d4a058333daa7663322fd1",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Ffirestore-types/3.0.5 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/firestore",
+      "version": "4.20.0",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-06fd360fcae4f2b61571a7ca772f5172a0bf2084-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/06fd360fcae4f2b61571a7ca772f5172a0bf2084/LICENSE",
+          "upstreamCommit": "06fd360fcae4f2b61571a7ca772f5172a0bf2084",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Ffirestore/4.20.0 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/functions-compat",
+      "version": "0.5.0",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-6cde0c0230b4c1da01d4a058333daa7663322fd1-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/6cde0c0230b4c1da01d4a058333daa7663322fd1/LICENSE",
+          "upstreamCommit": "6cde0c0230b4c1da01d4a058333daa7663322fd1",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Ffunctions-compat/0.5.0 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/functions-types",
+      "version": "0.6.5",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-6cde0c0230b4c1da01d4a058333daa7663322fd1-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/6cde0c0230b4c1da01d4a058333daa7663322fd1/LICENSE",
+          "upstreamCommit": "6cde0c0230b4c1da01d4a058333daa7663322fd1",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Ffunctions-types/0.6.5 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/functions",
+      "version": "0.14.0",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-6cde0c0230b4c1da01d4a058333daa7663322fd1-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/6cde0c0230b4c1da01d4a058333daa7663322fd1/LICENSE",
+          "upstreamCommit": "6cde0c0230b4c1da01d4a058333daa7663322fd1",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Ffunctions/0.14.0 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/installations-compat",
+      "version": "0.2.24",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-6cde0c0230b4c1da01d4a058333daa7663322fd1-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/6cde0c0230b4c1da01d4a058333daa7663322fd1/LICENSE",
+          "upstreamCommit": "6cde0c0230b4c1da01d4a058333daa7663322fd1",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Finstallations-compat/0.2.24 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/installations-types",
+      "version": "0.5.5",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-6cde0c0230b4c1da01d4a058333daa7663322fd1-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/6cde0c0230b4c1da01d4a058333daa7663322fd1/LICENSE",
+          "upstreamCommit": "6cde0c0230b4c1da01d4a058333daa7663322fd1",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Finstallations-types/0.5.5 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/installations",
+      "version": "0.6.24",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-6cde0c0230b4c1da01d4a058333daa7663322fd1-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/6cde0c0230b4c1da01d4a058333daa7663322fd1/LICENSE",
+          "upstreamCommit": "6cde0c0230b4c1da01d4a058333daa7663322fd1",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Finstallations/0.6.24 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/logger",
+      "version": "0.5.2",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-6cde0c0230b4c1da01d4a058333daa7663322fd1-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/6cde0c0230b4c1da01d4a058333daa7663322fd1/LICENSE",
+          "upstreamCommit": "6cde0c0230b4c1da01d4a058333daa7663322fd1",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Flogger/0.5.2 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/messaging-compat",
+      "version": "0.2.30",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-9045b759b70e9d19b8cf007d69d988893d845a1e-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/9045b759b70e9d19b8cf007d69d988893d845a1e/LICENSE",
+          "upstreamCommit": "9045b759b70e9d19b8cf007d69d988893d845a1e",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Fmessaging-compat/0.2.30 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/messaging-interop-types",
+      "version": "0.2.6",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-6cde0c0230b4c1da01d4a058333daa7663322fd1-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/6cde0c0230b4c1da01d4a058333daa7663322fd1/LICENSE",
+          "upstreamCommit": "6cde0c0230b4c1da01d4a058333daa7663322fd1",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Fmessaging-interop-types/0.2.6 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/messaging",
+      "version": "0.13.3",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-9045b759b70e9d19b8cf007d69d988893d845a1e-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/9045b759b70e9d19b8cf007d69d988893d845a1e/LICENSE",
+          "upstreamCommit": "9045b759b70e9d19b8cf007d69d988893d845a1e",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Fmessaging/0.13.3 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/performance-compat",
+      "version": "0.2.27",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-6cde0c0230b4c1da01d4a058333daa7663322fd1-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/6cde0c0230b4c1da01d4a058333daa7663322fd1/LICENSE",
+          "upstreamCommit": "6cde0c0230b4c1da01d4a058333daa7663322fd1",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Fperformance-compat/0.2.27 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/performance-types",
+      "version": "0.2.5",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-6cde0c0230b4c1da01d4a058333daa7663322fd1-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/6cde0c0230b4c1da01d4a058333daa7663322fd1/LICENSE",
+          "upstreamCommit": "6cde0c0230b4c1da01d4a058333daa7663322fd1",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Fperformance-types/0.2.5 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/performance",
+      "version": "0.7.14",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-6cde0c0230b4c1da01d4a058333daa7663322fd1-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/6cde0c0230b4c1da01d4a058333daa7663322fd1/LICENSE",
+          "upstreamCommit": "6cde0c0230b4c1da01d4a058333daa7663322fd1",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Fperformance/0.7.14 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/remote-config-compat",
+      "version": "0.2.31",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-06fd360fcae4f2b61571a7ca772f5172a0bf2084-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/06fd360fcae4f2b61571a7ca772f5172a0bf2084/LICENSE",
+          "upstreamCommit": "06fd360fcae4f2b61571a7ca772f5172a0bf2084",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Fremote-config-compat/0.2.31 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/remote-config-types",
+      "version": "0.5.2",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-6cde0c0230b4c1da01d4a058333daa7663322fd1-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/6cde0c0230b4c1da01d4a058333daa7663322fd1/LICENSE",
+          "upstreamCommit": "6cde0c0230b4c1da01d4a058333daa7663322fd1",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Fremote-config-types/0.5.2 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/remote-config",
+      "version": "0.10.0",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-06fd360fcae4f2b61571a7ca772f5172a0bf2084-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/06fd360fcae4f2b61571a7ca772f5172a0bf2084/LICENSE",
+          "upstreamCommit": "06fd360fcae4f2b61571a7ca772f5172a0bf2084",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Fremote-config/0.10.0 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/storage-compat",
+      "version": "0.4.6",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-0c331cc7fd9c4671a33baca9bd20c02a08899820-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/0c331cc7fd9c4671a33baca9bd20c02a08899820/LICENSE",
+          "upstreamCommit": "0c331cc7fd9c4671a33baca9bd20c02a08899820",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Fstorage-compat/0.4.6 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/storage-types",
+      "version": "0.8.5",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-6cde0c0230b4c1da01d4a058333daa7663322fd1-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/6cde0c0230b4c1da01d4a058333daa7663322fd1/LICENSE",
+          "upstreamCommit": "6cde0c0230b4c1da01d4a058333daa7663322fd1",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Fstorage-types/0.8.5 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/storage",
+      "version": "0.14.6",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-0c331cc7fd9c4671a33baca9bd20c02a08899820-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/0c331cc7fd9c4671a33baca9bd20c02a08899820/LICENSE",
+          "upstreamCommit": "0c331cc7fd9c4671a33baca9bd20c02a08899820",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Fstorage/0.14.6 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/util",
+      "version": "1.15.3",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-6cde0c0230b4c1da01d4a058333daa7663322fd1-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/6cde0c0230b4c1da01d4a058333daa7663322fd1/LICENSE",
+          "upstreamCommit": "6cde0c0230b4c1da01d4a058333daa7663322fd1",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Futil/1.15.3 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "@firebase/webchannel-wrapper",
+      "version": "1.0.7",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-6cde0c0230b4c1da01d4a058333daa7663322fd1-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/6cde0c0230b4c1da01d4a058333daa7663322fd1/LICENSE",
+          "upstreamCommit": "6cde0c0230b4c1da01d4a058333daa7663322fd1",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/%40firebase%2Fwebchannel-wrapper/1.0.7 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "firebase",
+      "version": "13.3.0",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "firebase-06fd360fcae4f2b61571a7ca772f5172a0bf2084-LICENSE.txt",
+          "sha256": "065e45b5674f9bf76670496e5472611b3fbd87fbeaf99336725430a9909cb687",
+          "sourceUrl": "https://raw.githubusercontent.com/firebase/firebase-js-sdk/06fd360fcae4f2b61571a7ca772f5172a0bf2084/LICENSE",
+          "upstreamCommit": "06fd360fcae4f2b61571a7ca772f5172a0bf2084",
+          "evidence": "Exact-version npm metadata https://registry.npmjs.org/firebase/13.3.0 identifies this gitHead and firebase/firebase-js-sdk repository. This pinned upstream LICENSE explicitly applies Apache-2.0 to source except protobuf under BSD-3-Clause; both complete texts are retained. Not a claim to cover all transitive components."
+        }
+      ]
+    },
+    {
+      "name": "wxt",
+      "version": "0.21.5",
+      "declaredLicense": "MIT",
+      "files": [
+        {
+          "path": "wxt-e690f91730aa679a58fba905f30f8ca80ea4f490-LICENSE.txt",
+          "sha256": "7b0b00fcdbc6a036078aad84d0bc0fae240ac67144b86c911149c2daa37c9f85",
+          "sourceUrl": "https://raw.githubusercontent.com/wxt-dev/wxt/e690f91730aa679a58fba905f30f8ca80ea4f490/LICENSE",
+          "upstreamCommit": "e690f91730aa679a58fba905f30f8ca80ea4f490",
+          "evidence": "Published release wxt-v0.21.5 resolves to this commit; https://raw.githubusercontent.com/wxt-dev/wxt/e690f91730aa679a58fba905f30f8ca80ea4f490/packages/wxt/package.json explicitly matches name/version/license. Repository LICENSE retained in full; transitive obligations remain separate."
+        }
+      ]
+    },
+    {
+      "name": "@wxt-dev/storage",
+      "version": "1.3.0",
+      "declaredLicense": "MIT",
+      "files": [
+        {
+          "path": "wxt-e690f91730aa679a58fba905f30f8ca80ea4f490-LICENSE.txt",
+          "sha256": "7b0b00fcdbc6a036078aad84d0bc0fae240ac67144b86c911149c2daa37c9f85",
+          "sourceUrl": "https://raw.githubusercontent.com/wxt-dev/wxt/e690f91730aa679a58fba905f30f8ca80ea4f490/LICENSE",
+          "upstreamCommit": "e690f91730aa679a58fba905f30f8ca80ea4f490",
+          "evidence": "Published release wxt-v0.21.5 resolves to this commit; https://raw.githubusercontent.com/wxt-dev/wxt/e690f91730aa679a58fba905f30f8ca80ea4f490/packages/storage/package.json explicitly matches name/version/license. Repository LICENSE retained in full; transitive obligations remain separate."
+        }
+      ]
+    },
+    {
+      "name": "@webext-core/isolated-element",
+      "version": "3.0.0",
+      "declaredLicense": "MIT",
+      "files": [
+        {
+          "path": "isolated-element-b80a9ea9ce1894add1fc6e0963f1d8d250bcbb8d-LICENSE.txt",
+          "sha256": "3ecd2df3daf4e8ad35ab437323b9338ce315dbeb95a7ef03184ed64f182bc074",
+          "sourceUrl": "https://raw.githubusercontent.com/aklinker1/webext-core/b80a9ea9ce1894add1fc6e0963f1d8d250bcbb8d/LICENSE",
+          "upstreamCommit": "b80a9ea9ce1894add1fc6e0963f1d8d250bcbb8d",
+          "evidence": "Exact npm version metadata identifies this gitHead; pinned packages/isolated-element/package.json matches name/version/MIT. Full upstream repository LICENSE retained; not a claim of transitive completeness."
+        }
+      ]
+    },
+    {
+      "name": "@webext-core/match-patterns",
+      "version": "2.0.0",
+      "declaredLicense": "MIT",
+      "files": [
+        {
+          "path": "match-patterns-65626157c7a7ee3ac400b10df719beb1cc62ab78-LICENSE.txt",
+          "sha256": "3ecd2df3daf4e8ad35ab437323b9338ce315dbeb95a7ef03184ed64f182bc074",
+          "sourceUrl": "https://raw.githubusercontent.com/aklinker1/webext-core/65626157c7a7ee3ac400b10df719beb1cc62ab78/LICENSE",
+          "upstreamCommit": "65626157c7a7ee3ac400b10df719beb1cc62ab78",
+          "evidence": "Exact npm version metadata identifies this gitHead; pinned packages/match-patterns/package.json matches name/version/MIT. Full upstream repository LICENSE retained; not a claim of transitive completeness."
+        }
+      ]
+    },
+    {
+      "name": "@wxt-dev/browser",
+      "version": "0.3.7",
+      "declaredLicense": "MIT",
+      "files": [
+        {
+          "path": "browser-8fb1f6d84eb0bb9a6391eb6affb4182e033bdde2-LICENSE.txt",
+          "sha256": "7b0b00fcdbc6a036078aad84d0bc0fae240ac67144b86c911149c2daa37c9f85",
+          "sourceUrl": "https://raw.githubusercontent.com/wxt-dev/wxt/8fb1f6d84eb0bb9a6391eb6affb4182e033bdde2/LICENSE",
+          "upstreamCommit": "8fb1f6d84eb0bb9a6391eb6affb4182e033bdde2",
+          "evidence": "https://registry.npmjs.org/-/npm/v1/attestations/@wxt-dev%2fbrowser@0.3.7 SLSA identifies f5386b496d28ca66baa1efc5ae6e49f85f5d8d2d and .github/workflows/update-browser-package.yml. The pinned workflow generates, checks, commits, then publishes. Official child commit 8fb1f6d84eb0bb9a6391eb6affb4182e033bdde2 has sole parent f5386b496d28ca66baa1efc5ae6e49f85f5d8d2d and changes packages/browser/package.json from 0.3.6 to 0.3.7. This commit manifest matches @wxt-dev/browser 0.3.7 MIT; full LICENSE hash is identical in parent/child. Registry provenance was inspected, not independently cryptographically verified."
+        }
+      ]
+    }
+  ]
+}

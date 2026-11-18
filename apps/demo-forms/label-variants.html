@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  />
+  <title>PaperBridge — explicit label variants</title>
+  <style>
+    body {
+      font: 16px system-ui;
+      max-width: 720px;
+      margin: 32px auto;
+      padding: 0 20px;
+    }
+    label {
+      display: block;
+      margin: 20px 0;
+    }
+    input,
+    select {
+      display: block;
+      padding: 8px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    fieldset {
+      margin: 24px 0;
+    }
+    small {
+      color: #555;
+    }
+  </style>
+  <h1>Synthetic label compatibility form</h1>
+  <p>
+    Fictional fixture. No submission endpoint. Exact supported labels should
+    fill; similar labels with a different meaning should stay blank.
+  </p>
+  <form onsubmit="return false;">
+    <fieldset>
+      <legend>Explicit aliases</legend>
+      <label for="programme">Programme of study</label
+      ><select id="programme">
+        <option value="">Choose</option>
+        <option value="CS">Computer Science</option>
+        <option value="ART">Arts</option>
+      </select>
+      <label for="email-tw">電子郵箱</label><input id="email-tw" type="email" />
+      <label for="school-tw">學校</label><input id="school-tw" />
+      <label for="date-uk">Enrolment date</label
+      ><input id="date-uk" type="date" /> <label for="major-tw">專業</label
+      ><input id="major-tw" /> <label for="email-en">E-mail address</label
+      ><input id="email-en" type="email" />
+    </fieldset>
+    <fieldset>
+      <legend>Different meaning — preserve blank</legend>
+      <label for="legal-name">Full legal name</label><input id="legal-name" />
+      <label for="guardian-email">Guardian e-mail address</label
+      ><input id="guardian-email" type="email" />
+      <label for="programme-code">Programme code</label
+      ><input id="programme-code" />
+      <label for="former-school">Former school</label
+      ><input id="former-school" />
+      <label for="ambiguous-major">Program of study</label
+      ><select id="ambiguous-major">
+        <option value="">Choose</option>
+        <option value="CS-A">Computer Science</option>
+        <option value="CS-B">Computer Science</option>
+      </select>
+    </fieldset>
+    <small
+      >Compatibility is limited to explicit aliases and unambiguous options.
+      This fixture does not establish support for an entire language or
+      website.</small
+    >
+  </form>
+</html>

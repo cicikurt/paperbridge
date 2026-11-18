@@ -51,6 +51,6 @@
 | [PB-037](issues/PB-037.md) | Support standard fillable PDFs on Chrome | P1 / X | PB-015, PB-016, PB-030 | 已完成（受支持 AcroForm 范围，见卡片） |
 | [PB-038](issues/PB-038.md) | Validate native PDF support on Android | P1 / X | PB-019, PB-020, PB-032 | 待认领 |
 | [PB-039](issues/PB-039.md) | Add manual Dreaming with reversible proposals | P1 / X | PB-016, PB-026, PB-030 | 待认领 |
-| [PB-040](issues/PB-040.md) | Expand tested sites, languages and background jobs | P2 / X | PB-030, PB-031, PB-036, PB-039 | 待认领 |
+| [PB-040](issues/PB-040.md) | Expand tested sites, languages and background jobs | P2 / X | PB-030, PB-031, PB-036, PB-039 | rhit-huangw5：有限标签适配，后台待后续 |
 | [PB-041](issues/PB-041.md) | Improve pairing and evaluate authorized remote sync | P2 / X | PB-022, PB-026, PB-031, PB-042 | 待认领 |
 | [PB-042](issues/PB-042.md) | Gate real-data beta with encryption and recovery | P2 / X | PB-016, PB-030, PB-035 | 待认领 |
