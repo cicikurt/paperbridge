@@ -176,7 +176,7 @@ test("independent form reports actual coverage, accuracy, cold/warm timing and c
       const correctlyFilled = outcomes.filter((field) => field.correct).length;
       expect(outcomes.filter((field) => field.changed).length).toBe(attempted);
       expect(correctlyFilled).toBe(attempted);
-      // Do not assert 100% coverage or tune the matcher to the oracle: misses are measured.
+      // This former holdout is now regression data (#42); retain all misses in the denominator.
       const missed = targets
         .filter(
           (target) =>

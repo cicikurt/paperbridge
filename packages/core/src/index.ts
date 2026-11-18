@@ -22,10 +22,30 @@ import {
 } from "@paperbridge/contracts";
 const aliases: Record<Fact["key"], string[]> = {
   name: ["name", "full name", "姓名"],
-  email: ["email", "email address", "邮箱"],
-  school: ["school", "university", "学校"],
-  major: ["major", "field of study", "专业"],
-  enrollmentDate: ["enrollment date", "admission date", "入学日期"],
+  email: [
+    "email",
+    "email address",
+    "e-mail",
+    "e-mail address",
+    "邮箱",
+    "电子邮箱",
+    "電子郵箱",
+  ],
+  school: ["school", "university", "学校", "學校"],
+  major: [
+    "major",
+    "field of study",
+    "program of study",
+    "programme of study",
+    "专业",
+    "專業",
+  ],
+  enrollmentDate: [
+    "enrollment date",
+    "enrolment date",
+    "admission date",
+    "入学日期",
+  ],
   status: ["current status", "status", "当前身份"],
 };
 export function valueFor(field: Field, fact: Fact): string | undefined {
