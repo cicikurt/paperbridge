@@ -187,9 +187,18 @@ export default defineBackground(() => {
     }).catch(() => ({ error: unavailable }));
   });
 
-  browser.runtime.onInstalled.addListener(() => {
-    void browser.sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
-  });
+  const sidePanel = browser.sidePanel;
+  if (typeof sidePanel?.open === "function") {
+    browser.action.onClicked.addListener((tab) => {
+      // Let Chrome grant activeTab on the action before opening the panel.
+      void sidePanel.open({ windowId: tab.windowId }).catch(() => {});
+    });
+    void sidePanel.setPanelBehavior({ openPanelOnActionClick: false }).catch(() => {});
+  } else {
+    browser.runtime.onInstalled.addListener(() => {
+      void sidePanel.setPanelBehavior({ openPanelOnActionClick: true });
+    });
+  }
   if (!enabledBuild) return;
 
   function schedule() {
