@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import process from "node:process";
@@ -94,23 +94,33 @@ test("actual TLS rejects unknown CA, wrong identity and expired certificate; aut
       ],
       { stdio: "ignore" },
     );
+    await Promise.all([
+      writeFile(path.join(folder, "index.txt"), ""),
+      writeFile(path.join(folder, "serial"), "01\n"),
+      writeFile(
+        path.join(folder, "ca.cnf"),
+        "[ca]\ndefault_ca=local\n[local]\ndatabase=index.txt\nnew_certs_dir=.\nserial=serial\nprivate_key=key.pem\ncertificate=cert.pem\ndefault_md=sha256\npolicy=policy\ncopy_extensions=copy\n[policy]\ncommonName=supplied\n",
+      ),
+    ]);
     execFileSync(
       openssl,
       [
-        "x509",
-        "-req",
+        "ca",
+        "-batch",
+        "-selfsign",
+        "-notext",
+        "-config",
+        "ca.cnf",
         "-in",
         csrPath,
-        "-signkey",
-        keyPath,
         "-out",
         expiredPath,
-        "-days",
-        "-1",
-        "-copy_extensions",
-        "copy",
+        "-startdate",
+        "20000101000000Z",
+        "-enddate",
+        "20000102000000Z",
       ],
-      { stdio: "ignore" },
+      { cwd: folder, stdio: "ignore" },
     );
     const [key, cert, expired] = await Promise.all([
       readFile(keyPath),
