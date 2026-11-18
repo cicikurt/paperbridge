@@ -35,6 +35,20 @@ test("production manifest refuses page access without a browser action grant", a
       const url = new URL(request.url());
       if (url.protocol === "https:") requests.push(url.origin);
     });
+    const result = await panel.evaluate(async () => {
+      const api = (globalThis as unknown as { chrome: {
+        permissions: { getAll(): Promise<{ origins?: string[] }> };
+        runtime: { sendMessage(message: object): Promise<{ error?: string }> };
+      } }).chrome;
+      const granted = await api.permissions.getAll();
+      const response = await api.runtime.sendMessage({
+        channel: "paperbridge-ui", action: "hub-pair",
+        payload: { origin: "https://localhost:19443", displayName: "Test", code: "A".repeat(43) },
+      });
+      return { origins: granted.origins, error: response.error };
+    });
+    expect(result.origins).toEqual([]);
+    expect(result.error).toContain("Authorize the selected Hub host");
     const opened = context.waitForEvent("page");
     await panel.getByRole("link", { name: "Public lookup" }).click();
     const lookup = await opened;

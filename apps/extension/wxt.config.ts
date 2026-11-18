@@ -30,7 +30,8 @@ export default defineConfig({
         description: "Open PaperBridge for this page",
       },
     },
-    permissions: ["sidePanel", "activeTab", "scripting"],
+    permissions: ["sidePanel", "activeTab", "scripting", ...(mode === "offline" ? [] : ["alarms" as const])],
+    ...(mode !== "offline" && { optional_host_permissions: ["https://*/*"] }),
     content_security_policy: { extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';" },
     ...(mode === "pb005-debug" && {
       name: "PaperBridge M1 — App Check Debug",

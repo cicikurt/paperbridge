@@ -20,6 +20,8 @@ Hub 的 PostgreSQL 迁移、Compose 隔离、健康检查、持久性和客户�
 
 Hub 同步 API 的幂等、并发、快照分页、删除与代际、真实 PostgreSQL／HTTPS 及双端共享合同见 [PB-023 实测记录](../team-doc/PB-023/VALIDATION-2026-11-18.md)。
 
+Chrome 同步客户端的本地事务、浏览器回归、回环 HTTPS 实测和剩余验收见 [PB-024 实测记录](../team-doc/PB-024/VALIDATION-2026-11-18.md)。
+
 2026-11-15 的规划核查记录如下。2026-11-16 的 Web 骨架构建、独立 Gradle 入口及实机待验项见 [PB-001 验收记录](../team-doc/PB-001/MILESTONE.md#实测记录)。
 
 ## 已检查

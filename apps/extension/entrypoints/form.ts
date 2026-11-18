@@ -12,7 +12,8 @@ export default defineUnlistedScript(() => {
       sender.id !== browser.runtime.id ||
       sender.tab ||
       !message ||
-      message.channel !== "paperbridge-dom"
+      message.channel !== "paperbridge-dom" ||
+      message.url !== location.href
     )
       return;
     if (message.action === "scan") return Promise.resolve(adapter.scan());

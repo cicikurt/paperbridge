@@ -12,7 +12,8 @@ test("release PDF memory canaries stay out of network, logs and automatic export
     await readFile(path.join(extension, "manifest.json"), "utf8"),
   );
   expect(manifest.host_permissions).toBeUndefined();
-  expect(manifest.permissions).toEqual(["sidePanel", "activeTab", "scripting"]);
+  expect(manifest.permissions).toEqual(["sidePanel", "activeTab", "scripting", "alarms"]);
+  expect(manifest.optional_host_permissions).toEqual(["https://*/*"]);
   // Test-only host grant replaces the browser toolbar's activeTab gesture.
   manifest.host_permissions = ["http://127.0.0.1/*"];
   await writeFile(

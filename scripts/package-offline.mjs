@@ -232,12 +232,25 @@ export async function packageOffline(root, commit, options = {}) {
     "--store-dir",
     store,
   ]);
-  await pnpm(["build"]);
+  env.NODE_ENV = "production";
+  await pnpm([
+    "--filter",
+    "@paperbridge/extension",
+    "exec",
+    "wxt",
+    "build",
+    "-b",
+    "chrome",
+    "--mv3",
+    "--mode",
+    "offline",
+  ]);
+  await pnpm(["build:demo"]);
   if (sha256(await readFile(join(source, "pnpm-lock.yaml"))) !== lockHash)
     throw new Error("Build changed the lockfile.");
   const stage = await mkdtemp(join(releases, `.staging-${sourceCommit}-`));
   await copyTree(
-    join(source, "apps/extension/.output/chrome-mv3"),
+    join(source, "apps/extension/.output/chrome-mv3-offline"),
     join(stage, "extension"),
   );
   await copyTree(join(source, "apps/demo-forms/dist"), join(stage, "demo"));

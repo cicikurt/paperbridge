@@ -9,6 +9,15 @@ const create = () => {
   stores.push(db);
   return db;
 };
+async function pair(db: MemoryStore) {
+  await db.finishPair(await db.beginPair(), {
+    origin: "https://hub.example", displayName: "Test device",
+  }, {
+    deviceId: crypto.randomUUID(), token: "A".repeat(43),
+    tokenExpiresAt: "2099-01-01T00:00:00.000Z",
+  });
+  return (await db.hubConnections.get("active"))!.connectionId;
+}
 afterEach(async () => {
   for (const s of stores) await s.delete();
   stores.length = 0;
@@ -16,16 +25,21 @@ afterEach(async () => {
 describe("transactional local memory", () => {
   it("deletion removes old private values from unsent outbox operations", async () => {
     const db = create();
-    await db.save(demoMemory, 0, true);
+    const connectionId = await pair(db);
+    const note = await db.save(demoMemory, 0);
+    await db.approve(connectionId, note.id, note.revision);
     await db.forget(demoMemory.id, 1);
     expect(JSON.stringify(await db.outbox.toArray())).not.toContain(
       "Alex Example",
     );
-    expect((await db.outbox.toArray())[0].memory.deleted).toBe(true);
+    expect((await db.outbox.toArray())[0]).toMatchObject({ stage: "pending", memory: { deleted: true } });
   });
   it("persists documents, projections and optional outbox atomically; reopens", async () => {
     const db = create();
-    const n = await db.save(demoMemory, 0, true);
+    const connectionId = await pair(db);
+    const n = await db.save(demoMemory, 0);
+    expect(await db.outbox.count()).toBe(0);
+    await db.approve(connectionId, n.id, n.revision);
     expect(n.revision).toBe(1);
     expect(await db.projections.count()).toBe(5);
     expect(await db.outbox.count()).toBe(1);
@@ -35,12 +49,17 @@ describe("transactional local memory", () => {
   });
   it("rolls back all writes when a later table operation fails", async () => {
     const db = create();
+    const connectionId = await pair(db);
+    const note = await db.save(demoMemory, 0);
+    await db.approve(connectionId, note.id, note.revision);
+    const original = await db.outbox.toArray();
     db.outbox.hook("creating", () => {
       throw new Error("disk failure");
     });
-    await expect(db.save(demoMemory, 0, true)).rejects.toThrow();
-    expect(await db.notes.count()).toBe(0);
-    expect(await db.projections.count()).toBe(0);
+    await expect(db.forget(note.id, note.revision)).rejects.toThrow();
+    expect(await db.notes.get(note.id)).toEqual(note);
+    expect(await db.projections.count()).toBe(5);
+    expect(await db.outbox.toArray()).toEqual(original);
   });
   it("rejects stale revisions rather than silently overwriting", async () => {
     const db = create();
