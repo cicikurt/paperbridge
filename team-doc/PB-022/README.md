@@ -32,7 +32,7 @@ pnpm pairing-admin revoke <device-id>
 
 ## TLS 配置
 
-`infra/compose.pairing.yml` 与 `compose.hub.yml` 叠加：只发布 Caddy 的 8443，默认绑定 127.0.0.1；Hub/DB 不发布端口，继续处于内部网络。Caddy 覆盖转发协议为 HTTPS，Hub 仅信任明确配置的 Caddy socket IP。不要设置 Fastify 全局 trustProxy 或把任意 X-Forwarded-Proto 当认证。
+`infra/compose.pairing.yml` 与 `compose.hub.yml` 叠加：只发布 Caddy 的 8443，默认绑定 127.0.0.1；Caddy 同时连接 gateway 与内部网络，以便宿主访问发布端口。Hub/DB 不发布端口，只连接内部网络。Caddy 覆盖转发协议为 HTTPS，Hub 仅信任明确配置的 Caddy socket IP。不要设置 Fastify 全局 trustProxy 或把任意 X-Forwarded-Proto 当认证。
 
 ```text
 docker compose -f infra/compose.hub.yml -f infra/compose.pairing.yml config --quiet
@@ -45,6 +45,6 @@ docker compose -f infra/compose.hub.yml -f infra/compose.pairing.yml up -d --bui
 
 参考：[Fastify HTTPS 与 trustProxy](https://fastify.dev/docs/latest/Reference/Server/)、[Node HTTPS 证书校验](https://nodejs.org/api/https.html)。
 
-## 验收记录与剩余项
+## 验收记录与后续接入
 
-本轮实际运行结果写入 [MILESTONE.md](MILESTONE.md)。#17 必须在真实 PostgreSQL 并发/持久性和部署证据补全后关闭，不能只凭模拟 SQL 测试关闭。Chrome/Android 客户端的安全凭证保存属于后续客户端接入。
+实施与验收完成项见 [MILESTONE.md](MILESTONE.md)；2026-11-18 已补齐完整 Docker 镜像重建、真实 PostgreSQL 并发／回滚／权限／重启和 Caddy 回环 HTTPS 的证据，详见 [验收记录](VALIDATION-2026-11-18.md)。Chrome/Android 配对界面和安全凭证保存属于后续客户端接入，真实 LAN 与设备验收单独记录。

@@ -16,10 +16,12 @@ services:
     networks:
       private:
         ipv4_address: ${PB_HUB_PROXY_IP:-172.30.22.10}
+      gateway: {}
     depends_on:
       - hub
 
 networks:
+  gateway: {}
   private:
     ipam:
       config:
