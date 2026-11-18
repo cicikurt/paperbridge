@@ -63,6 +63,7 @@ pnpm audit --prod
 
 ## 项目导航
 
+- [离线演示包安装](docs/OFFLINE-QUICKSTART.md)：无需额外下载生成式模型的扩展、静态样表与合成规则安装步骤及验证边界。
 - [离线填写 PDF](team-doc/M4/FILLABLE-PDF.md)：无需模型，手动或从已确认资料选择字段，审核后导出新副本及支持范围。
 
 - [开发计划](PLAN.md)：技术栈、最小范围、排期与接口。

@@ -7,6 +7,8 @@
     "node": ">=24"
   },
   "scripts": {
+    "package:offline": "node scripts/package-offline.mjs",
+    "test:offline-package": "playwright test --config playwright.offline.config.ts",
     "contracts:generate": "node packages/contracts/generate.mjs",
     "lint": "eslint .",
     "check:deps": "depcruise --config .dependency-cruiser.mjs apps packages tests",
