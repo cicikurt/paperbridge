@@ -108,7 +108,7 @@ function pageProgress(
 }
 function invalidate(task: Task): Task {
   return {
-    ...transition(task, "paused"),
+    ...transition(task, task.status === "done" || task.status === "cancelled" ? task.status : "paused"),
     proposals: [],
     ...(task.progress
       ? {

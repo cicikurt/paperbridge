@@ -17,7 +17,7 @@ vi.mock("../apps/extension/node_modules/wxt/dist/browser.mjs", () => ({
     runtime: { getManifest: () => ({}) },
   },
 }));
-import { handle } from "../apps/extension/lib/controller";
+import { handle, invalidateLiveTask } from "../apps/extension/lib/controller";
 
 let snapshot: Snapshot;
 let active: { id: number; url: string };
@@ -78,6 +78,17 @@ const nextPage = () => {
   active.url = snapshot.url;
 };
 describe("same-task continuation", () => {
+  it("memory review invalidation does not revive a completed task-only session", async () => {
+    await scan();
+    await handle("save", { note: { ...demoMemory, id: "temporary-copy" }, expected: 0, temporary: true });
+    await handle("forget", { id: demoMemory.id, revision: 1 });
+    const task = await continueTask((await handle("state")).task);
+    const authorized: Task = await handle("authorize", { taskId: task.id, epoch: task.epoch });
+    await handle("apply", { taskId: authorized.id, epoch: authorized.epoch, fieldId: "name" });
+    const done: Task = await handle("finish", { taskId: authorized.id, epoch: authorized.epoch });
+    invalidateLiveTask();
+    expect((await handle("state")).task).toMatchObject({ status: "done", authorized: false, epoch: done.epoch + 1, proposals: [] });
+  });
   it("retains task ID and count-only history; requires fresh consent and reports preserved separately", async () => {
     const initial = await scan();
     expect(initial.progress!.current).toMatchObject({
