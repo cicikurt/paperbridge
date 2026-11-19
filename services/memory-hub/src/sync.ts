@@ -3,19 +3,33 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { Pool, PoolClient } from "pg";
 import {
   canonicalJson,
+  parseSyncNoteQuery,
   parseSyncPullQuery,
+  validateRestoreOperation,
   validateSyncOperation,
   type SyncOperation,
   type SyncPushResult,
   type SyncFailure,
   type SyncPullQuery,
   type SyncPullResult,
+  type SyncNoteQuery,
+  type SyncNoteResult,
+  type SyncWriteKind,
   type Memory,
 } from "@paperbridge/contracts/runtime";
 import { AuthError, secretDigest } from "./auth.js";
 
 type Result = { status: number; body: SyncPushResult | SyncFailure };
 type Identity = { deviceId: string };
+type NoteRow = {
+  note_id: string;
+  revision: string;
+  deleted: boolean;
+  markdown: string;
+  facts: Memory["facts"];
+  updated_by: string;
+  updated_at: Date;
+};
 type SyncApp = FastifyInstance & {
   authenticate(request: FastifyRequest): Promise<Identity>;
 };
@@ -25,8 +39,13 @@ declare module "fastify" {
   }
 }
 
-export function operationDigest(operation: SyncOperation) {
-  return createHash("sha256").update(canonicalJson(operation)).digest("hex");
+export function operationDigest(
+  operation: SyncOperation,
+  kind: SyncWriteKind = "push",
+) {
+  const hash = createHash("sha256");
+  if (kind === "restore") hash.update("restore\0");
+  return hash.update(canonicalJson(operation)).digest("hex");
 }
 
 async function transaction<T>(
@@ -71,8 +90,9 @@ export async function pushOperation(
   pool: Pool,
   operation: SyncOperation,
   tokenDigest: string,
+  kind: SyncWriteKind = "push",
 ): Promise<Result> {
-  const digest = operationDigest(operation);
+  const digest = operationDigest(operation, kind);
   return transaction(pool, false, async (client) => {
     const state = (
       await client.query<{ vault_epoch: string }>(
@@ -127,7 +147,7 @@ export async function pushOperation(
     const currentRevision = current ? epochNumber(current.revision) : 0;
     let result: Result;
     let conflict = false;
-    if (!current && operation.baseRevision !== 0) {
+    if (!current && (kind === "restore" || operation.baseRevision !== 0)) {
       result = {
         status: 409,
         body: {
@@ -140,7 +160,8 @@ export async function pushOperation(
       };
     } else if (
       current &&
-      (current.deleted || operation.baseRevision !== currentRevision)
+      (current.deleted !== (kind === "restore") ||
+        operation.baseRevision !== currentRevision)
     ) {
       conflict = true;
       result = {
@@ -226,6 +247,122 @@ export async function pushOperation(
   });
 }
 
+function noteMirror(row: NoteRow): Omit<SyncNoteResult, "vaultEpoch"> {
+  return {
+    noteId: row.note_id,
+    updatedBy: row.updated_by,
+    memory: {
+      schemaVersion: 1,
+      id: row.note_id,
+      revision: epochNumber(row.revision),
+      deleted: row.deleted,
+      markdown: row.markdown,
+      facts: row.facts,
+      updatedAt: row.updated_at.toISOString(),
+    },
+  };
+}
+
+async function readNote(
+  pool: Pool,
+  query: SyncNoteQuery,
+): Promise<{ status: number; body: SyncNoteResult | SyncFailure }> {
+  return transaction(pool, true, async (client) => {
+    const state = await client.query<{ vault_epoch: string }>(
+      "SELECT vault_epoch FROM hub.hub_state WHERE singleton",
+    );
+    const vaultEpoch = epochNumber(state.rows[0]!.vault_epoch);
+    if (vaultEpoch !== query.vaultEpoch)
+      return { status: 409, body: { ok: false, code: "STALE", vaultEpoch } };
+    const {
+      rows: [note],
+    } = await client.query<NoteRow>(
+      `SELECT note_id, revision, deleted, markdown, facts, updated_by, updated_at
+       FROM hub.notes WHERE note_id = $1`,
+      [query.noteId],
+    );
+    return note
+      ? { status: 200, body: { vaultEpoch, ...noteMirror(note) } }
+      : {
+          status: 404,
+          body: {
+            ok: false,
+            code: "STALE",
+            noteId: query.noteId,
+            currentRevision: 0,
+          },
+        };
+  });
+}
+
+export async function vaultStatus(pool: Pool) {
+  return transaction(pool, true, async (client) => {
+    const {
+      rows: [row],
+    } = await client.query<{
+      vault_epoch: string;
+      last_change_seq: string;
+      notes: string;
+      change_log: string;
+      receipts: string;
+      conflicts: string;
+    }>(`SELECT vault_epoch, last_change_seq,
+               (SELECT count(*) FROM hub.notes) AS notes,
+               (SELECT count(*) FROM hub.change_log) AS change_log,
+               (SELECT count(*) FROM hub.receipts) AS receipts,
+               (SELECT count(*) FROM hub.conflicts) AS conflicts
+        FROM hub.hub_state WHERE singleton`);
+    return {
+      vaultEpoch: epochNumber(row!.vault_epoch),
+      highWatermark: row!.last_change_seq,
+      counts: {
+        notes: row!.notes,
+        changes: row!.change_log,
+        receipts: row!.receipts,
+        conflicts: row!.conflicts,
+      },
+    };
+  });
+}
+
+export async function clearVault(pool: Pool, expectedEpoch: number) {
+  return transaction(pool, false, async (client) => {
+    const role = await client.query<{ current_user: string }>(
+      "SELECT current_user",
+    );
+    if (role.rows[0]?.current_user !== "paperbridge_migrate")
+      throw new Error("Administrative database role required");
+    const state = await client.query<{
+      vault_epoch: string;
+      last_change_seq: string;
+    }>(
+      "SELECT vault_epoch, last_change_seq FROM hub.hub_state WHERE singleton FOR UPDATE",
+    );
+    const row = state.rows[0]!;
+    const vaultEpoch = epochNumber(row.vault_epoch);
+    if (vaultEpoch !== expectedEpoch || vaultEpoch >= Number.MAX_SAFE_INTEGER)
+      throw new Error("Vault epoch does not match or is exhausted");
+    const conflicts = await client.query("DELETE FROM hub.conflicts");
+    const changes = await client.query("DELETE FROM hub.change_log");
+    const receipts = await client.query("DELETE FROM hub.receipts");
+    const notes = await client.query("DELETE FROM hub.notes");
+    await client.query(
+      "UPDATE hub.hub_state SET vault_epoch = $1 WHERE singleton",
+      [vaultEpoch + 1],
+    );
+    return {
+      vaultEpoch: vaultEpoch + 1,
+      highWatermark: row.last_change_seq,
+      removed: {
+        conflicts: conflicts.rowCount,
+        changes: changes.rowCount,
+        receipts: receipts.rowCount,
+        notes: notes.rowCount,
+      },
+    };
+  });
+}
+
 export async function pullChanges(
   pool: Pool,
   query: SyncPullQuery,
@@ -242,16 +379,7 @@ export async function pullChanges(
     if (BigInt(query.after) > BigInt(state.last_change_seq))
       return { status: 400, body: { ok: false, code: "INVALID_INPUT" } };
     const events = (
-      await client.query<{
-        change_seq: string;
-        note_id: string;
-        revision: string;
-        deleted: boolean;
-        markdown: string;
-        facts: Memory["facts"];
-        updated_by: string;
-        updated_at: Date;
-      }>(
+      await client.query<NoteRow & { change_seq: string }>(
         `SELECT e.change_seq, n.note_id, n.revision, n.deleted, n.markdown, n.facts, n.updated_by, n.updated_at
        FROM hub.change_log e JOIN hub.notes n USING (note_id)
        WHERE e.vault_epoch = $1 AND e.change_seq > $2 AND e.change_seq <= $3
@@ -269,17 +397,7 @@ export async function pullChanges(
       changes.delete(row.note_id);
       changes.set(row.note_id, {
         seq: row.change_seq,
-        noteId: row.note_id,
-        updatedBy: row.updated_by,
-        memory: {
-          schemaVersion: 1,
-          id: row.note_id,
-          revision: epochNumber(row.revision),
-          deleted: row.deleted,
-          markdown: row.markdown,
-          facts: row.facts,
-          updatedAt: row.updated_at.toISOString(),
-        },
+        ...noteMirror(row),
       });
     }
     return {
@@ -323,20 +441,34 @@ export function registerSync(app: SyncApp, pool: Pool) {
       });
     },
   };
-  app.post("/v1/sync/push", options, async (request, reply) => {
-    if (!validateSyncOperation(request.body))
-      return reply.code(400).send({ ok: false, code: "INVALID_INPUT" });
-    if (request.body.deviceId !== request.syncDeviceId)
-      return reply.code(403).send({ ok: false, code: "REJECTED" });
-    const result = await pushOperation(
-      pool,
-      request.body,
-      secretDigest(request.headers.authorization!.slice(7)),
+  for (const kind of ["push", "restore"] as const) {
+    const validate =
+      kind === "restore" ? validateRestoreOperation : validateSyncOperation;
+    app.post(`/v1/sync/${kind}`, options, async (request, reply) => {
+      if (!validate(request.body))
+        return reply.code(400).send({ ok: false, code: "INVALID_INPUT" });
+      if (request.body.deviceId !== request.syncDeviceId)
+        return reply.code(403).send({ ok: false, code: "REJECTED" });
+      const result = await pushOperation(
+        pool,
+        request.body,
+        secretDigest(request.headers.authorization!.slice(7)),
+        kind,
+      );
+      return reply
+        .code(result.status)
+        .type("application/json")
+        .send(canonicalJson(result.body));
+    });
+  }
+  app.get("/v1/sync/note", options, async (request, reply) => {
+    const query = parseSyncNoteQuery(
+      request.raw.url!.split("?").slice(1).join("?"),
     );
-    return reply
-      .code(result.status)
-      .type("application/json")
-      .send(canonicalJson(result.body));
+    if (!query)
+      return reply.code(400).send({ ok: false, code: "INVALID_INPUT" });
+    const result = await readNote(pool, query);
+    return reply.code(result.status).send(result.body);
   });
   app.get("/v1/sync/pull", options, async (request, reply) => {
     const query = parseSyncPullQuery(

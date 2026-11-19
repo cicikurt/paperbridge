@@ -125,6 +125,15 @@ export interface SyncPullQuery {
   after: string;
   limit: number;
 }
+export interface SyncNoteQuery {
+  vaultEpoch: number;
+  noteId: string;
+}
+export interface SyncNoteResult extends SyncNoteQuery {
+  updatedBy: string;
+  memory: Memory;
+}
+export type SyncWriteKind = "push" | "restore";
 export interface SyncPullResult {
   vaultEpoch: number;
   nextCursor: string;
@@ -136,6 +145,9 @@ export {
   canonicalJson,
   validateSyncOperation,
   parseSyncPullQuery,
+  parseSyncNoteQuery,
+  validateSyncNoteResult,
+  validateRestoreOperation,
 } from "./sync.js";
 export interface PublicQuery {
   schemaVersion: 1;

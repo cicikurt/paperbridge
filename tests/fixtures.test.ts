@@ -1,6 +1,7 @@
 import { it, expect } from "vitest";
 import "fake-indexeddb/auto";
 import sample from "../packages/test-fixtures/android-memory.json";
+import resolution from "../packages/test-fixtures/sync-resolution.json";
 import { memoryScenarios } from "../packages/test-fixtures/scenarios";
 import { MemoryStore } from "../apps/extension/lib/memory";
 import {
@@ -10,7 +11,48 @@ import {
   validateField,
   validateTask,
   validateSync,
+  validateSyncNoteResult,
+  parseSyncNoteQuery,
+  validateRestoreOperation,
 } from "../packages/contracts/src";
+
+it("shares strict single-note and restore contracts with Android", () => {
+  const { note, tombstone, restore } = resolution;
+  expect(validateSyncNoteResult(note)).toBe(true);
+  expect(validateSyncNoteResult(tombstone)).toBe(true);
+  expect(note.memory.facts.map((fact) => fact.value)).toEqual([
+    "00123",
+    "虚构学院 🎓",
+  ]);
+  expect(validateRestoreOperation(restore)).toBe(true);
+  expect(validateRestoreOperation({ ...restore, baseRevision: 0 })).toBe(false);
+  expect(
+    validateRestoreOperation({ ...restore, memory: tombstone.memory }),
+  ).toBe(false);
+  for (const invalid of [
+    { ...note, extra: true },
+    { ...note, updatedBy: "\0" },
+    { ...note, updatedBy: "\uD800" },
+    { ...note, noteId: "mismatch" },
+    { ...note, vaultEpoch: "0" },
+    { ...note, vaultEpoch: 9007199254740992 },
+    { ...note, memory: { ...note.memory, deleted: true } },
+  ])
+    expect(validateSyncNoteResult(invalid)).toBe(false);
+  expect(
+    parseSyncNoteQuery("noteId=%E8%AE%B0%E5%BF%86%2B1&vaultEpoch=0"),
+  ).toEqual({ noteId: "记忆+1", vaultEpoch: 0 });
+  for (const invalid of [
+    "noteId=a&noteId=b&vaultEpoch=0",
+    "noteId=a&vaultEpoch=0&extra=1",
+    "noteId=a",
+    "noteId=a&vaultEpoch=00",
+    "noteId=%00&vaultEpoch=0",
+    "noteId=%ED%A0%80&vaultEpoch=0",
+    "noteId=a&vaultEpoch=9007199254740992",
+  ])
+    expect(parseSyncNoteQuery(invalid)).toBeUndefined();
+});
 
 it("matches the Android memory fixture at the schema and Web storage boundaries", async () => {
   const { memory, operation, invalidFactFields, corruptMarkdown } = sample;

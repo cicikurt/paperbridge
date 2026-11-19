@@ -1,18 +1,22 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import process from "node:process";
+import { URLSearchParams } from "node:url";
 import pg from "pg";
 import { createHub } from "./dist/app.js";
 import { databaseConfig, readinessTimeouts } from "./dist/db.js";
 import { readMigrations, runMigrations } from "./dist/migrations.js";
 import { newSecret, secretDigest, redeemPairingCode } from "./dist/auth.js";
+import { runAdmin } from "./dist/pairing-admin.js";
 import {
   validateSyncPushResult,
   validateSyncPullResult,
+  validateSyncNoteResult,
 } from "@paperbridge/contracts/runtime";
 
 const config = await databaseConfig();
 const admin = new pg.Client(config);
+const adminPool = new pg.Pool(config);
 await admin.connect();
 const migrations = await readMigrations();
 const runtime = new pg.Pool({
@@ -24,6 +28,7 @@ const runtime = new pg.Pool({
 const gates = new Map();
 let snapshotGate;
 let beforeTransaction;
+let clearGate;
 const wiredPool = {
   query: runtime.query.bind(runtime),
   on: runtime.on.bind(runtime),
@@ -49,9 +54,11 @@ const wiredPool = {
           gates.delete(values[0]);
         }
         if (
-          sql ===
-            "SELECT vault_epoch, last_change_seq FROM hub.hub_state WHERE singleton" &&
-          snapshotGate
+          snapshotGate &&
+          [
+            "SELECT vault_epoch, last_change_seq FROM hub.hub_state WHERE singleton",
+            "SELECT vault_epoch FROM hub.hub_state WHERE singleton",
+          ].includes(sql)
         ) {
           const gate = snapshotGate;
           snapshotGate = undefined;
@@ -96,10 +103,10 @@ const headers = (device) => ({
   "x-forwarded-proto": "https",
 });
 const serializedReceipts = new Map();
-async function push(device, op, expected = 200) {
+async function push(device, op, expected = 200, kind = "push") {
   const result = await app.inject({
     method: "POST",
-    url: "/v1/sync/push",
+    url: `/v1/sync/${kind}`,
     headers: headers(device),
     payload: op,
   });
@@ -110,6 +117,17 @@ async function push(device, op, expected = 200) {
       assert.equal(result.body, serializedReceipts.get(op.opId));
     serializedReceipts.set(op.opId, result.body);
   }
+  return result.json();
+}
+async function note(device, id, expected = 200, epoch = 0) {
+  const result = await app.inject({
+    url: `/v1/sync/note?${new URLSearchParams({ vaultEpoch: String(epoch), noteId: id })}`,
+    headers: headers(device),
+  });
+  assert.equal(result.statusCode, expected, result.body);
+  assert.equal(result.headers["cache-control"], "no-store");
+  if (expected === 200)
+    assert.equal(validateSyncNoteResult(result.json()), true);
   return result.json();
 }
 async function pull(
@@ -427,12 +445,145 @@ try {
     "protocol offline simulation: coalesced edits, in-flight edit retention, response loss, conflict candidate retention and late stale client",
   );
 
-  await admin.query("BEGIN");
-  await admin.query("SELECT singleton FROM hub.hub_state FOR UPDATE");
-  await admin.query(
-    "DELETE FROM hub.conflicts; DELETE FROM hub.change_log; DELETE FROM hub.notes; UPDATE hub.hub_state SET vault_epoch=1,last_change_seq=0",
+  const clearedMirror = await note(a, repeat.noteId);
+  assert.equal(clearedMirror.memory.revision, 4);
+  assert.deepEqual(
+    [clearedMirror.memory.markdown, clearedMirror.memory.facts],
+    ["", []],
   );
-  await admin.query("COMMIT");
+  assert.deepEqual(await note(a, "missing", 404), {
+    ok: false,
+    code: "STALE",
+    noteId: "missing",
+    currentRevision: 0,
+  });
+  const beforeRestore = await counts();
+  const restores = [
+    operation(a, repeat.noteId, 4),
+    operation(b, repeat.noteId, 4),
+  ];
+  const restored = await Promise.all(
+    restores.map((op, i) =>
+      app.inject({
+        method: "POST",
+        url: "/v1/sync/restore",
+        headers: headers(i === 0 ? a : b),
+        payload: op,
+      }),
+    ),
+  );
+  assert.deepEqual(restored.map((r) => r.statusCode).sort(), [200, 409]);
+  for (const [i, result] of restored.entries()) {
+    assert.deepEqual(
+      await push(i === 0 ? a : b, restores[i], result.statusCode, "restore"),
+      result.json(),
+    );
+    await push(i === 0 ? a : b, restores[i], 403);
+  }
+  assert.equal(
+    (await counts()).events,
+    String(BigInt(beforeRestore.events) + 1n),
+  );
+  assert.equal((await note(a, repeat.noteId)).memory.revision, 5);
+  await push(a, operation(a, repeat.noteId, 5), 409, "restore");
+  await push(a, operation(a, "missing", 1), 409, "restore");
+  await push(a, operation(a, repeat.noteId, 5, true), 400, "restore");
+  await push(a, operation(a, repeat.noteId, 0), 400, "restore");
+  await push(a, { ...original, baseRevision: 1 }, 403, "restore");
+  pass(
+    "PB-026 current mirror/tombstone/missing, concurrent restore, replay and kind-separated receipts",
+  );
+
+  const clear = [
+    "clear-vault",
+    "--expected-epoch",
+    "0",
+    "--confirm-clear-vault",
+  ];
+  await assert.rejects(runAdmin(clear, runtime), /role/);
+  await assert.rejects(
+    runAdmin(
+      ["clear-vault", "--expected-epoch", "1", "--confirm-clear-vault"],
+      adminPool,
+    ),
+    /epoch/,
+  );
+  await admin.query(`CREATE FUNCTION hub.pb026_fail_clear() RETURNS trigger LANGUAGE plpgsql AS
+    $$ BEGIN RAISE EXCEPTION 'synthetic clear failure'; END; $$;
+    CREATE TRIGGER pb026_fail_clear BEFORE DELETE ON hub.receipts FOR EACH STATEMENT
+    EXECUTE FUNCTION hub.pb026_fail_clear()`);
+  const beforeClear = await counts();
+  await assert.rejects(runAdmin(clear, adminPool), /synthetic clear failure/);
+  assert.deepEqual(await counts(), beforeClear);
+  await admin.query(
+    "DROP TRIGGER pb026_fail_clear ON hub.receipts; DROP FUNCTION hub.pb026_fail_clear()",
+  );
+  const restoreFirst = operation(a, "pg-unpublished-delete", 1);
+  const readGate = gate();
+  snapshotGate = readGate;
+  const reading = note(b, restoreFirst.noteId);
+  await readGate.reached;
+  const beforeFailure = await counts();
+  await admin.query(`CREATE FUNCTION hub.pb026_fail_receipt() RETURNS trigger LANGUAGE plpgsql AS
+    $$ BEGIN RAISE EXCEPTION 'synthetic restore receipt failure'; END; $$;
+    CREATE TRIGGER pb026_fail_receipt BEFORE INSERT ON hub.receipts FOR EACH STATEMENT
+    EXECUTE FUNCTION hub.pb026_fail_receipt()`);
+  await push(a, restoreFirst, 503, "restore");
+  assert.deepEqual(await counts(), beforeFailure);
+  await admin.query(
+    "DROP TRIGGER pb026_fail_receipt ON hub.receipts; DROP FUNCTION hub.pb026_fail_receipt()",
+  );
+  const held = gate();
+  gates.set(restoreFirst.opId, held);
+  const restoreWrite = push(a, restoreFirst, 200, "restore");
+  await held.reached;
+  const locked = gate();
+  clearGate = locked;
+  const clearRun = runAdmin(clear, {
+    connect: async () => {
+      const client = await adminPool.connect();
+      return {
+        release: client.release.bind(client),
+        query: async (sql, values) => {
+          const result = await client.query(sql, values);
+          if (sql.includes("hub.hub_state WHERE singleton FOR UPDATE")) {
+            locked.started();
+            await locked.wait;
+          }
+          return result;
+        },
+      };
+    },
+  });
+  held.resume();
+  const stored = await restoreWrite;
+  readGate.resume();
+  assert.equal((await reading).memory.deleted, true);
+  await locked.reached;
+  const afterLock = [];
+  for (const kind of ["push", "restore"]) {
+    const arrived = gate();
+    beforeTransaction = async () => arrived.started();
+    afterLock.push(push(b, operation(b, repeat.noteId, 5), 409, kind));
+    await arrived.reached;
+  }
+  locked.resume();
+  const cleared = JSON.parse(await clearRun);
+  clearGate = undefined;
+  for (const result of await Promise.all(afterLock))
+    assert.deepEqual(result, { ok: false, code: "STALE", vaultEpoch: 1 });
+  assert.equal(cleared.vaultEpoch, 1);
+  assert.equal(cleared.highWatermark, stored.changeSeq);
+  assert.deepEqual(await counts(), {
+    seq: stored.changeSeq,
+    notes: "0",
+    events: "0",
+    receipts: "0",
+    conflicts: "0",
+  });
+  assert.equal((await pull(a, "0", 50, 1)).nextCursor, stored.changeSeq);
+  await note(a, repeat.noteId, 409);
+  await push(a, restoreFirst, 409, "restore");
   assert.deepEqual(await push(a, original, 409), {
     ok: false,
     code: "STALE",
@@ -440,17 +591,17 @@ try {
   });
   assert.equal((await pull(a, "0", 20, 0, 409)).vaultEpoch, 1);
   assert.equal(frozen.vaultEpoch, 0);
-  assert.equal(
-    (await push(a, { ...original, vaultEpoch: 1 }, 403)).code,
-    "REJECTED",
-  );
-  await push(a, operation(a, "pg-new-intent", 0, false, 1, 1));
+  const fresh = await push(a, operation(a, "pg-new-intent", 0, false, 1, 1));
+  await assert.rejects(runAdmin(clear, adminPool), /epoch/);
+  assert.equal((await note(a, fresh.noteId, 200, 1)).memory.revision, 1);
   pass(
     "epoch reset under state lock rejects old push/pull and successful receipt replay; fresh intent works without relabeling old queue",
   );
 } finally {
   for (const g of gates.values()) g.resume();
   snapshotGate?.resume();
+  clearGate?.resume();
   await app.close();
   await admin.end();
+  await adminPool.end();
 }

@@ -14,6 +14,13 @@ internal data class StoredMemory(
     val sourceDevices: Map<String, String?> = emptyMap(),
 )
 
+internal fun confirmedFact(key: FactKey, subject: Subject, value: String): Fact {
+    val id = UUID.randomUUID().toString()
+    return Fact(id = id, key = key, value = value, subject = subject, confirmed = true,
+        conflict = false, sensitive = false, context = "general", validUntil = "",
+        source = Source(id, "由用户确认", 1, true))
+}
+
 internal class MemoryRepository(private val database: MemoryDatabase) {
     private val dao = database.memory()
 
@@ -100,6 +107,12 @@ internal class MemoryRepository(private val database: MemoryDatabase) {
         val connection = dao.connection()
         val approved = connection != null && dao.mapping(connection.id, id) != null
         val unbound = dao.pending("", id).isNotEmpty()
+        val decision = connection?.let { dao.conflict(it.id, id)?.resolutionOpId }?.let { dao.operation(it) }
+        if (decision?.stage == "PENDING" && decision.baseRevision != null) {
+            val frozen = decision.freeze(connection, decision.baseRevision)
+            dao.removeOperation(decision.opId)
+            dao.putPending(decision.copy(stage = "FROZEN", payload = frozen.payload))
+        }
         dao.removeUnsent(id)
         if (deleted) dao.removeCandidate(id)
         if (approved || enqueue || unbound) {

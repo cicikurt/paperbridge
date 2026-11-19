@@ -667,8 +667,13 @@ export function App() {
             </article>
           ))}
           {hubBuild && sync?.conflicts.filter((conflict) => !notes.some((note) => note.id === conflict.noteId)).map((conflict) =>
-            <HubConflict key={JSON.stringify([conflict.connectionId, conflict.noteId])} conflict={conflict} />
+            <HubConflict key={JSON.stringify([conflict.connectionId, conflict.noteId])} conflict={conflict}
+              canReview={sync?.connection?.connectionId === conflict.connectionId && sync.connection.status === "active"} />
           )}
+          {hubBuild && sync?.tombstones?.map((entry) => (
+            <HubConflict key={JSON.stringify([entry.connectionId, entry.noteId])}
+              conflict={{ ...entry, reason: "remote-edit" }} canReview tombstone />
+          ))}
           <h3>Add a confirmed fact</h3>
           <label>
             Field

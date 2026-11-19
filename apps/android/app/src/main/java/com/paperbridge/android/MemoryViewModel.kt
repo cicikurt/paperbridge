@@ -22,19 +22,7 @@ internal data class MemoryEditor(
     fun toFact(): Fact {
         val old = original?.fact
         if (old != null) return old.copy(key = key, subject = subject, value = value)
-        val id = UUID.randomUUID().toString()
-        return Fact(
-            id = id,
-            key = key,
-            value = value,
-            subject = subject,
-            confirmed = true,
-            conflict = false,
-            sensitive = false,
-            context = "general",
-            validUntil = "",
-            source = Source(id, "由用户确认", 1, true),
-        )
+        return confirmedFact(key, subject, value)
     }
 }
 

@@ -134,6 +134,7 @@ it("upgrades a v2 outbox without binding or discarding it", async () => {
       opId: "op-local",
       noteId: demoMemory.id,
       stage: "unbound",
+      kind: "push",
       memory: demoMemory,
     },
   ]);
@@ -146,6 +147,301 @@ it("upgrades a v2 outbox without binding or discarding it", async () => {
       false,
     ),
   ).toBeNull();
+});
+
+it("upgrades and reopens a v3 vault with all outbox stages and an unchanged frozen request", async () => {
+  const name = crypto.randomUUID();
+  const old = new Dexie(name);
+  old.version(3).stores({
+    notes: "id,revision",
+    tasks: "id",
+    projections: "id,noteId",
+    meta: "id",
+    outbox: "opId,noteId,connectionId",
+    hubConnections: "id",
+    noteSync: "[connectionId+noteId],connectionId,noteId",
+    syncConflicts: "[connectionId+noteId],connectionId,noteId",
+  });
+  const noteId = demoMemory.id;
+  const connectionId = "synthetic-old";
+  const operation = {
+    schemaVersion: 1,
+    opId: "old-frozen",
+    noteId,
+    deviceId: identity.deviceId,
+    vaultEpoch: 21,
+    baseRevision: 9,
+    memory: demoMemory,
+  };
+  const deleted = {
+    ...demoMemory,
+    revision: 2,
+    deleted: true,
+    facts: [],
+    markdown: "",
+  };
+  const conflict = {
+    connectionId,
+    noteId,
+    reason: "server-conflict",
+    currentRevision: 12,
+  };
+  const entries = [
+    { noteId, opId: operation.opId, connectionId, stage: "frozen", operation },
+    {
+      noteId,
+      opId: "old-pending",
+      connectionId,
+      stage: "pending",
+      memory: deleted,
+    },
+    { noteId, opId: "old-unbound", stage: "unbound", memory: deleted },
+  ];
+  await old.table("notes").put(deleted);
+  await old.table("outbox").bulkPut(entries);
+  await old.table("syncConflicts").put(conflict);
+  old.close();
+  const db = create(name);
+  for (let index = 0; index < 2; index++) {
+    await db.open();
+    expect(await db.outbox.toArray()).toEqual(
+      entries.map((entry) => ({ ...entry, kind: "push" })),
+    );
+    expect(await db.notes.get(noteId)).toEqual(deleted);
+    expect(await db.syncConflicts.get([connectionId, noteId])).toEqual(
+      conflict,
+    );
+    db.close();
+  }
+});
+
+it("keeps a reviewed restore fixed when the next edit is saved before sending", async () => {
+  const db = create();
+  const id = await prepare(db);
+  const local = await db.save(demoMemory, 0);
+  await db.approve(id, local.id, local.revision);
+  const lease = (await db.syncLease())!;
+  const tombstone = {
+    ...local,
+    revision: 4,
+    deleted: true,
+    facts: [],
+    markdown: "",
+  };
+  await db.applyPull(lease, pageFor(tombstone));
+  const active = (await db.syncLease())!;
+  const remote = {
+    memory: tombstone,
+    noteId: local.id,
+    updatedBy: otherDevice,
+    vaultEpoch: 0,
+  };
+  const comparison = (await db.openReview(active, remote))!;
+  expect(
+    await db.resolve(active, remote, {
+      key: comparison.key,
+      choice: "restore",
+    }),
+  ).toBe(true);
+  const reviewed = (await db.notes.get(local.id))!;
+  const newer = await db.save(
+    change(reviewed, "Newer local value"),
+    reviewed.revision,
+  );
+  expect(await db.outbox.toArray()).toHaveLength(2);
+  const next = await db.nextPush(active, false);
+  if (!next || "blocked" in next) throw new Error("Restore was not selected");
+  expect(next.kind).toBe("restore");
+  expect(next.operation.baseRevision).toBe(4);
+  expect(next.operation.memory).toEqual(reviewed);
+  const pending = await db.outbox.toArray();
+  const mapping = await db.noteSync.get([id, local.id]);
+  const blocked = await db.syncConflicts.get([id, local.id]);
+  const fault = () => { throw new Error("receipt transaction interrupted"); };
+  for (const hook of [
+    db.noteSync.hook("updating"),
+    db.outbox.hook("deleting"),
+    db.syncConflicts.hook("updating"),
+  ]) {
+    hook.subscribe(fault);
+    try {
+      await expect(db.confirmPush(active, next, receipt(next.operation)))
+        .rejects.toThrow("receipt transaction interrupted");
+      expect(await db.outbox.toArray()).toEqual(pending);
+      expect(await db.noteSync.get([id, local.id])).toEqual(mapping);
+      expect(await db.syncConflicts.get([id, local.id])).toEqual(blocked);
+      expect(await db.notes.get(local.id)).toEqual(newer);
+    } finally {
+      hook.unsubscribe(fault);
+    }
+  }
+  expect(await db.confirmPush(active, next, receipt(next.operation))).toBe(
+    true,
+  );
+  expect(await db.notes.get(local.id)).toEqual(newer);
+  expect(await db.blockedNoteIds()).toEqual(new Set([local.id]));
+  expect(await db.outbox.toArray()).toMatchObject([
+    { stage: "pending", kind: "push", memory: newer },
+  ]);
+});
+
+it("settles the exact persisted frozen request before reopening a conflict review", async () => {
+  const db = create();
+  const connectionId = await prepare(db);
+  const initial = await db.save(demoMemory, 0);
+  await db.approve(connectionId, initial.id, initial.revision);
+  const lease = (await db.syncLease())!;
+  const frozen = await db.nextPush(lease, false);
+  if (!frozen || !("operation" in frozen)) throw new Error("Missing frozen push");
+  const latest = await db.save(
+    change(initial, "Later local draft"),
+    initial.revision,
+  );
+  const remote = change(initial, "Newer Hub mirror");
+  const mirror = {
+    ...remote,
+    revision: 2,
+    markdown: "# Memory\n\n```json\n" + JSON.stringify(remote.facts, null, 2) + "\n```\n",
+  };
+  await db.applyPull(lease, pageFor(mirror));
+  const queued = await db.outbox.toArray();
+  expect(queued).toHaveLength(2);
+  expect(queued.find((entry) => entry.stage === "frozen")).toEqual(frozen);
+  expect(queued.find((entry) => entry.stage === "pending")).toMatchObject({
+    memory: latest,
+  });
+
+  const routes: string[] = [];
+  let unavailable = true;
+  const transport: typeof fetch = async (input, init) => {
+    const pathname = new URL(String(input)).pathname;
+    routes.push(pathname);
+    if (pathname.endsWith("/push")) {
+      expect(init?.body).toBe(JSON.stringify(frozen.operation));
+      return unavailable ? response({}, 503) : response(receipt(frozen.operation));
+    }
+    return response({
+      vaultEpoch: 0,
+      noteId: mirror.id,
+      updatedBy: otherDevice,
+      memory: mirror,
+    });
+  };
+
+  await expect(
+    clientFor(db, transport).review(connectionId, initial.id),
+  ).rejects.toThrow("network");
+  expect(routes).toEqual(["/v1/sync/push"]);
+  expect(await db.outbox.toArray()).toEqual(queued);
+  db.close();
+
+  const reopened = create(db.name);
+  expect(await reopened.outbox.toArray()).toEqual(queued);
+  await reopened.hubConnections.update("active", { retryAt: 0 });
+  unavailable = false;
+  const view = await clientFor(reopened, transport).review(
+    connectionId,
+    initial.id,
+  );
+  expect(view).toMatchObject({ local: latest, remote: { memory: mirror } });
+  expect(routes).toEqual(["/v1/sync/push", "/v1/sync/push", "/v1/sync/note"]);
+  expect(await reopened.outbox.toArray()).toMatchObject([
+    { stage: "pending", memory: latest },
+  ]);
+});
+
+it("checks the fresh Hub version and local revision before adopting a conflict", async () => {
+  const db = create();
+  const id = await prepare(db);
+  const local = await db.save(demoMemory, 0);
+  const remote = {
+    memory: local,
+    noteId: local.id,
+    updatedBy: otherDevice,
+    vaultEpoch: 0,
+  };
+  await db.applyPull((await db.syncLease())!, pageFor(remote.memory));
+  let latest = remote;
+  const client = clientFor(db, async () => response(latest));
+  const review = await client.review(id, local.id);
+  if (!review || review === true) throw new Error("Missing conflict");
+  latest = { ...remote, memory: { ...remote.memory, revision: 2 } };
+  await expect(
+    client.review(id, local.id, { key: review.key, choice: "adopt" }),
+  ).rejects.toThrow("STALE");
+  const next = await client.review(id, local.id);
+  if (!next || next === true) throw new Error("Missing refreshed conflict");
+  const edit = await db.save(change(local, "New local"), local.revision);
+  await expect(
+    client.review(id, local.id, { key: next.key, choice: "adopt" }),
+  ).rejects.toThrow("STALE");
+  expect(await db.notes.get(local.id)).toEqual(edit);
+  expect((await read(db)).cursor).toBe("1");
+  const reviewed = await client.review(id, local.id);
+  if (!reviewed || reviewed === true)
+    throw new Error("Missing current conflict");
+  expect(
+    await client.review(id, local.id, { key: reviewed.key, choice: "adopt" }),
+  ).toBe(true);
+  expect(await db.blockedNoteIds()).toEqual(new Set());
+  expect((await db.notes.get(local.id))?.facts).toEqual(latest.memory.facts);
+});
+
+it("does not recreate a deleted local note's private conflict candidate", async () => {
+  const db = create();
+  const id = await prepare(db);
+  const local = await db.save(demoMemory, 0);
+  await db.approve(id, local.id, local.revision);
+  const original = await db.nextPush((await db.syncLease())!, false);
+  if (!original || !("operation" in original))
+    throw new Error("Missing frozen push before deletion");
+  const deleted = await db.forget(local.id, local.revision);
+  await db.applyPull(
+    (await db.syncLease())!,
+    pageFor({ ...local, revision: 2 }),
+  );
+  expect(await db.notes.get(local.id)).toEqual(deleted);
+  const conflict = await db.syncConflicts.get([id, local.id]);
+  expect(conflict?.currentRevision).toBe(2);
+  expect(conflict?.candidate).toBeUndefined();
+  expect(await db.projections.where("noteId").equals(local.id).count()).toBe(0);
+  expect(await db.outbox.get(original.opId)).toEqual(original);
+});
+
+it("fences a late response and preserves local-only memories on epoch acceptance", async () => {
+  const db = create();
+  const id = await prepare(db);
+  const local = await db.save({ ...demoMemory, id: "local-only" }, 0);
+  await db.applyPull((await db.syncLease())!, pageFor(demoMemory));
+  const old = (await db.syncLease())!;
+  expect(await db.observeEpoch(old, 1)).toBe(true);
+  expect(
+    await db.applyPull(old, pageFor({ ...demoMemory, revision: 2 }, "2")),
+  ).toBeUndefined();
+  const scope = (await db.syncStatus(false)).epochReview!;
+  expect(await db.blockedNoteIds()).toEqual(new Set([demoMemory.id]));
+  await expect(db.beginPair()).rejects.toThrow("STALE");
+  expect(await db.acceptEpoch(scope)).toBe(true);
+  expect(await db.list()).toEqual([local]);
+  expect(await read(db)).toMatchObject({
+    vaultEpoch: 1,
+    status: "disabled",
+    cursor: "0",
+    initialized: false,
+  });
+  expect(await db.applyPull(old, pageFor(demoMemory))).toBeUndefined();
+  await expect(db.acceptEpoch(scope)).rejects.toThrow("STALE");
+  await expect(db.approve(id, local.id, local.revision)).rejects.toThrow(
+    "STALE",
+  );
+  await db.setConnection(id, "enable");
+  const current = (await db.syncLease())!;
+  expect(await db.observeEpoch(current, 2)).toBe(true);
+  const newer = (await db.syncStatus(false)).epochReview!;
+  await expect(db.acceptEpoch(scope)).rejects.toThrow("STALE");
+  expect((await db.syncStatus(false)).epochReview).toEqual(newer);
+  expect(await db.acceptEpoch(newer)).toBe(true);
+  expect(await read(db)).toMatchObject({ vaultEpoch: 2, cursor: "0" });
 });
 
 it("leaves the old database intact when its upgrade fails", async () => {

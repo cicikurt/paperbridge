@@ -1,6 +1,6 @@
 import { HubError, type HubTransport } from "./hub-transport";
 import type { MemoryStore } from "./memory";
-import type { FrozenOperation, SyncLease } from "./sync-types";
+import type { FrozenOperation, ReviewDecision, SyncLease } from "./sync-types";
 
 interface SyncRuntime {
   commit<T>(write: () => Promise<T>): Promise<T>;
@@ -14,7 +14,8 @@ export class SyncClient {
 
   constructor(
     private readonly db: MemoryStore,
-    private readonly hub: Pick<HubTransport, "push" | "pull">,
+    private readonly hub: Pick<HubTransport, "push" | "pull"> &
+      Partial<Pick<HubTransport, "note">>,
     private readonly runtime: SyncRuntime,
   ) {}
 
@@ -25,6 +26,136 @@ export class SyncClient {
   cancel() {
     this.flight?.abort();
     this.wakeAgain = false;
+  }
+
+  async review(
+    connectionId: string,
+    noteId: string,
+    decision?: ReviewDecision,
+  ) {
+    if (this.flight)
+      throw new Error("Sync is running. Try again when it finishes.");
+    const flight = new AbortController();
+    this.flight = flight;
+    const signal = flight.signal;
+    let lease: SyncLease | undefined;
+    try {
+      lease = await this.db.syncLease();
+      if (
+        !lease ||
+        lease.connection.connectionId !== connectionId ||
+        !lease.connection.initialized
+      )
+        throw new Error("Enable sync on this Hub before reviewing.");
+      const current = lease;
+      const { connection } = current;
+      if (!(await this.runtime.allowed(connection.origin)))
+        throw new Error("Authorize the Hub host first.");
+      if (connection.retryAt > Date.now())
+        throw new Error("Wait for the Hub retry period to end.");
+      if (Date.parse(connection.tokenExpiresAt) <= Date.now())
+        throw new HubError("authentication");
+      const frozen = await this.runtime.commit(() =>
+        this.db.frozenForReview(current, noteId),
+      );
+      if (frozen) {
+        if (decision)
+          throw new Error("Refresh and review again before confirming.");
+        let result;
+        try {
+          result = await this.hub.push(
+            connection,
+            frozen.operation,
+            signal,
+            frozen.kind,
+          );
+        } catch (error) {
+          signal.throwIfAborted();
+          if (
+            !(error instanceof HubError) ||
+            !(await this.finishRejected(current, frozen, error))
+          )
+            throw error;
+        }
+        signal.throwIfAborted();
+        if (
+          result &&
+          !(await this.runtime.commit(() =>
+            this.db.confirmPush(current, frozen, result),
+          ))
+        )
+          throw new Error("STALE");
+      }
+      if (!this.hub.note) throw new HubError("protocol");
+      const remote = await this.hub.note(connection, noteId, signal);
+      signal.throwIfAborted();
+      return await this.runtime.commit(async () => {
+        signal.throwIfAborted();
+        if (!decision) return await this.db.openReview(current, remote);
+        if (!(await this.db.resolve(current, remote, decision)))
+          throw new Error("STALE");
+        this.runtime.changed(true);
+        if (decision.choice !== "adopt") this.wakeAgain = true;
+        return true;
+      });
+    } catch (error) {
+      if (!signal.aborted && lease && error instanceof HubError) {
+        const epoch = error.failure?.vaultEpoch;
+        if (error.kind === "stale" && epoch !== undefined) {
+          await this.recordEpoch(lease, epoch);
+        } else if (error.kind === "network" || error.kind === "rate") {
+          await this.defer(lease, error.kind, error.retryMs);
+        }
+      }
+      throw error;
+    } finally {
+      this.flight = undefined;
+      this.runtime.changed(false);
+      if (this.wakeAgain) {
+        this.wakeAgain = false;
+        this.wake();
+      }
+    }
+  }
+
+  private async recordEpoch(lease: SyncLease, actualEpoch: number) {
+    await this.runtime.commit(async () => {
+      if (await this.db.observeEpoch(lease, actualEpoch))
+        this.runtime.changed(true);
+    });
+  }
+
+  private async finishRejected(
+    lease: SyncLease,
+    frozen: FrozenOperation,
+    failure: HubError,
+  ) {
+    const detail = failure.failure;
+    if (
+      failure.kind !== "invalid" &&
+      (!["stale", "conflict"].includes(failure.kind) ||
+        detail?.vaultEpoch !== undefined ||
+        detail?.noteId !== frozen.noteId ||
+        detail.opId !== frozen.opId ||
+        detail.currentRevision === undefined)
+    )
+      return false;
+    const reason =
+      failure.kind === "conflict"
+        ? "server-conflict"
+        : failure.kind === "stale"
+          ? "stale"
+          : "invalid";
+    return await this.runtime.commit(async () => {
+      const blocked = await this.db.blockPush(
+        lease,
+        frozen,
+        reason,
+        detail?.currentRevision,
+      );
+      if (blocked) this.runtime.changed(true);
+      return blocked;
+    });
   }
 
   wake() {
@@ -98,6 +229,7 @@ export class SyncClient {
             connection,
             record.operation,
             signal,
+            record.kind,
           );
           if (
             !(await this.runtime.commit(() =>
@@ -138,40 +270,24 @@ export class SyncClient {
             return;
           continue;
         }
-        if (
-          frozen &&
-          (failure.kind === "invalid" ||
-            (["stale", "conflict"].includes(failure.kind) &&
-              actualEpoch === undefined &&
-              failure.failure?.noteId === frozen.noteId &&
-              failure.failure?.opId === frozen.opId &&
-              failure.failure?.currentRevision !== undefined))
-        ) {
-          const record = frozen;
-          const reason =
-            failure.kind === "conflict"
-              ? "server-conflict"
-              : failure.kind === "stale"
-                ? "stale"
-                : "invalid";
+        if (frozen) {
           try {
-            const blocked = await this.runtime.commit(async () => {
-              const blocked = await this.db.blockPush(
-                lease,
-                record,
-                reason,
-                failure.failure?.currentRevision,
-              );
-              if (blocked) this.runtime.changed(true);
-              return blocked;
-            });
-            if (!blocked) return;
-            pulled = false;
-            continue;
+            if (await this.finishRejected(lease, frozen, failure)) {
+              pulled = false;
+              continue;
+            }
           } catch {
             await this.defer(lease, "local");
             return;
           }
+        }
+        if (
+          failure.kind === "stale" &&
+          actualEpoch !== undefined &&
+          actualEpoch !== (connection.vaultEpoch ?? 0)
+        ) {
+          await this.recordEpoch(lease, actualEpoch);
+          return;
         }
         if (
           !(error instanceof HubError) ||
@@ -191,11 +307,7 @@ export class SyncClient {
         const status =
           failure.kind === "authentication" || failure.kind === "forbidden"
             ? failure.kind
-            : failure.kind === "stale" &&
-                actualEpoch !== undefined &&
-                actualEpoch !== (connection.vaultEpoch ?? 0)
-              ? "epoch"
-              : "protocol";
+            : "protocol";
         await this.runtime.commit(() =>
           this.db.storeSyncStatus(lease, { status }),
         );

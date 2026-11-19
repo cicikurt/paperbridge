@@ -4,36 +4,40 @@ import http.client
 import json
 import os
 from pathlib import Path
+import re
 import secrets
 import shutil
 import socket
 import ssl
 import subprocess
 import time
+from uuid import uuid4
 
 repo = Path(__file__).resolve().parents[3]
-work = repo / 'tmp/pb023-acceptance'
+project = os.environ.get('PB_SYNC_PROJECT', 'pb023-sync-check')
+if not re.fullmatch(r'pb[0-9]{3}-sync-[a-z0-9-]+', project):
+    raise ValueError('Expected a dedicated PaperBridge sync test project')
+work = repo / 'tmp' / ('pb023-acceptance' if project == 'pb023-sync-check' else project)
 private = work / 'private'
 private.mkdir(parents=True, exist_ok=True)
-project = 'pb023-sync-check'
 image = os.environ.get('PB_SYNC_IMAGE', 'paperbridge/memory-hub:pb023-acceptance')
-port = 18443
+port = int(os.environ.get('PB_SYNC_PORT', '18443'))
 
 
 def run(command, *, check=True, timeout=120):
     result = subprocess.run(command, cwd=repo, capture_output=True, text=True,
-                            encoding='utf-8', timeout=timeout)
+                            encoding='utf-8', errors='replace', timeout=timeout)
     if check and result.returncode:
         # Command output may contain test data. Keep it in the ignored evidence directory.
         (work / 'failure.txt').write_text(result.stdout + result.stderr, encoding='utf-8')
-        raise RuntimeError('Acceptance command failed; see ignored tmp/pb023-acceptance/failure.txt')
+        raise RuntimeError(f'Acceptance command failed; see {work / "failure.txt"}')
     return result
 
 
 for resource in [['ps', '-aq'], ['volume', 'ls', '-q'], ['network', 'ls', '-q']]:
     existing = run(['docker'] + resource + ['--filter', f'label=com.docker.compose.project={project}']).stdout.strip()
     if existing:
-        raise RuntimeError('Existing pb023-sync-check resources need inspection before running this suite')
+        raise RuntimeError(f'Existing {project} resources need inspection before running this suite')
 if any(private.iterdir()):
     raise RuntimeError('Previous private acceptance files need inspection before running this suite')
 
@@ -120,6 +124,96 @@ def paired(label):
 def sql(statement):
     result = run(compose + ['exec', '-T', 'db', 'psql', '-U', 'postgres', '-d', 'paperbridge', '-v', 'ON_ERROR_STOP=1', '-c', statement])
     return result.stdout
+
+
+def android_check(serial, matrix_epoch=None):
+    if not re.fullmatch(r'emulator-[0-9]+', serial):
+        raise ValueError('PB_SYNC_ANDROID_SERIAL must be the dedicated test emulator serial')
+    adb = str(Path(os.environ['ANDROID_HOME']) / 'platform-tools' / ('adb.exe' if os.name == 'nt' else 'adb'))
+    target = [adb, '-s', serial]
+    assert run(target + ['shell', 'getprop', 'ro.build.version.sdk']).stdout.strip() == '35'
+    trust = work / 'android-trust'
+    (trust / 'xml').mkdir(parents=True, exist_ok=False)
+    (trust / 'raw').mkdir()
+    shutil.copyfile(ca, trust / 'raw' / 'pb026_test_ca.pem')
+    (trust / 'xml' / 'pb_hub_network_security.xml').write_text(
+        '<network-security-config><base-config cleartextTrafficPermitted="false"><trust-anchors>'
+        '<certificates src="system"/><certificates src="@raw/pb026_test_ca"/>'
+        '</trust-anchors></base-config></network-security-config>', encoding='utf-8')
+    gradle = [str(repo / 'apps/android' / ('gradlew.bat' if os.name == 'nt' else 'gradlew')), '-p', 'apps/android']
+    gradle += json.loads(os.environ.get('PB_SYNC_ANDROID_GRADLE_ARGS', '[]'))
+    forwarded = []
+    try:
+        run(gradle + [f'-Ppb025TrustRes={trust}', ':app:assembleDebug', ':app:assembleDebugAndroidTest'], timeout=300)
+        run(target + ['install', '-r', 'apps/android/app/build/outputs/apk/debug/app-debug.apk'])
+        run(target + ['install', '-r', 'apps/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk'])
+        codes = []
+        label_prefix = 'android' if matrix_epoch is None else 'android-epoch'
+        for label in [f'{label_prefix}-peer', f'{label_prefix}-app']:
+            run(compose + cli + ['issue-code', f'/evidence/{label}-code.json'])
+            codes.append(json.loads((private / f'{label}-code.json').read_text())['code'])
+        with socket.socket() as server:
+            server.bind(('127.0.0.1', 19448))
+            server.listen()
+            server.settimeout(45)
+            for destination in [port, 19448]:
+                mapping = f'tcp:{destination}'
+                run(target + ['reverse', '--no-rebind', mapping, mapping])
+                forwarded.append(mapping)
+
+            def serve_test():
+                for code in codes:
+                    client, _ = server.accept()
+                    with client:
+                        client.sendall((code + '\n').encode('ascii'))
+                if matrix_epoch is None:
+                    return
+                for epoch in range(matrix_epoch, matrix_epoch + 4):
+                    client, _ = server.accept()
+                    with client, client.makefile('rb') as messages:
+                        client.settimeout(5)
+                        assert messages.readline(64) == f'clear {epoch}\n'.encode('ascii')
+                        cleared = run(compose + cli + [
+                            'clear-vault', '--expected-epoch', str(epoch), '--confirm-clear-vault',
+                        ])
+                        assert json.loads(cleared.stdout)['vaultEpoch'] == epoch + 1
+                        client.sendall(f'{epoch + 1}\n'.encode('ascii'))
+
+            runner = 'com.paperbridge.android.test/androidx.test.runner.AndroidJUnitRunner'
+            instrumentation = target + ['shell', 'am', 'instrument', '-w', '-r']
+            arguments = ['-e', 'pb026Port', str(port)]
+            if matrix_epoch is None:
+                test = 'com.paperbridge.android.SyncLiveResponseTest#realComposeReviewRestoresAHubTombstone'
+                arguments += ['-e', 'pb026Live', 'true', '-e', 'pb026Epoch', '2']
+                evidence = 'android-live.txt'
+            else:
+                test = 'com.paperbridge.android.SyncLiveResponseTest#allOldHubResponsesStayIsolatedAfterEpochChange'
+                persisted = str(uuid4())
+                arguments += ['-e', 'pb026EpochMatrix', 'true', '-e', 'pb026Epoch', str(matrix_epoch),
+                              '-e', 'pb026RetainEpochDb', persisted]
+                evidence = 'android-epoch.txt'
+
+            with concurrent.futures.ThreadPoolExecutor(max_workers=1) as executor:
+                delivery = executor.submit(serve_test)
+                result = run(instrumentation + ['-e', 'class', test] + arguments + [runner], timeout=180)
+                (work / evidence).write_text(result.stdout, encoding='utf-8')
+                delivery.result()
+                assert re.search(r'^OK \(1 test\)', result.stdout, re.MULTILINE)
+            if matrix_epoch is not None:
+                run(target + ['shell', 'am', 'force-stop', 'com.paperbridge.android'])
+                verify = 'com.paperbridge.android.SyncLivePersistedStateTest#freshProcessVerifiesEpochMatrixClear'
+                result = run(instrumentation + [
+                    '-e', 'class', verify, '-e', 'pb026Epoch', str(matrix_epoch + 4),
+                    '-e', 'pb026RetainEpochDb', persisted, runner,
+                ])
+                (work / 'android-epoch-fresh-process.txt').write_text(result.stdout, encoding='utf-8')
+                assert re.search(r'^OK \(1 test\)', result.stdout, re.MULTILINE)
+    finally:
+        for mapping in forwarded:
+            run(target + ['reverse', '--remove', mapping], check=False)
+        assert trust.resolve().parent == work.resolve() and trust.resolve().is_relative_to(repo / 'tmp')
+        shutil.rmtree(trust)
+        run(gradle + [':app:assembleDebug'], timeout=300)
 
 
 try:
@@ -212,6 +306,64 @@ try:
         statuses = list(executor.map(lambda _: request('/v1/sync/pull?vaultEpoch=1', a)[0], range(121)))
     assert statuses.count(200) == 120 and statuses.count(429) == 1
     passed('process-wide authentication limiter rejects 121st sync request with 429')
+
+    run(compose + ['restart', 'hub'])
+    healthy()
+    note = '/v1/sync/note?vaultEpoch=1&noteId=https-note'
+    assert request(note, a)[1]['memory'] == deleted
+    assert request(note, revoked)[0] == 401
+    assert request(note, expired)[0] == 401
+    assert request(note + '&noteId=duplicate', a)[0] == 400
+    restore = {**original, 'opId': 'https-restore', 'baseRevision': 2}
+    assert request('/v1/sync/restore', revoked, restore)[0] == 401
+    assert request('/v1/sync/restore', expired, restore)[0] == 401
+    response = request('/v1/sync/restore', a, restore)
+    assert response[0] == 200 and response[1]['serverRevision'] == 3
+    assert request('/v1/sync/restore', a, restore) == response
+    metadata = json.loads(run(compose + cli + ['vault-status']).stdout)
+    assert metadata['vaultEpoch'] == 1
+    clear = ['clear-vault', '--expected-epoch', '1', '--confirm-clear-vault']
+    cleared = json.loads(run(compose + cli + clear).stdout)
+    assert cleared['vaultEpoch'] == 2 and cleared['highWatermark'] == metadata['highWatermark']
+    assert request(note, a) == (409, {'ok': False, 'code': 'STALE', 'vaultEpoch': 2})
+    assert request('/v1/sync/restore', a, restore) == (409, {'ok': False, 'code': 'STALE', 'vaultEpoch': 2})
+    assert request('/v1/sync/pull?vaultEpoch=2', b)[1]['nextCursor'] == metadata['highWatermark']
+    assert request('/v1/device', revoked)[0] == 401
+    assert request('/v1/device', expired)[0] == 401
+    fresh = {**original, 'opId': 'https-new-generation', 'vaultEpoch': 2}
+    assert request('/v1/sync/push', a, fresh)[0] == 200
+    assert run(compose + cli + clear, check=False).returncode != 0
+    assert request('/v1/sync/note?vaultEpoch=2&noteId=https-note', b)[0] == 200
+    passed('PB-026 real HTTPS note/restore, credential rejection, actual vault CLI and stale command retry preserve fresh writes')
+
+    android = os.environ.get('PB_SYNC_ANDROID_SERIAL')
+    if android:
+        android_check(android)
+        passed('API 35 Compose with production HTTPS Hub: real pairing, conflict comparison and explicit restore')
+
+    browser = os.environ.get('PB_SYNC_BROWSER_EXECUTABLE')
+    if browser:
+        run(compose + cli + ['issue-code', '/evidence/browser-code.json'])
+        browser_input = dict(
+            executable=browser, work=str(work), origin=f'https://localhost:{port}',
+            ca=str(ca), code=json.loads((private / 'browser-code.json').read_text())['code'],
+            peer=b, compose=compose[1:] + cli, android=bool(android),
+        )
+        result = subprocess.run(
+            ['node', 'services/memory-hub/test/chrome-sync-check.mjs'], cwd=repo,
+            input=json.dumps(browser_input), capture_output=True, text=True,
+            encoding='utf-8', timeout=180,
+        )
+        if result.returncode:
+            (work / 'browser-failure.txt').write_text(result.stdout + result.stderr, encoding='utf-8')
+            raise RuntimeError('Chrome fixture failed; see browser-failure.txt in the ignored evidence directory')
+        for line in result.stdout.splitlines():
+            passed(line)
+
+    if android and os.environ.get('PB_SYNC_ANDROID_EPOCH_MATRIX') == '1':
+        status = json.loads(run(compose + cli + ['vault-status']).stdout)
+        android_check(android, matrix_epoch=status['vaultEpoch'])
+        passed('API 35 Room: four late HTTPS responses after Hub epoch change, followed by fresh-process verification')
 
     logs = run(compose + ['logs', '--no-color']).stdout
     sensitive = [a['token'], b['token'], revoked['token'], expired['token'], fixture['operation']['memory']['facts'][1]['value'], 'SYNTHETIC_SQL_MUST_NOT_LOG']

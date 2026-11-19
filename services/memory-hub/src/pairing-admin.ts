@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 import pg, { type Pool } from "pg";
 import { databaseConfig, readinessTimeouts } from "./db.js";
 import { newSecret, secretDigest } from "./auth.js";
+import { clearVault, vaultStatus } from "./sync.js";
 
 /** Output path must be new; mode 0600 is not a Windows ACL guarantee. */
 export async function issueCode(pool: Pool, outputPath: string) {
@@ -44,6 +45,17 @@ export async function issueCode(pool: Pool, outputPath: string) {
 
 export async function runAdmin(args: string[], pool: Pool) {
   const [command, value] = args;
+  if (command === "vault-status" && args.length === 1)
+    return JSON.stringify(await vaultStatus(pool));
+  if (
+    command === "clear-vault" &&
+    args.length === 4 &&
+    value === "--expected-epoch" &&
+    /^(0|[1-9][0-9]*)$/.test(args[2] ?? "") &&
+    Number.isSafeInteger(Number(args[2])) &&
+    args[3] === "--confirm-clear-vault"
+  )
+    return JSON.stringify(await clearVault(pool, Number(args[2])));
   if (command === "issue-code" && args.length === 2 && value) {
     await issueCode(pool, value);
     return "Pairing code written to private output file. Valid for at most 5 minutes.";
@@ -82,7 +94,7 @@ if (
     console.info(await runAdmin(process.argv.slice(2), pool));
   } catch {
     console.error(
-      "Pairing administration failed. Check command, database access and private output path.",
+      "Hub administration failed. Check command, database role, target vault epoch and private output path.",
     );
     process.exitCode = 1;
   } finally {

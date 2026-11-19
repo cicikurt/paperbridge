@@ -201,6 +201,13 @@ const schemas = {
     changeSeq: cursor,
   }),
   SyncFailure: syncFailure,
+  SyncNoteQuery: object({ vaultEpoch: integer, noteId: id }),
+  SyncNoteResult: object({
+    vaultEpoch: integer,
+    noteId: id,
+    updatedBy: id,
+    memory,
+  }),
   SyncPullQuery: object({
     vaultEpoch: integer,
     after: cursor,

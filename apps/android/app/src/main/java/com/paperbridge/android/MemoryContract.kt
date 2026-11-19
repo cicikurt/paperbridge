@@ -94,6 +94,14 @@ internal data class SyncFailure(
 internal data class SyncChange(val seq: String, val noteId: String, val updatedBy: String, val memory: Memory)
 
 @Serializable
+internal data class SyncNoteResult(
+    val vaultEpoch: Long,
+    val noteId: String,
+    val updatedBy: String,
+    val memory: Memory,
+)
+
+@Serializable
 internal data class SyncPullResult(
     val vaultEpoch: Long,
     val nextCursor: String,
@@ -164,13 +172,27 @@ internal object MemoryContract {
         json.decodeFromJsonElement<SyncOperation>(element).also(::validateOperation)
     }
 
+    fun decodeRestore(text: String): SyncOperation = decodeSync(text).also {
+        requireInput(it.baseRevision > 0 && !it.memory.deleted)
+    }
+
+    fun decodeNoteResult(text: String): SyncNoteResult = decode {
+        val element = json.parseToJsonElement(text)
+        requireInput(matches(element, schema.getValue("SyncNoteResult").jsonObject))
+        requireInput(validStrings(element))
+        json.decodeFromJsonElement<SyncNoteResult>(element).also {
+            requireInput(it.noteId == it.memory.id && it.memory.revision > 0)
+            validateCanonicalMemory(it.memory)
+        }
+    }
+
     fun decodePushResult(text: String): SyncPushResult = decode {
         val element = json.parseToJsonElement(text)
         requireInput(matches(element, schema.getValue("SyncPushResult").jsonObject))
         json.decodeFromJsonElement<SyncPushResult>(element).also { requireInput(cursor(it.changeSeq) > 0) }
     }
 
-    fun decodeSyncFailure(text: String): SyncFailure = decode {
+    fun decodeSyncFailure(text: String, missingNote: String? = null): SyncFailure = decode {
         val element = json.parseToJsonElement(text)
         requireInput(matches(element, schema.getValue("SyncFailure").jsonObject))
         json.decodeFromJsonElement<SyncFailure>(element).also { failure ->
@@ -178,7 +200,10 @@ internal object MemoryContract {
             val noNote = failure.opId == null && failure.noteId == null && failure.currentRevision == null
             requireInput(when (failure.code) {
                 "CONFLICT" -> noteFields && failure.vaultEpoch == null
-                "STALE" -> (noNote && failure.vaultEpoch != null) || (noteFields && failure.vaultEpoch == null)
+                "STALE" -> if (missingNote != null)
+                    failure.opId == null && failure.vaultEpoch == null &&
+                        failure.noteId == missingNote && failure.currentRevision == 0L
+                else (noNote && failure.vaultEpoch != null) || (noteFields && failure.vaultEpoch == null)
                 else -> noNote && failure.vaultEpoch == null
             })
             requireInput(validStrings(element))

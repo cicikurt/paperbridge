@@ -1,5 +1,16 @@
-import { validateSync, validateSyncPullQuery } from "./validators.js";
-import type { SyncOperation, SyncPullQuery } from "./index.js";
+import {
+  validateSync,
+  validateSyncPullQuery,
+  validateSyncNoteQuery,
+  validateSyncNoteResult as validateNoteShape,
+} from "./validators.js";
+import type {
+  Memory,
+  SyncOperation,
+  SyncPullQuery,
+  SyncNoteQuery,
+  SyncNoteResult,
+} from "./index.js";
 
 export function canonicalJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
@@ -24,10 +35,29 @@ function databaseStrings(value: unknown): boolean {
 export function validateSyncOperation(value: unknown): value is SyncOperation {
   if (!validateSync(value) || !databaseStrings(value)) return false;
   const { noteId, memory } = value as SyncOperation;
-  if (
-    noteId !== memory.id ||
-    new Set(memory.facts.map((f) => f.id)).size !== memory.facts.length
-  )
+  return noteId === memory.id && canonicalMemory(memory);
+}
+
+export function validateRestoreOperation(
+  value: unknown,
+): value is SyncOperation {
+  return (
+    validateSyncOperation(value) &&
+    value.baseRevision > 0 &&
+    !value.memory.deleted
+  );
+}
+
+export function validateSyncNoteResult(
+  value: unknown,
+): value is SyncNoteResult {
+  if (!validateNoteShape(value) || !databaseStrings(value)) return false;
+  const { noteId, memory } = value as SyncNoteResult;
+  return noteId === memory.id && memory.revision > 0 && canonicalMemory(memory);
+}
+
+function canonicalMemory(memory: Memory): boolean {
+  if (new Set(memory.facts.map((fact) => fact.id)).size !== memory.facts.length)
     return false;
   if (memory.deleted)
     return memory.markdown === "" && memory.facts.length === 0;
@@ -38,6 +68,28 @@ export function validateSyncOperation(value: unknown): value is SyncOperation {
   } catch {
     return false;
   }
+}
+
+export function parseSyncNoteQuery(search: string): SyncNoteQuery | undefined {
+  // URLSearchParams replaces malformed UTF-8 instead of rejecting it.
+  try {
+    decodeURIComponent(search);
+  } catch {
+    return;
+  }
+  const params = new URLSearchParams(search);
+  if (
+    params.size !== 2 ||
+    params.getAll("noteId").length !== 1 ||
+    params.getAll("vaultEpoch").length !== 1
+  )
+    return;
+  const epoch = params.get("vaultEpoch")!;
+  if (!/^(0|[1-9][0-9]*)$/.test(epoch)) return;
+  const query = { vaultEpoch: Number(epoch), noteId: params.get("noteId")! };
+  return validateSyncNoteQuery(query) && databaseStrings(query)
+    ? query
+    : undefined;
 }
 
 export function parseSyncPullQuery(search: string): SyncPullQuery | undefined {

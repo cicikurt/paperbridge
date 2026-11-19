@@ -1,17 +1,23 @@
 import Dexie, { type Table } from "dexie";
 import {
   validateMemory,
+  canonicalJson,
   validateTask,
   type Fact,
   type Memory,
   type Task,
   type SyncOperation,
+  type SyncNoteResult,
   type SyncPullResult,
   type SyncPushResult,
 } from "@paperbridge/contracts";
 import { validPushBytes } from "./hub-transport";
 import type {
   FrozenOperation,
+  PendingOperation,
+  EpochReview,
+  ReviewDecision,
+  SyncReview,
   HubConnection,
   NoteSync,
   OutboxEntry,
@@ -72,11 +78,17 @@ export class MemoryStore extends Dexie {
           .modify((old: SyncOperation, ctx: { value: OutboxEntry }) => {
             ctx.value = {
               stage: "unbound",
+              kind: "push",
               opId: old.opId,
               noteId: old.noteId,
               memory: old.memory,
             };
           }),
+      );
+    this.version(4)
+      .stores({})
+      .upgrade((tx) =>
+        tx.table("outbox").toCollection().modify({ kind: "push" }),
       );
   }
 
@@ -147,6 +159,7 @@ export class MemoryStore extends Dexie {
         if (note.deleted && prior) {
           await this.outbox.add({
             stage: "unbound",
+            kind: "push",
             opId: prior.opId,
             noteId: note.id,
             memory: note,
@@ -202,6 +215,17 @@ export class MemoryStore extends Dexie {
   }
 
   private async queueIntent(connectionId: string, memory: Memory) {
+    const conflict = await this.syncConflicts.get([connectionId, memory.id]);
+    const decision = conflict?.resolutionOpId
+      ? await this.outbox.get(conflict.resolutionOpId)
+      : undefined;
+    if (decision?.stage === "pending" && decision.baseRevision !== undefined) {
+      const live = await this.hubConnections.get("active");
+      if (live?.connectionId === connectionId && live.vaultEpoch !== undefined)
+        await this.outbox.put(
+          this.freeze(live, decision, decision.baseRevision),
+        );
+    }
     await this.outbox
       .where("noteId")
       .equals(memory.id)
@@ -213,12 +237,36 @@ export class MemoryStore extends Dexie {
       .delete();
     await this.outbox.add({
       stage: "pending",
+      kind: "push",
       connectionId,
       memory,
       opId: crypto.randomUUID(),
       noteId: memory.id,
     });
     await this.hubConnections.update("active", { hasMore: true });
+  }
+
+  private freeze(
+    live: HubConnection,
+    pending: PendingOperation,
+    baseRevision: number,
+  ): FrozenOperation {
+    return {
+      stage: "frozen",
+      kind: pending.kind,
+      connectionId: live.connectionId,
+      opId: pending.opId,
+      noteId: pending.noteId,
+      operation: {
+        schemaVersion: 1,
+        opId: pending.opId,
+        noteId: pending.noteId,
+        deviceId: live.deviceId,
+        vaultEpoch: live.vaultEpoch!,
+        baseRevision,
+        memory: pending.memory,
+      },
+    };
   }
 
   async forget(id: string, revision: number) {
@@ -252,7 +300,17 @@ export class MemoryStore extends Dexie {
   }
 
   async beginPair() {
-    return this.transaction("rw", this.meta, () => this.advanceFence());
+    return this.transaction(
+      "rw",
+      [this.meta, this.hubConnections],
+      async () => {
+        if (
+          (await this.hubConnections.get("active"))?.observedEpoch !== undefined
+        )
+          throw new Error("STALE");
+        return this.advanceFence();
+      },
+    );
   }
 
   async finishPair(
@@ -294,6 +352,10 @@ export class MemoryStore extends Dexie {
       async () => {
         const live = await this.hubConnections.get("active");
         if (live?.connectionId !== connectionId) throw new Error("STALE");
+        if (live.observedEpoch !== undefined) {
+          if (action === "permission" || action === "pause") return;
+          throw new Error("STALE");
+        }
         if (action === "pause" || action === "permission") {
           if (live.status !== "active" && action === "pause") {
             await this.advanceFence();
@@ -332,6 +394,8 @@ export class MemoryStore extends Dexie {
       const note = await this.notes.get(noteId);
       if (
         connection?.connectionId !== connectionId ||
+        connection.observedEpoch !== undefined ||
+        (!connection.initialized && connection.vaultEpoch !== undefined) ||
         !note ||
         note.deleted ||
         note.revision !== revision
@@ -350,17 +414,102 @@ export class MemoryStore extends Dexie {
     });
   }
 
-  blockedNoteIds() {
-    return this.syncConflicts
-      .toCollection()
-      .primaryKeys()
-      .then((keys) => new Set(keys.map(([, id]) => id)));
+  async blockedNoteIds() {
+    const ids = new Set(
+      (await this.syncConflicts.toCollection().primaryKeys()).map(
+        ([, id]) => id,
+      ),
+    );
+    const live = await this.hubConnections.get("active");
+    if (live?.observedEpoch !== undefined)
+      for (const [, id] of await this.noteSync
+        .where("connectionId")
+        .equals(live.connectionId)
+        .primaryKeys())
+        ids.add(id);
+    return ids;
+  }
+
+  private async epochReview(
+    live: HubConnection,
+  ): Promise<EpochReview | undefined> {
+    if (live.observedEpoch === undefined || live.vaultEpoch === undefined)
+      return;
+    const scope: EpochReview["scope"] = [];
+    for (const [, id] of await this.noteSync
+      .where("connectionId")
+      .equals(live.connectionId)
+      .primaryKeys())
+      scope.push([id, (await this.notes.get(id))?.revision ?? 0]);
+    return {
+      connectionId: live.connectionId,
+      generation: await this.metaValue("vaultEpoch"),
+      vaultEpoch: live.vaultEpoch,
+      observedEpoch: live.observedEpoch,
+      scope,
+    };
+  }
+
+  async observeEpoch(lease: SyncLease, observedEpoch: number) {
+    return this.withLease(lease, async (live) => {
+      if (live.vaultEpoch === undefined || live.vaultEpoch === observedEpoch)
+        return false;
+      await this.advanceFence();
+      await this.invalidateTasks();
+      await this.hubConnections.update("active", {
+        status: "epoch",
+        observedEpoch,
+      });
+      return true;
+    });
+  }
+
+  async acceptEpoch(review: EpochReview) {
+    return this.syncTransaction(async () => {
+      const live = await this.hubConnections.get("active");
+      const current = live && (await this.epochReview(live));
+      if (!current || canonicalJson(review) !== canonicalJson(current))
+        throw new Error("STALE");
+      for (const [id] of current.scope) {
+        await this.notes.delete(id);
+        await this.projections.where("noteId").equals(id).delete();
+        await this.syncConflicts.where("noteId").equals(id).delete();
+      }
+      await this.outbox
+        .where("connectionId")
+        .equals(current.connectionId)
+        .delete();
+      await this.syncConflicts
+        .where("connectionId")
+        .equals(current.connectionId)
+        .delete();
+      await this.noteSync
+        .where("connectionId")
+        .equals(current.connectionId)
+        .delete();
+      await this.invalidateTasks();
+      await this.meta.put({ id: "vaultEpoch", value: current.generation + 1 });
+      await this.advanceFence();
+      await this.hubConnections.update("active", {
+        status: "disabled",
+        vaultEpoch: current.observedEpoch,
+        observedEpoch: undefined,
+        cursor: "0",
+        initialized: false,
+        hasMore: true,
+        attempts: 0,
+        retryAt: 0,
+        retryReason: undefined,
+      });
+      return true;
+    });
   }
 
   async syncStatus(running: boolean): Promise<SyncStatus> {
     const live = await this.hubConnections.get("active");
     const entries = await this.outbox.toArray();
     const conflicts = await this.syncConflicts.toArray();
+    const tombstones: NonNullable<SyncStatus["tombstones"]> = [];
     const notes: SyncStatus["notes"] = Object.create(null);
     if (!live)
       return {
@@ -382,15 +531,33 @@ export class MemoryStore extends Dexie {
       retryAt,
       retryReason,
     } = live;
-    for (const row of await this.noteSync
+    const associated = await this.noteSync
       .where("connectionId")
       .equals(connectionId)
-      .toArray()) {
+      .toArray();
+    const localNotes = await this.notes.bulkGet(
+      associated.map((row) => row.noteId),
+    );
+    for (const [index, row] of associated.entries()) {
       notes[row.noteId] = {
         approved: true,
         updatedBy: row.updatedBy,
         downloaded: row.downloaded,
       };
+      if (
+        live.status === "active" &&
+        localNotes[index]?.deleted &&
+        !conflicts.some(
+          (conflict) =>
+            conflict.connectionId === connectionId &&
+            conflict.noteId === row.noteId,
+        )
+      )
+        tombstones.push({
+          connectionId,
+          noteId: row.noteId,
+          currentRevision: row.hubRevision,
+        });
     }
     const pending = entries.filter(
       (entry) =>
@@ -414,6 +581,8 @@ export class MemoryStore extends Dexie {
       running,
       notes,
       conflicts,
+      tombstones,
+      epochReview: await this.epochReview(live),
     };
   }
 
@@ -468,34 +637,39 @@ export class MemoryStore extends Dexie {
       lease,
       async (live): Promise<FrozenOperation | { blocked: true } | null> => {
         if (!live.initialized || live.vaultEpoch === undefined) return null;
-        const blocked = await this.blockedNoteIds();
+        const conflicts = await this.syncConflicts.toArray();
+        const allowed = (entry: OutboxEntry) => {
+          const matches = conflicts.filter(
+            (conflict) => conflict.noteId === entry.noteId,
+          );
+          return matches.every(
+            (conflict) =>
+              conflict.connectionId === live.connectionId &&
+              conflict.resolutionOpId === entry.opId,
+          );
+        };
         const entries = await this.outbox
           .where("connectionId")
           .equals(live.connectionId)
           .toArray();
         const frozen = entries.find(
           (entry): entry is FrozenOperation =>
-            entry.stage === "frozen" && !blocked.has(entry.noteId),
+            entry.stage === "frozen" && allowed(entry),
         );
         if (frozen || frozenOnly) return frozen ?? null;
         for (const pending of entries) {
-          if (pending.stage !== "pending" || blocked.has(pending.noteId))
-            continue;
+          if (pending.stage !== "pending" || !allowed(pending)) continue;
           const mapping = await this.noteSync.get([
             live.connectionId,
             pending.noteId,
           ]);
           if (!mapping) continue;
-          const operation: SyncOperation = {
-            schemaVersion: 1,
-            opId: pending.opId,
-            noteId: pending.noteId,
-            deviceId: live.deviceId,
-            vaultEpoch: live.vaultEpoch,
-            baseRevision: mapping.hubRevision,
-            memory: pending.memory,
-          };
-          if (!validPushBytes(operation)) {
+          const record = this.freeze(
+            live,
+            pending,
+            pending.baseRevision ?? mapping.hubRevision,
+          );
+          if (!validPushBytes(record.operation)) {
             await this.syncConflicts.put({
               connectionId: live.connectionId,
               noteId: pending.noteId,
@@ -504,13 +678,6 @@ export class MemoryStore extends Dexie {
             await this.invalidateTasks();
             return { blocked: true };
           }
-          const record: FrozenOperation = {
-            connectionId: live.connectionId,
-            noteId: pending.noteId,
-            opId: pending.opId,
-            stage: "frozen",
-            operation,
-          };
           await this.outbox.put(record);
           return record;
         }
@@ -531,6 +698,8 @@ export class MemoryStore extends Dexie {
       if (
         record?.stage !== "frozen" ||
         record.connectionId !== live.connectionId ||
+        record.kind !== frozen.kind ||
+        canonicalJson(record.operation) !== canonicalJson(frozen.operation) ||
         !row ||
         result.opId !== record.opId ||
         result.noteId !== record.noteId ||
@@ -538,13 +707,26 @@ export class MemoryStore extends Dexie {
         result.serverRevision !== record.operation.baseRevision + 1
       )
         return false;
-      await this.noteSync.put({
-        ...row,
-        hubRevision: result.serverRevision,
-        updatedBy: live.deviceId,
-        localRevision: record.operation.memory.revision,
-      });
+      if (result.serverRevision >= row.hubRevision)
+        await this.noteSync.put({
+          ...row,
+          hubRevision: result.serverRevision,
+          updatedBy: live.deviceId,
+          localRevision: record.operation.memory.revision,
+        });
       await this.outbox.delete(record.opId);
+      const conflict = await this.syncConflicts.get(key);
+      if (conflict?.resolutionOpId === record.opId) {
+        const local = await this.notes.get(record.noteId);
+        if (
+          local?.revision === record.operation.memory.revision &&
+          Math.max(conflict.currentRevision ?? 0, row.hubRevision) <=
+            result.serverRevision
+        )
+          await this.syncConflicts.delete(key);
+        else
+          await this.syncConflicts.update(key, { resolutionOpId: undefined });
+      }
       await this.hubConnections.update("active", {
         attempts: 0,
         retryAt: 0,
@@ -565,14 +747,27 @@ export class MemoryStore extends Dexie {
       const record = await this.outbox.get(frozen.opId);
       if (
         record?.stage !== "frozen" ||
-        record.connectionId !== live.connectionId
+        record.connectionId !== live.connectionId ||
+        record.kind !== frozen.kind ||
+        canonicalJson(record.operation) !== canonicalJson(frozen.operation)
       )
         return false;
+      const key: [string, string] = [live.connectionId, record.noteId];
+      const prior = await this.syncConflicts.get(key);
+      await this.outbox.delete(record.opId);
       await this.syncConflicts.put({
+        ...prior,
         connectionId: live.connectionId,
         noteId: record.noteId,
         reason,
-        currentRevision,
+        currentRevision: Math.max(
+          currentRevision ?? 0,
+          prior?.currentRevision ?? 0,
+        ),
+        resolutionOpId:
+          prior?.resolutionOpId === record.opId
+            ? undefined
+            : prior?.resolutionOpId,
       });
       await this.hubConnections.update("active", {
         attempts: 0,
@@ -595,10 +790,11 @@ export class MemoryStore extends Dexie {
         const conflict = await this.syncConflicts.get(key);
         if (
           memory.revision <=
-          Math.max(
-            mapping?.hubRevision ?? 0,
-            conflict?.candidate?.revision ?? 0,
-          )
+            Math.max(
+              mapping?.hubRevision ?? 0,
+              conflict?.candidate?.revision ?? 0,
+            ) ||
+          memory.revision < (conflict?.currentRevision ?? 0)
         )
           continue;
         const old = await this.notes.get(noteId);
@@ -612,12 +808,14 @@ export class MemoryStore extends Dexie {
             reason:
               conflict?.reason ??
               (mapping?.hubRevision ? "remote-edit" : "collision"),
-            candidate: memory,
+            currentRevision: memory.revision,
+            candidate: old?.deleted && !memory.deleted ? undefined : memory,
             updatedBy,
           });
         } else {
           const revision = (old?.revision ?? 0) + 1;
           await this.putNote({ ...memory, revision });
+          if (memory.deleted) await this.removeDeletedIntents(noteId);
           await this.noteSync.put({
             connectionId: live.connectionId,
             noteId,
@@ -641,6 +839,234 @@ export class MemoryStore extends Dexie {
       });
       return { changed };
     });
+  }
+
+  async frozenForReview(lease: SyncLease, noteId: string) {
+    return this.withLease(lease, async (live) => {
+      const key: [string, string] = [live.connectionId, noteId];
+      if (
+        !(await this.syncConflicts.get(key)) &&
+        !(
+          (await this.notes.get(noteId))?.deleted &&
+          (await this.noteSync.get(key))
+        )
+      )
+        throw new Error("STALE");
+      return (await this.outbox
+        .where("noteId")
+        .equals(noteId)
+        .and(
+          (entry) =>
+            entry.stage === "frozen" &&
+            entry.connectionId === live.connectionId,
+        )
+        .first()) as FrozenOperation | undefined;
+    });
+  }
+
+  async openReview(lease: SyncLease, remote: SyncNoteResult) {
+    return this.withLease(lease, async (live): Promise<SyncReview> => {
+      const { noteId, memory, vaultEpoch } = remote;
+      const key: [string, string] = [live.connectionId, noteId];
+      const conflict = await this.syncConflicts.get(key);
+      const local = await this.notes.get(noteId);
+      const mapping = await this.noteSync.get(key);
+      if (
+        (!conflict && !(local?.deleted && mapping)) ||
+        conflict?.resolutionOpId ||
+        live.vaultEpoch !== vaultEpoch
+      )
+        throw new Error("STALE");
+      return {
+        key: {
+          connectionId: live.connectionId,
+          generation: lease.generation,
+          noteId,
+          localRevision: local?.revision ?? 0,
+          vaultEpoch,
+          hubRevision: memory.revision,
+          deleted: memory.deleted,
+        },
+        local,
+        remote,
+        approved: !!mapping,
+      };
+    });
+  }
+
+  async resolve(
+    lease: SyncLease,
+    remote: SyncNoteResult,
+    decision: ReviewDecision,
+  ) {
+    return this.withLease(lease, async (live) => {
+      const key: [string, string] = [live.connectionId, remote.noteId];
+      const conflict = await this.syncConflicts.get(key);
+      const mapping = await this.noteSync.get(key);
+      const local = await this.notes.get(remote.noteId);
+      const entries = this.outbox
+        .where("noteId")
+        .equals(remote.noteId)
+        .and(
+          (entry) =>
+            entry.stage === "unbound" ||
+            entry.connectionId === live.connectionId,
+        );
+      const reviewed = decision.key;
+      if (
+        (!conflict && !(local?.deleted && mapping)) ||
+        conflict?.resolutionOpId ||
+        reviewed.connectionId !== live.connectionId ||
+        reviewed.generation !== lease.generation ||
+        reviewed.noteId !== remote.noteId ||
+        reviewed.localRevision !== (local?.revision ?? 0) ||
+        reviewed.vaultEpoch !== remote.vaultEpoch ||
+        reviewed.hubRevision !== remote.memory.revision ||
+        reviewed.deleted !== remote.memory.deleted ||
+        remote.memory.revision <
+          Math.max(conflict?.currentRevision ?? 0, mapping?.hubRevision ?? 0) ||
+        (await entries.toArray()).some((entry) => entry.stage === "frozen")
+      )
+        throw new Error("STALE");
+      const revision = (local?.revision ?? 0) + 1;
+      if (decision.choice === "adopt") {
+        await this.putNote({ ...remote.memory, revision });
+        await this.noteSync.put({
+          connectionId: live.connectionId,
+          noteId: remote.noteId,
+          hubRevision: remote.memory.revision,
+          localRevision: revision,
+          updatedBy: remote.updatedBy,
+          downloaded: mapping?.downloaded ?? true,
+        });
+        await entries.delete();
+        if (remote.memory.deleted)
+          await this.removeDeletedIntents(remote.noteId);
+        await this.syncConflicts.delete(key);
+      } else {
+        const restore = decision.choice === "restore";
+        const deleted = decision.choice === "delete";
+        if (
+          remote.memory.deleted !== restore ||
+          (!mapping && !decision.approve)
+        )
+          throw new Error("INVALID_INPUT");
+        const replacement = decision.replacement;
+        const replacementId = replacement ? crypto.randomUUID() : "";
+        if (
+          replacement &&
+          (!restore || decision.facts || !replacement.value.trim())
+        )
+          throw new Error("INVALID_INPUT");
+        const facts: Fact[] | undefined = replacement
+          ? [
+              {
+                id: replacementId,
+                key: replacement.key,
+                value: replacement.value.trim(),
+                subject: "self",
+                confirmed: true,
+                conflict: false,
+                sensitive: false,
+                context: "general",
+                validUntil: "",
+                source: {
+                  id: replacementId,
+                  label: "Entered and confirmed by you",
+                  revision: 1,
+                  available: true,
+                },
+              },
+            ]
+          : deleted
+            ? []
+            : (decision.facts ?? local?.facts);
+        if (!facts) throw new Error("INVALID_INPUT");
+        if (decision.facts) {
+          if (decision.choice !== "merge" && !restore)
+            throw new Error("INVALID_INPUT");
+          const originals = [...(local?.facts ?? []), ...remote.memory.facts];
+          if (
+            !facts.every((fact) =>
+              originals.some(
+                (original) =>
+                  canonicalJson({
+                    ...original,
+                    value: fact.value,
+                    confirmed:
+                      original.value === fact.value
+                        ? original.confirmed
+                        : false,
+                  }) === canonicalJson(fact),
+              ),
+            )
+          )
+            throw new Error("INVALID_INPUT");
+        } else if (!replacement && !deleted && (!local || local.deleted))
+          throw new Error("INVALID_INPUT");
+        const note: Memory = {
+          schemaVersion: 1,
+          id: remote.noteId,
+          revision,
+          facts,
+          deleted,
+          markdown: deleted ? "" : markdownFor(facts),
+          updatedAt: new Date().toISOString(),
+        };
+        const pending: PendingOperation = {
+          stage: "pending",
+          kind: restore ? "restore" : "push",
+          connectionId: live.connectionId,
+          noteId: note.id,
+          opId: crypto.randomUUID(),
+          baseRevision: remote.memory.revision,
+          memory: note,
+        };
+        if (
+          !validPushBytes(
+            this.freeze(live, pending, pending.baseRevision!).operation,
+          )
+        )
+          throw new Error("INVALID_INPUT");
+        await this.putNote(note);
+        if (!mapping)
+          await this.noteSync.add({
+            connectionId: live.connectionId,
+            noteId: note.id,
+            hubRevision: remote.memory.revision,
+            localRevision: 0,
+          });
+        await entries.delete();
+        if (deleted) await this.removeDeletedIntents(note.id);
+        await this.outbox.add(pending);
+        await this.syncConflicts.put({
+          connectionId: live.connectionId,
+          noteId: note.id,
+          reason: conflict?.reason ?? "remote-edit",
+          updatedBy: remote.updatedBy,
+          resolutionOpId: pending.opId,
+          currentRevision: remote.memory.revision,
+          candidate: deleted ? undefined : conflict?.candidate,
+        });
+        await this.hubConnections.update("active", { hasMore: true });
+      }
+      await this.invalidateTasks();
+      return true;
+    });
+  }
+
+  private async removeDeletedIntents(noteId: string) {
+    await this.outbox
+      .where("noteId")
+      .equals(noteId)
+      .and((entry) => entry.stage !== "frozen")
+      .delete();
+    await this.syncConflicts
+      .where("noteId")
+      .equals(noteId)
+      .modify((row) => {
+        delete row.candidate;
+      });
   }
 
   async rebuild() {

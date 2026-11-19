@@ -1,4 +1,10 @@
-import type { Memory, SyncOperation } from "@paperbridge/contracts";
+import type {
+  Fact,
+  Memory,
+  SyncNoteResult,
+  SyncOperation,
+  SyncWriteKind,
+} from "@paperbridge/contracts";
 
 export type ConnectionStatus =
   | "disabled"
@@ -23,6 +29,7 @@ export interface HubConnection extends PairIdentity {
   displayName: string;
   status: ConnectionStatus;
   vaultEpoch?: number;
+  observedEpoch?: number;
   initialized: boolean;
   cursor: string;
   hasMore: boolean;
@@ -49,12 +56,14 @@ export interface NoteSync {
 interface QueueKey {
   opId: string;
   noteId: string;
+  kind: SyncWriteKind;
 }
 
 export interface PendingOperation extends QueueKey {
   stage: "pending";
   connectionId: string;
   memory: Memory;
+  baseRevision?: number;
 }
 
 export interface FrozenOperation extends QueueKey {
@@ -75,6 +84,40 @@ export interface SyncConflict {
   currentRevision?: number;
   candidate?: Memory;
   updatedBy?: string;
+  resolutionOpId?: string;
+}
+
+export interface ReviewKey {
+  connectionId: string;
+  generation: number;
+  noteId: string;
+  localRevision: number;
+  vaultEpoch: number;
+  hubRevision: number;
+  deleted: boolean;
+}
+
+export interface SyncReview {
+  key: ReviewKey;
+  local?: Memory;
+  remote: SyncNoteResult;
+  approved: boolean;
+}
+
+export interface ReviewDecision {
+  key: ReviewKey;
+  choice: "adopt" | "publish" | "merge" | "delete" | "restore";
+  facts?: Fact[];
+  approve?: boolean;
+  replacement?: Pick<Fact, "key" | "value">;
+}
+
+export interface EpochReview {
+  connectionId: string;
+  generation: number;
+  vaultEpoch: number;
+  observedEpoch: number;
+  scope: [string, number][];
 }
 
 export interface SyncStatus {
@@ -99,4 +142,9 @@ export interface SyncStatus {
     { approved: boolean; updatedBy?: string; downloaded?: boolean }
   >;
   conflicts: SyncConflict[];
+  epochReview?: EpochReview;
+  tombstones?: Pick<
+    SyncConflict,
+    "connectionId" | "noteId" | "currentRevision"
+  >[];
 }

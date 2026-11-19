@@ -14,6 +14,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,6 +39,12 @@ internal fun MemoryContent(
     var details by remember { mutableStateOf<MemoryEntry?>(null) }
     var deletion by remember { mutableStateOf<MemoryEntry?>(null) }
     var clearing by remember { mutableStateOf(false) }
+    val isolated = hub?.takeIf { it.observedEpoch != null }?.approved.orEmpty()
+    LaunchedEffect(isolated) {
+        if (state.editor?.original?.note?.memory?.id in isolated) model.closeEditor()
+        if (details?.note?.memory?.id in isolated) details = null
+        if (deletion?.note?.memory?.id in isolated) deletion = null
+    }
 
     Text("本机记忆", style = MaterialTheme.typography.titleLarge)
     state.message?.let { Text(it) }
@@ -99,6 +106,7 @@ internal fun MemoryContent(
     )
     val query = state.query.trim()
     val matches = state.entries.filter { entry ->
+        if (entry.note.memory.id in isolated) return@filter false
         with(entry.fact) {
             listOf(key.name, key.label, value, source.label, entry.sourceDevice().orEmpty())
                 .any { it.contains(query, ignoreCase = true) }

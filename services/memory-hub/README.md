@@ -21,6 +21,20 @@ docker compose @hub down
 
 开发命令：`pnpm install --frozen-lockfile`、`pnpm --filter @paperbridge/memory-hub build`、`pnpm --filter @paperbridge/memory-hub test`。直接运行 `start` 或 `migrate` 时，按角色提供 `PGHOST`、`PGDATABASE`、`PGUSER`、`PG_PASSWORD_FILE`，可另设 `PGPORT`。
 
+## 清空同步库
+
+在 Hub 宿主机使用目标实例的 Compose 项目与环境文件，先确认项目名和数据库，再用管理角色查看库状态。
+
+```powershell
+docker compose @hub run --rm --no-deps -T migrate node dist/pairing-admin.js vault-status
+docker compose @hub run --rm --no-deps -T migrate node dist/pairing-admin.js clear-vault --expected-epoch <E> --confirm-clear-vault
+docker compose @hub run --rm --no-deps -T migrate node dist/pairing-admin.js vault-status
+```
+
+把 `<E>` 替换为状态命令返回的当前 `vaultEpoch`。成功后旧代际的镜像、事件、回执和冲突均被清空，代际加一，游标计数与配对身份保留。若未收到命令结果，先查状态。再次使用原代际会被拒绝，避免清掉新代际后来写入的数据。
+
+设备在收到新代际后停止旧同步，用户确认清理本机关联副本后可重新启用接收。仍离线的设备可能保留旧值，导出文件和备份由其持有者管理。
+
 HTTPS 部署、配对码与设备撤销见 [PB-022](../../team-doc/PB-022/README.md)。同步使用相同的 `Bearer` 认证：
 
 - `POST /v1/sync/push` 接收共享 `SyncOperation`，成功返回 Hub 版本及字符串游标。一次请求最多 1 MiB。
