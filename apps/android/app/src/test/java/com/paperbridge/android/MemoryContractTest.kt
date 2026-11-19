@@ -4,6 +4,7 @@ import java.time.LocalDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -34,8 +35,40 @@ class MemoryContractTest {
         assertInvalid { MemoryContract.encode(operation.copy(baseRevision = 9007199254740992L)) }
         assertInvalid { MemoryContract.encode(operation.copy(noteId = "wrong")) }
         assertInvalid { MemoryContract.encode(operation.copy(memory = operation.memory.copy(markdown = "wrong"))) }
+        val pull = fixture.getValue("pull").jsonObject
+        assertInvalid { MemoryContract.decodePullResult(pull.toString(), epoch = 1) }
+        assertInvalid { MemoryContract.decodePullResult(pull.toString(), after = page.nextCursor) }
+        assertInvalid { MemoryContract.decodePullResult(JsonObject(pull + ("highWatermark" to
+            JsonPrimitive("9223372036854775808"))).toString()) }
+        assertInvalid { MemoryContract.decodePullResult(JsonObject(pull + ("changes" to JsonArray(emptyList()))).toString()) }
+        val change = pull.getValue("changes").jsonArray.single().jsonObject
+        val invalid = JsonObject(change + ("noteId" to JsonPrimitive("wrong")))
+        assertInvalid { MemoryContract.decodePullResult(JsonObject(pull + ("changes" to JsonArray(listOf(invalid)))).toString()) }
     }
 
+    @Test
+    fun distinguishesAuthenticationErrorsFromSyncFailuresAndChecksTheirFields() {
+        assertEquals(8L, MemoryContract.decodeSyncFailure("""{"ok":false,"code":"STALE","vaultEpoch":8}""").vaultEpoch)
+        val conflict = """{"ok":false,"code":"CONFLICT","opId":"test-op","noteId":"test-note","currentRevision":7}"""
+        assertEquals("test-note", MemoryContract.decodeSyncFailure(conflict).noteId)
+        assertInvalid { MemoryContract.decodeSyncFailure("""{"error":"Invalid credentials"}""") }
+        assertInvalid { MemoryContract.decodeSyncFailure("""{"ok":false,"code":"STALE"}""") }
+        assertInvalid { MemoryContract.decodeSyncFailure(conflict.replace("false", "true")) }
+        assertInvalid { MemoryContract.decodeSyncFailure(conflict.replace("7", "9007199254740992")) }
+    }
+
+    @Test
+    fun validatesHttpsOriginAndPreservesServerRetryDeadline() {
+        assertEquals("https://localhost:19447", hubOrigin("HTTPS://LOCALHOST:19447/"))
+        assertEquals("https://[::1]", hubOrigin("https://[::1]:443"))
+        for (bad in listOf("http://localhost", "https://user@localhost", "https://localhost/extra",
+            "https://localhost?#", "https://localhost:65536", "https://localhost:", "https://localhost/../")) {
+            assertEquals(HubIssue.INPUT, assertThrows(HubFailure::class.java) { hubOrigin(bad) }.issue)
+        }
+        assertEquals(15_000L, retryTime("5", 10_000L))
+        assertEquals(1_000L, retryTime("Thu, 1 Jan 1970 00:00:01 GMT", 0L))
+        assertEquals(0L, retryTime("invalid", 10_000L))
+    }
     @Test
     fun preservesSharedFieldsAndWebMarkdownExactly() {
         val memory = MemoryContract.decodeMemory(sharedMemory.toString())

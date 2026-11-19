@@ -17,6 +17,7 @@ if (file("google-services.json").isFile) {
 
 val pb008 = providers.gradleProperty("pb008").isPresent
 val pb008TrustRes = providers.gradleProperty("pb008TrustRes")
+val pb025TrustRes = providers.gradleProperty("pb025TrustRes")
 
 android {
     namespace = "com.paperbridge.android"
@@ -45,6 +46,10 @@ android {
     sourceSets.named("test") {
         resources.srcDir(rootProject.file("../../packages/test-fixtures"))
     }
+    sourceSets.named("androidTest") {
+        assets.srcDir("$projectDir/schemas")
+    }
+    pb025TrustRes.orNull?.let { sourceSets.getByName("debug").res.srcDir(file(it)) }
 
     if (pb008) {
         buildTypes.create("pb008") {

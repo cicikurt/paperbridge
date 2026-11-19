@@ -81,6 +81,16 @@ internal data class SyncPushResult(
 )
 
 @Serializable
+internal data class SyncFailure(
+    val ok: Boolean,
+    val code: String,
+    val opId: String? = null,
+    val noteId: String? = null,
+    val currentRevision: Long? = null,
+    val vaultEpoch: Long? = null,
+)
+
+@Serializable
 internal data class SyncChange(val seq: String, val noteId: String, val updatedBy: String, val memory: Memory)
 
 @Serializable
@@ -157,27 +167,64 @@ internal object MemoryContract {
     fun decodePushResult(text: String): SyncPushResult = decode {
         val element = json.parseToJsonElement(text)
         requireInput(matches(element, schema.getValue("SyncPushResult").jsonObject))
-        json.decodeFromJsonElement<SyncPushResult>(element)
+        json.decodeFromJsonElement<SyncPushResult>(element).also { requireInput(cursor(it.changeSeq) > 0) }
     }
 
-    fun decodePullResult(text: String): SyncPullResult = decode {
+    fun decodeSyncFailure(text: String): SyncFailure = decode {
+        val element = json.parseToJsonElement(text)
+        requireInput(matches(element, schema.getValue("SyncFailure").jsonObject))
+        json.decodeFromJsonElement<SyncFailure>(element).also { failure ->
+            val noteFields = failure.opId != null && failure.noteId != null && failure.currentRevision != null
+            val noNote = failure.opId == null && failure.noteId == null && failure.currentRevision == null
+            requireInput(when (failure.code) {
+                "CONFLICT" -> noteFields && failure.vaultEpoch == null
+                "STALE" -> (noNote && failure.vaultEpoch != null) || (noteFields && failure.vaultEpoch == null)
+                else -> noNote && failure.vaultEpoch == null
+            })
+            requireInput(validStrings(element))
+        }
+    }
+
+    fun decodePullResult(text: String, epoch: Long? = null, after: String = "0", limit: Int = 20): SyncPullResult = decode {
         val element = json.parseToJsonElement(text)
         requireInput(matches(element, schema.getValue("SyncPullResult").jsonObject))
-        json.decodeFromJsonElement<SyncPullResult>(element)
+        requireInput(validStrings(element))
+        json.decodeFromJsonElement<SyncPullResult>(element).also { page ->
+            val next = cursor(page.nextCursor)
+            val high = cursor(page.highWatermark)
+            var previous = cursor(after)
+            requireInput(epoch == null || page.vaultEpoch == epoch)
+            requireInput(next in previous..high && page.hasMore == (next < high) && page.changes.size <= limit)
+            val noteIds = mutableSetOf<String>()
+            for (change in page.changes) {
+                val seq = cursor(change.seq)
+                requireInput(seq > previous && seq <= next && noteIds.add(change.noteId))
+                requireInput(change.memory.revision > 0 && change.noteId == change.memory.id)
+                validateCanonicalMemory(change.memory)
+                previous = seq
+            }
+            requireInput(!page.hasMore || (page.changes.isNotEmpty() && previous == next))
+        }
     }
 
+    private fun cursor(value: String): Long = value.toLongOrNull() ?: throw MemoryFailure(ErrorCode.INVALID_INPUT)
+
     private fun validateOperation(operation: SyncOperation) {
-        val memory = operation.memory
+        requireInput(operation.noteId == operation.memory.id)
+        validateCanonicalMemory(operation.memory)
+        requireInput(validStrings(json.encodeToJsonElement(operation)))
+    }
+
+    private fun validateCanonicalMemory(memory: Memory) {
         validateFacts(memory.facts)
-        requireInput(operation.noteId == memory.id)
         requireInput(if (memory.deleted) memory.markdown.isEmpty() && memory.facts.isEmpty()
             else factsFromMarkdown(memory.markdown) == memory.facts)
-        fun validStrings(value: JsonElement): Boolean = when (value) {
-            is JsonObject -> value.values.all(::validStrings)
-            is JsonArray -> value.all(::validStrings)
-            is JsonPrimitive -> !value.isString || value.content.codePoints().allMatch { it != 0 && it !in 0xD800..0xDFFF }
-        }
-        requireInput(validStrings(json.encodeToJsonElement(operation)))
+    }
+
+    private fun validStrings(value: JsonElement): Boolean = when (value) {
+        is JsonObject -> value.values.all(::validStrings)
+        is JsonArray -> value.all(::validStrings)
+        is JsonPrimitive -> !value.isString || value.content.codePoints().allMatch { it != 0 && it !in 0xD800..0xDFFF }
     }
 
     private inline fun <T> decode(block: () -> T): T = try {

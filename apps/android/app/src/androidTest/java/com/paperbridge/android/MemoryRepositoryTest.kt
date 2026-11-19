@@ -41,8 +41,8 @@ class MemoryRepositoryTest {
                 assertEquals(projection, database.memory().projections())
 
                 val pending = database.memory().pending().single()
-                assertEquals(saved, MemoryContract.decodeSync(pending.payload).memory)
-                assertEquals(1L, MemoryContract.decodeSync(pending.payload).baseRevision)
+                assertEquals(saved, MemoryContract.decodeMemory(pending.payload))
+                assertEquals("UNBOUND", pending.stage)
                 Triple(saved, projection, pending)
             } finally {
                 database.close()
@@ -84,7 +84,7 @@ class MemoryRepositoryTest {
         assertEquals(2L, retried.revision)
         val pending = dao.pending().single()
         assertNotEquals(oldQueue.single().opId, pending.opId)
-        assertEquals(retried, MemoryContract.decodeSync(pending.payload).memory)
+        assertEquals(retried, MemoryContract.decodeMemory(pending.payload))
         assertEquals("00456", Json.decodeFromString<Fact>(dao.projections().single().factJson).value)
     }
 
@@ -104,7 +104,7 @@ class MemoryRepositoryTest {
         val dao = database.memory()
         assertEquals(winner, repository.get("test-note")?.memory)
         assertEquals(winner.facts.single(), Json.decodeFromString<Fact>(dao.projections().single().factJson))
-        assertEquals(winner, MemoryContract.decodeSync(dao.pending().single().payload).memory)
+        assertEquals(winner, MemoryContract.decodeMemory(dao.pending().single().payload))
 
         val deleted = repository.forget("test-note", winner.revision)
         assertEquals(winner.revision + 1, deleted.revision)
@@ -113,7 +113,7 @@ class MemoryRepositoryTest {
         assertTrue(deleted.facts.isEmpty())
         assertTrue(dao.projections().isEmpty())
         val tombstone = dao.pending().single()
-        assertEquals(deleted, MemoryContract.decodeSync(tombstone.payload).memory)
+        assertEquals(deleted, MemoryContract.decodeMemory(tombstone.payload))
         assertTrue(winner.facts.none { tombstone.payload.contains(it.value) })
         assertTrue(repository.notes.first().isEmpty())
         expectFailure(ErrorCode.CONFLICT) { repository.save("test-note", winner.facts, winner.revision) }
@@ -127,7 +127,7 @@ class MemoryRepositoryTest {
         assertTrue(dao.projections().isEmpty())
         assertEquals(1L, dao.vaultEpoch())
         repository.save("new-note", listOf(testFact("example")), 0, enqueue = true)
-        assertEquals(1L, MemoryContract.decodeSync(dao.pending().single().payload).vaultEpoch)
+        assertEquals("UNBOUND", dao.pending().single().stage)
     }
 
     private fun inMemory(test: suspend (MemoryDatabase, MemoryRepository) -> Unit) = runBlocking {
