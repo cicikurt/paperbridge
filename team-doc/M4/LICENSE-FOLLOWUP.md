@@ -7,9 +7,11 @@
 - tr46：原发布提交的直接后继只新增 MIT 许可证；用官方 Unicode 8.0.0 存档按原生成器重建，8,179 行、260,049 字节与安装包逐字一致。附同时代官方 ICU 分发保存的完整 Unicode 条款和转换说明；历史条款来源限定仍写入清单。见 [tr46 证据](TR46-LICENSE.md)。
 - native：canvas SBOM 对应本地二进制 SHA256，Skia 的 12 个组件版本与固定 DEPS 相符；18 份完整许可/专利声明合入发布 notice。rolldown 固定 Cargo.lock 等研究材料保留，但锁文件不能充当实际静态链接清单。两 native 完整归属仍未核完。见 [native 审查](NATIVE-LICENSE-AUDIT.md)。
 
-新包源提交 `ad94cf9ed95bd98c515f4e33d2c5262a9daa0b70`，命令 `pnpm package:offline --offline-deps`。清洁隔离包为 491 个依赖目录、根目录缺文件 63、**无任何已收集文本证据 0**、扫描受限 22；限制记录 3 项（两 native + tr46 历史来源说明）。零文本缺项不等于全部许可义务审查通过。
+新包源提交 `f1611a6b7ca0f1eca5540b42aeab07157f120d5d`，命令 `pnpm package:offline --offline-deps`。清洁隔离包为 491 个依赖目录、根目录缺文件 63、**无任何已收集文本证据 0**、扫描受限 22；限制记录 3 项（两 native + tr46 历史来源说明）。零文本缺项不等于全部许可义务审查通过。
 
-ZIP：`tmp/releases/paperbridge-offline-ad94cf9.zip`，5,023,963 字节，SHA256 `a3201441701675c259ecfb4f1d5ffbb352ad9eb2ca52f220c4465d16e9ce8a04`。53 文件校验及独立解压后校验通过；递归检查未带 `.node/.dll/.exe/.so/.dylib`。包还包含 #39 的有限手动整理功能。研究用的代码、Cargo.lock 和 SBOM 未混充 license notice。
+ZIP：`tmp/releases/paperbridge-offline-f1611a6.zip`，5,023,975 字节，SHA256 `2b6d349a50e933cd1cd76f770738d7246ef43b32b9686990888c63422f5a3316`。53 文件校验及独立解压后校验通过；递归检查未带 `.node/.dll/.exe/.so/.dylib`。包还包含 #39 的有限手动整理功能。研究用的代码、Cargo.lock 和 SBOM 未混充 license notice。
+
+验证：492 项全量单测通过；最后新增仅本次任务终态用例后，相关两组 33 项通过。21 项浏览器回归全部通过；第一次全量遇到既有排版测试在 iframe 替换时抢读空节点，改为等待完整布局后重跑全量通过，未移除原断言。最终离线成品流程 1 项通过，typecheck/lint/依赖边界通过。人工/模型/云端验收未由这些测试替代。
 
 #36 保持开放：人工安装验收按用户安排稍后进行，完整归属与模型/云端条件仍未完成。
 
