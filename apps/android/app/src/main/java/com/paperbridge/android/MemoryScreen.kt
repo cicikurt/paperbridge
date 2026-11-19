@@ -29,8 +29,11 @@ internal fun MemoryContent(
     manualTask: ManualTask?,
     addManualFact: (String, Fact) -> Boolean,
     endManualTask: () -> Unit,
+    syncModel: SyncViewModel? = null,
 ) {
     val state by model.state.collectAsStateWithLifecycle()
+    val hub = syncModel?.summary?.collectAsStateWithLifecycle()?.value
+    val sync = syncModel?.state?.collectAsStateWithLifecycle()?.value
     val focus = LocalFocusManager.current
     var details by remember { mutableStateOf<MemoryEntry?>(null) }
     var deletion by remember { mutableStateOf<MemoryEntry?>(null) }
@@ -38,6 +41,7 @@ internal fun MemoryContent(
 
     Text("本机记忆", style = MaterialTheme.typography.titleLarge)
     state.message?.let { Text(it) }
+    sync?.message?.let { Text(it) }
     state.error?.let { error ->
         Text(
             when (error) {
@@ -101,6 +105,7 @@ internal fun MemoryContent(
         }
     }
     if (matches.isEmpty()) Text(if (query.isEmpty()) "暂无本机记忆" else "未找到匹配事实")
+    val displayedNotes = mutableSetOf<String>()
     for (entry in matches) {
         HorizontalDivider()
         Text("${entry.fact.key.label} · ${entry.fact.value}")
@@ -109,6 +114,9 @@ internal fun MemoryContent(
             TextButton(onClick = { details = entry }) { Text("来源详情") }
             TextButton(onClick = { model.edit(entry) }, enabled = !state.busy && editor == null) { Text("编辑") }
             TextButton(onClick = { deletion = entry }, enabled = !state.busy && editor == null) { Text("删除") }
+        }
+        if (hub != null && displayedNotes.add(entry.note.memory.id)) {
+            MemorySyncControls(entry.note, hub, syncModel)
         }
     }
     TextButton(onClick = { clearing = true }, enabled = !state.busy) { Text("清空本机记忆") }

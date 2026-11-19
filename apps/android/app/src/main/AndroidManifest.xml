@@ -3,6 +3,10 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:allowBackup="false"
+        android:fullBackupContent="@xml/pb_backup_rules"
+        android:dataExtractionRules="@xml/pb_data_extraction_rules"
+        android:usesCleartextTraffic="false"
+        android:networkSecurityConfig="@xml/pb_hub_network_security"
         android:label="PaperBridge"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity android:name=".DiagnosticActivity" android:exported="false" />

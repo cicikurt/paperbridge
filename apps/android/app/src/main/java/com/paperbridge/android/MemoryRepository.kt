@@ -66,10 +66,16 @@ internal class MemoryRepository(private val database: MemoryDatabase) {
 
     suspend fun erase() = storage {
         database.withTransaction {
-            val epoch = dao.vaultEpoch() ?: 0
+            val vault = dao.vault() ?: VaultMeta(vaultEpoch = 0)
             dao.clearNotes()
             dao.clearPending()
-            dao.putVault(VaultMeta(vaultEpoch = epoch + 1))
+            dao.clearMappings()
+            dao.clearConflicts()
+            dao.connection()?.let {
+                val status = it.status.takeIf { value -> value in setOf("AUTH", "EPOCH", "FORBIDDEN", "PROTOCOL") }.orEmpty()
+                dao.putConnection(it.copy(enabled = false, reconciled = false, cursor = "0", status = status))
+            }
+            dao.putVault(vault.copy(vaultEpoch = vault.vaultEpoch + 1, fence = vault.fence + 1))
         }
     }
 
@@ -90,40 +96,17 @@ internal class MemoryRepository(private val database: MemoryDatabase) {
             updatedAt = timestamp.format(Instant.now()),
         )
         MemoryContract.validate(note)
-        dao.putNote(NoteRow(id, note.markdown, note.revision, deleted, note.updatedAt, Json.encodeToString(sourceDevices)))
-        dao.removeProjections(id)
-        dao.putProjections(note.projections())
-        val shouldQueue = enqueue || dao.hasPending(id)
-        dao.removePending(id)
-        if (shouldQueue) {
-            val op = SyncOperation(
-                opId = UUID.randomUUID().toString(),
-                deviceId = "local",
-                vaultEpoch = dao.vaultEpoch() ?: 0,
-                noteId = id,
-                baseRevision = expectedRevision,
-                memory = note,
-            )
-            dao.putPending(PendingMemory(id, op.opId, MemoryContract.encode(op)))
+        dao.writeNote(note, sourceDevices)
+        val connection = dao.connection()
+        val approved = connection != null && dao.mapping(connection.id, id) != null
+        val unbound = dao.pending("", id).isNotEmpty()
+        dao.removeUnsent(id)
+        if (deleted) dao.removeCandidate(id)
+        if (approved || enqueue || unbound) {
+            dao.enqueue(note, connection?.id?.takeIf { approved }.orEmpty())
         }
         return note
     }
-
-    private fun Memory.projections() = facts.mapIndexed { index, fact ->
-        FactProjection(id, fact.id, index, Json.encodeToString(fact))
-    }
-
-    private fun NoteRow.toStoredMemory() = StoredMemory(
-        memory = Memory(
-            id = id,
-            revision = revision,
-            markdown = markdown,
-            facts = if (deleted) emptyList() else MemoryContract.factsFromMarkdown(markdown),
-            deleted = deleted,
-            updatedAt = updatedAt,
-        ),
-        sourceDevices = Json.decodeFromString(sourceDevices),
-    )
 
     private suspend inline fun <T> storage(block: () -> T): T = try {
         block()
@@ -139,3 +122,27 @@ internal class MemoryRepository(private val database: MemoryDatabase) {
         val timestamp = DateTimeFormatterBuilder().appendInstant(3).toFormatter()
     }
 }
+
+internal suspend fun MemoryDao.enqueue(memory: Memory, connection: String) {
+    putPending(PendingMemory(memory.id, UUID.randomUUID().toString(), connection,
+        if (connection.isEmpty()) "UNBOUND" else "PENDING", MemoryContract.encode(memory)))
+}
+
+internal suspend fun MemoryDao.writeNote(memory: Memory, sourceDevices: Map<String, String?>) {
+    with(memory) {
+        putNote(NoteRow(id, markdown, revision, deleted, updatedAt, Json.encodeToString(sourceDevices)))
+        removeProjections(id)
+        putProjections(projections())
+    }
+}
+
+private fun Memory.projections() = facts.mapIndexed { index, fact ->
+    FactProjection(id, fact.id, index, Json.encodeToString(fact))
+}
+
+internal fun NoteRow.toStoredMemory() = StoredMemory(
+    memory = Memory(id = id, revision = revision, markdown = markdown,
+        facts = if (deleted) emptyList() else MemoryContract.factsFromMarkdown(markdown),
+        deleted = deleted, updatedAt = updatedAt),
+    sourceDevices = Json.decodeFromString(sourceDevices),
+)

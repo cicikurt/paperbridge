@@ -69,7 +69,7 @@ class MemoryScreenTest {
             val payload = database.memory().pending().single().payload
             assertFalse(payload.contains("演示手机"))
             assertFalse(payload.contains("content://"))
-            assertEquals(remote.source, MemoryContract.decodeSync(payload).memory.facts.single().source)
+            assertEquals(remote.source, MemoryContract.decodeMemory(payload).facts.single().source)
         }
         waitForFacts(2)
         press("记忆")

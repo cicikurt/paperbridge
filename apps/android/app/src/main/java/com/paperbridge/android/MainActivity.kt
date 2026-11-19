@@ -41,6 +41,14 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val repository by lazy { MemoryRepository(MemoryDatabase.open(applicationContext)) }
+    private val syncModel by viewModels<SyncViewModel> {
+        viewModelFactory {
+            initializer {
+                val sync = SyncRepository(MemoryDatabase.open(applicationContext))
+                SyncViewModel(sync, syncCoordinator(sync))
+            }
+        }
+    }
     private val model by viewModels<TaskViewModel> {
         viewModelFactory {
             initializer {
@@ -71,10 +79,18 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            PaperBridgeScreen(model, memoryModel, imageModel) {
+            PaperBridgeScreen(model, memoryModel, imageModel, syncModel) {
                 startActivity(Intent(this, DiagnosticActivity::class.java))
             }
         }
+    }
+
+    private companion object {
+        var coordinator: SyncCoordinator? = null
+
+        @Synchronized
+        fun syncCoordinator(repository: SyncRepository): SyncCoordinator =
+            coordinator ?: SyncCoordinator(repository).also { coordinator = it }
     }
 }
 
@@ -83,6 +99,7 @@ internal fun PaperBridgeScreen(
     model: TaskViewModel,
     memoryModel: MemoryViewModel,
     imageModel: ImageImportViewModel? = null,
+    syncModel: SyncViewModel? = null,
     openDiagnostics: () -> Unit,
 ) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -90,9 +107,11 @@ internal fun PaperBridgeScreen(
     LifecycleResumeEffect(model) {
         model.enterForeground()
         imageModel?.enterForeground()
+        syncModel?.enterForeground()
         onPauseOrDispose {
             model.leaveForeground()
             imageModel?.leaveForeground()
+            syncModel?.leaveForeground()
         }
     }
     MaterialTheme {
@@ -127,7 +146,8 @@ internal fun PaperBridgeScreen(
                                 }
                             }
                             if (importState == null || importState.phase == ImportPhase.IDLE) {
-                                MemoryContent(memoryModel, state.manualTask, model::addManualFact, model::endManualTask)
+                                MemoryContent(memoryModel, state.manualTask, model::addManualFact,
+                                    { model.endManualTask(); syncModel?.cancelSync() }, syncModel)
                                 Text("临时草稿", style = MaterialTheme.typography.titleLarge)
                                 Text("草稿仅保留在当前运行的应用中。")
                                 OutlinedTextField(
@@ -141,6 +161,7 @@ internal fun PaperBridgeScreen(
                             }
                         }
                         TaskPage.SETTINGS -> {
+                            if (syncModel != null) HubSettings(syncModel)
                             Text("端侧模型", style = MaterialTheme.typography.titleLarge)
                             Text(state.capability.label)
                             state.downloadProgress?.let { Text(it) }
