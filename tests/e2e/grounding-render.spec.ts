@@ -117,25 +117,29 @@ createRoot(document.getElementById('root')).render(<Demo/>);
       page.locator('iframe[title="Measuring Google Search Suggestions"]'),
     ).toHaveCount(0);
     async function completeLayout() {
-      const box = (await iframe.boundingBox())!;
-      const container = (await page
-        .locator(".grounded-container")
-        .boundingBox())!;
-      expect(box.width).toBe(Math.floor(container.width));
-      const frame = await (await iframe.elementHandle())!.contentFrame();
-      const metrics = await frame!.evaluate(() => ({
-        height: document.documentElement.scrollHeight,
-        width: document.documentElement.scrollWidth,
-        clientHeight: innerHeight,
-        clientWidth: innerWidth,
-        visible: [...document.querySelectorAll("a")].every((a) => {
-          const r = a.getBoundingClientRect();
-          return r.bottom <= innerHeight && r.right <= innerWidth;
-        }),
-      }));
-      expect(metrics.height).toBeLessThanOrEqual(metrics.clientHeight);
-      expect(metrics.width).toBeLessThanOrEqual(metrics.clientWidth);
-      expect(metrics.visible).toBe(true);
+      // ResizeObserver replaces the display frame after remeasurement. Inspect
+      // one complete rendered layout instead of racing the transient old frame.
+      await expect(async () => {
+        const box = (await iframe.boundingBox())!;
+        const container = (await page
+          .locator(".grounded-container")
+          .boundingBox())!;
+        expect(box.width).toBe(Math.floor(container.width));
+        const frame = await (await iframe.elementHandle())!.contentFrame();
+        const metrics = await frame!.evaluate(() => ({
+          height: document.documentElement.scrollHeight,
+          width: document.documentElement.scrollWidth,
+          clientHeight: innerHeight,
+          clientWidth: innerWidth,
+          visible: [...document.querySelectorAll("a")].every((a) => {
+            const r = a.getBoundingClientRect();
+            return r.bottom <= innerHeight && r.right <= innerWidth;
+          }),
+        }));
+        expect(metrics.height).toBeLessThanOrEqual(metrics.clientHeight);
+        expect(metrics.width).toBeLessThanOrEqual(metrics.clientWidth);
+        expect(metrics.visible).toBe(true);
+      }).toPass({ timeout: 5000 });
     }
     await completeLayout();
     await page.getByRole("button", { name: "Toggle narrow" }).click();

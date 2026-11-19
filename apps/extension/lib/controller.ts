@@ -15,8 +15,10 @@ import {
   type CurrentPageProgress,
 } from "@paperbridge/contracts";
 import { MemoryStore } from "./memory";
+import { ManualReviewSession } from "./manual-review-store";
 import { hubHostPattern } from "./hub-origin";
 const db = new MemoryStore();
+const manualReview = new ManualReviewSession(db);
 export { db as memoryStore };
 let transientNotes: Memory[] = [];
 let transientTask: Task | undefined;
@@ -106,7 +108,7 @@ function pageProgress(
 }
 function invalidate(task: Task): Task {
   return {
-    ...transition(task, "paused"),
+    ...transition(task, task.status === "done" || task.status === "cancelled" ? task.status : "paused"),
     proposals: [],
     ...(task.progress
       ? {
@@ -129,6 +131,18 @@ export function invalidateLiveTask() {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- The existing message payload shape varies by action.
 export async function handle(action: string, payload: any = {}, syncRunning = false) {
   switch (action) {
+    case "review-scan":
+      return manualReview.scan();
+    case "review-apply": {
+      const result = await manualReview.apply(payload.proposal);
+      invalidateLiveTask();
+      return result;
+    }
+    case "review-undo": {
+      const result = await manualReview.undoLast(payload.undoId);
+      invalidateLiveTask();
+      return result;
+    }
     case "state": {
       const notes = await listNotes();
       return {
@@ -140,6 +154,7 @@ export async function handle(action: string, payload: any = {}, syncRunning = fa
       };
     }
     case "recover":
+      manualReview.clear();
       transientTaskUsed = false;
       transientTask = undefined;
       transientNotes = [];
@@ -188,6 +203,7 @@ export async function handle(action: string, payload: any = {}, syncRunning = fa
       return saved;
     }
     case "forget": {
+      manualReview.clear();
       if (transientNotes.some((n) => n.id === payload.id)) {
         const t = await current();
         transientNotes = transientNotes.filter((n) => n.id !== payload.id);
@@ -204,6 +220,7 @@ export async function handle(action: string, payload: any = {}, syncRunning = fa
       return forgotten;
     }
     case "erase":
+      manualReview.clear();
       await db.erase();
       transientTaskUsed = false;
       transientTask = undefined;

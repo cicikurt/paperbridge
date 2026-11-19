@@ -204,7 +204,8 @@ export class MemoryStore extends Dexie {
   private async invalidateTasks() {
     await this.tasks.toCollection().modify((task) => {
       task.epoch++;
-      task.status = "paused";
+      if (task.status !== "cancelled" && task.status !== "done")
+        task.status = "paused";
       task.authorized = false;
       task.proposals = [];
       if (task.progress) {

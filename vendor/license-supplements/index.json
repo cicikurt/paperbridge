@@ -902,6 +902,13 @@
           "sourceUrl": "https://raw.githubusercontent.com/Brooooooklyn/canvas/4627c0f8ddec93d8b25f2e24e6d7055a23b92691/third_party/emoji-segmenter/LICENSE",
           "upstreamCommit": "4627c0f8ddec93d8b25f2e24e6d7055a23b92691",
           "evidence": "Exact npm native-package SLSA provenance resolvedDependencies commit equals 4627c0f8ddec93d8b25f2e24e6d7055a23b92691 and its subject SHA512 matches registry dist.integrity. Full official third_party/emoji-segmenter/LICENSE retained. Provenance contents/digest checked, not independent Sigstore verification. These notices do not establish every statically linked dependency license."
+        },
+        {
+          "path": "canvas-1.1.1-SKIA-NOTICES.txt",
+          "sha256": "6612fdbc90b24b60b04c880c9af81160271b93716e28673d309632bb09f17f8e",
+          "sourceUrl": "https://raw.githubusercontent.com/google/skia/b94213a11b3a2edadfae89f0c57a7f4ab72772c9/DEPS",
+          "upstreamCommit": "4627c0f8ddec93d8b25f2e24e6d7055a23b92691",
+          "evidence": "Partial fixed-version Skia component notice collection: 18 full upstream notice files with original URL, SHA256 and byte length retained per section. Canvas source gitlink pins Skia b94213a11b3a2edadfae89f0c57a7f4ab72772c9; all 12 vendored component revisions match its DEPS and the exact installed canvas SBOM. Original bytes independently verified against native-audit/evidence-index.json. This is not complete static-link/per-file attribution coverage; keep reviewLimitations."
         }
       ]
     },
@@ -926,6 +933,38 @@
           "sourceUrl": "https://raw.githubusercontent.com/rolldown/rolldown/b9c75ddc8bd50f2c1a4c7be0b548bdab5cba85ab/THIRD-PARTY-LICENSE",
           "upstreamCommit": "b9c75ddc8bd50f2c1a4c7be0b548bdab5cba85ab",
           "evidence": "Exact npm native-package SLSA provenance resolvedDependencies commit equals b9c75ddc8bd50f2c1a4c7be0b548bdab5cba85ab and its subject SHA512 matches registry dist.integrity. Full official THIRD-PARTY-LICENSE retained. Provenance contents/digest checked, not independent Sigstore verification. These notices do not establish every statically linked dependency license."
+        }
+      ]
+    },
+    {
+      "name": "tr46",
+      "version": "0.0.3",
+      "declaredLicense": "MIT",
+      "reviewLimitations": [
+        "Unicode 8.0.0 mapping is byte-reconstructed; historical Unicode terms are preserved in the contemporaneous official ICU distribution, not a captured historical unicode.org terms page."
+      ],
+      "files": [
+        {
+          "path": "tr46-0.0.3-successor-LICENSE.txt",
+          "sha256": "eeed1ca176eebad5c73870e233cfff03981fecd319c969475dfa3633036c336b",
+          "sourceUrl": "https://raw.githubusercontent.com/jsdom/tr46/3a6f29721e7063b9ffd421e461a54beae6170001/LICENSE.md",
+          "upstreamCommit": "3a6f29721e7063b9ffd421e461a54beae6170001",
+          "evidence": "Immediate child of published gitHead a8009f9ce80ff5dbe71dd71e203afe4e4c878d28 adds only LICENSE.md, retaining package version 0.0.3 and unchanged source. Full author notice retained.",
+          "installedSource": {
+            "path": "index.js",
+            "sha256": "8194f9425ce9ab06ea9aebcd64a85ec064d95d61bb349f8f1c98762ad256638e"
+          }
+        },
+        {
+          "path": "tr46-0.0.3-Unicode-2015-NOTICE.txt",
+          "sha256": "1f230eaa330ba1a169cfd3abdf038f8b967ee2885856c63232b5a8888c7beb08",
+          "sourceUrl": "https://raw.githubusercontent.com/unicode-org/icu/24c90c0693a0ba7aea00986c34676b55f766cfac/icu4c/license.html",
+          "upstreamCommit": "24c90c0693a0ba7aea00986c34676b55f766cfac",
+          "evidence": "Complete historical Unicode Data Files and Software section preserved in ICU release-56-1, with transformation notice. Unicode official 8.0.0 mapping table reproduces all 8179 installed mapping rows byte-for-byte; verifier and hashes documented in team-doc/M4/TR46-LICENSE.md. No latest-license substitution.",
+          "installedSource": {
+            "path": "index.js",
+            "sha256": "8194f9425ce9ab06ea9aebcd64a85ec064d95d61bb349f8f1c98762ad256638e"
+          }
         }
       ]
     }
