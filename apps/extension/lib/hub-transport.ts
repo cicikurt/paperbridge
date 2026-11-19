@@ -1,5 +1,7 @@
 import {
   validateSyncFailure,
+  validateSyncNoteResult,
+  validateRestoreOperation,
   validateSyncOperation,
   validateSyncPullResult,
   validateSyncPushResult,
@@ -7,6 +9,7 @@ import {
   type SyncOperation,
   type SyncPullResult,
   type SyncPushResult,
+  type SyncWriteKind,
 } from "@paperbridge/contracts";
 import { hubOrigin } from "./hub-origin";
 import type { HubConnection, PairIdentity } from "./sync-types";
@@ -82,7 +85,13 @@ export class HubTransport {
 
   private async request(
     origin: string,
-    path: "/v1/pair" | "/v1/device" | "/v1/sync/push" | "/v1/sync/pull",
+    path:
+      | "/v1/pair"
+      | "/v1/device"
+      | "/v1/sync/push"
+      | "/v1/sync/pull"
+      | "/v1/sync/note"
+      | "/v1/sync/restore",
     options: { token?: string; body?: string; query?: URLSearchParams } = {},
     signal?: AbortSignal,
   ): Promise<unknown> {
@@ -121,6 +130,8 @@ export class HubTransport {
     if (response.status >= 500) throw new HubError("network");
     if ([400, 413, 415].includes(response.status))
       throw new HubError("invalid");
+    if (response.status === 404 && path === "/v1/sync/restore")
+      throw new HubError("protocol");
     let body: unknown;
     try {
       body = await response.json();
@@ -132,6 +143,21 @@ export class HubTransport {
       if (failure.code === "CONFLICT")
         throw new HubError("conflict", 0, failure);
       if (failure.code === "STALE") throw new HubError("stale", 0, failure);
+    }
+    if (
+      response.status === 404 &&
+      path === "/v1/sync/note" &&
+      validateSyncFailure(body)
+    ) {
+      const failure = body as SyncFailure;
+      if (
+        failure.code === "STALE" &&
+        failure.currentRevision === 0 &&
+        failure.opId === undefined &&
+        failure.vaultEpoch === undefined &&
+        failure.noteId === options.query?.get("noteId")
+      )
+        throw new HubError("stale", 0, failure);
     }
     if (response.status !== (path === "/v1/pair" ? 201 : 200))
       throw new HubError("protocol");
@@ -197,11 +223,16 @@ export class HubTransport {
     connection: HubConnection,
     operation: SyncOperation,
     signal?: AbortSignal,
+    kind: SyncWriteKind = "push",
   ) {
-    if (!validPushBytes(operation)) throw new HubError("invalid");
+    if (
+      !validPushBytes(operation) ||
+      (kind === "restore" && !validateRestoreOperation(operation))
+    )
+      throw new HubError("invalid");
     const body = await this.request(
       connection.origin,
-      "/v1/sync/push",
+      `/v1/sync/${kind}`,
       {
         token: connection.token,
         body: JSON.stringify(operation),
@@ -220,6 +251,26 @@ export class HubTransport {
     )
       throw new HubError("protocol");
     return result;
+  }
+
+  async note(connection: HubConnection, noteId: string, signal?: AbortSignal) {
+    const query = new URLSearchParams({
+      vaultEpoch: String(connection.vaultEpoch ?? 0),
+      noteId,
+    });
+    const body = await this.request(
+      connection.origin,
+      "/v1/sync/note",
+      { query, token: connection.token },
+      signal,
+    );
+    if (
+      !validateSyncNoteResult(body) ||
+      body.noteId !== noteId ||
+      body.vaultEpoch !== (connection.vaultEpoch ?? 0)
+    )
+      throw new HubError("protocol");
+    return body;
   }
 
   async pull(connection: HubConnection, signal?: AbortSignal) {

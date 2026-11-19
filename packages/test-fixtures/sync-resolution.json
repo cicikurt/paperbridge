@@ -1,0 +1,117 @@
+{
+  "note": {
+    "vaultEpoch": 0,
+    "noteId": "pb020-sample",
+    "updatedBy": "pb023-unknown-device",
+    "memory": {
+      "schemaVersion": 1,
+      "id": "pb020-sample",
+      "revision": 1,
+      "markdown": "# Memory\n\n```json\n[\n  {\n    \"id\": \"fact-status\",\n    \"key\": \"status\",\n    \"value\": \"00123\",\n    \"subject\": \"self\",\n    \"confirmed\": true,\n    \"conflict\": false,\n    \"sensitive\": false,\n    \"context\": \"general\",\n    \"validUntil\": \"\",\n    \"source\": {\n      \"id\": \"pb020-source\",\n      \"label\": \"虚构\\\"来源\\\" 📄\",\n      \"revision\": 3,\n      \"available\": true\n    }\n  },\n  {\n    \"id\": \"fact-school\",\n    \"key\": \"school\",\n    \"value\": \"虚构学院 🎓\",\n    \"subject\": \"self\",\n    \"confirmed\": true,\n    \"conflict\": false,\n    \"sensitive\": false,\n    \"context\": \"a\\\"b\\\\c\\n\\t\\r\\u0001\",\n    \"validUntil\": \"\",\n    \"source\": {\n      \"id\": \"pb020-other-source\",\n      \"label\": \"示例二\",\n      \"revision\": 3,\n      \"available\": true\n    }\n  }\n]\n```\n",
+      "facts": [
+        {
+          "id": "fact-status",
+          "key": "status",
+          "value": "00123",
+          "subject": "self",
+          "confirmed": true,
+          "conflict": false,
+          "sensitive": false,
+          "context": "general",
+          "validUntil": "",
+          "source": {
+            "id": "pb020-source",
+            "label": "虚构\"来源\" 📄",
+            "revision": 3,
+            "available": true
+          }
+        },
+        {
+          "id": "fact-school",
+          "key": "school",
+          "value": "虚构学院 🎓",
+          "subject": "self",
+          "confirmed": true,
+          "conflict": false,
+          "sensitive": false,
+          "context": "a\"b\\c\n\t\r\u0001",
+          "validUntil": "",
+          "source": {
+            "id": "pb020-other-source",
+            "label": "示例二",
+            "revision": 3,
+            "available": true
+          }
+        }
+      ],
+      "deleted": false,
+      "updatedAt": "2026-11-17T00:00:00.000Z"
+    }
+  },
+  "tombstone": {
+    "vaultEpoch": 0,
+    "noteId": "pb020-sample",
+    "updatedBy": "pb023-unknown-device",
+    "memory": {
+      "schemaVersion": 1,
+      "id": "pb020-sample",
+      "revision": 1,
+      "markdown": "",
+      "facts": [],
+      "deleted": true,
+      "updatedAt": "2026-11-17T00:00:00.000Z"
+    }
+  },
+  "restore": {
+    "schemaVersion": 1,
+    "opId": "synthetic-restore",
+    "deviceId": "pb023-device",
+    "vaultEpoch": 0,
+    "noteId": "pb020-sample",
+    "baseRevision": 1,
+    "memory": {
+      "schemaVersion": 1,
+      "id": "pb020-sample",
+      "revision": 7,
+      "markdown": "# Memory\n\n```json\n[\n  {\n    \"id\": \"fact-status\",\n    \"key\": \"status\",\n    \"value\": \"00123\",\n    \"subject\": \"self\",\n    \"confirmed\": true,\n    \"conflict\": false,\n    \"sensitive\": false,\n    \"context\": \"general\",\n    \"validUntil\": \"\",\n    \"source\": {\n      \"id\": \"pb020-source\",\n      \"label\": \"虚构\\\"来源\\\" 📄\",\n      \"revision\": 3,\n      \"available\": true\n    }\n  },\n  {\n    \"id\": \"fact-school\",\n    \"key\": \"school\",\n    \"value\": \"虚构学院 🎓\",\n    \"subject\": \"self\",\n    \"confirmed\": true,\n    \"conflict\": false,\n    \"sensitive\": false,\n    \"context\": \"a\\\"b\\\\c\\n\\t\\r\\u0001\",\n    \"validUntil\": \"\",\n    \"source\": {\n      \"id\": \"pb020-other-source\",\n      \"label\": \"示例二\",\n      \"revision\": 3,\n      \"available\": true\n    }\n  }\n]\n```\n",
+      "facts": [
+        {
+          "id": "fact-status",
+          "key": "status",
+          "value": "00123",
+          "subject": "self",
+          "confirmed": true,
+          "conflict": false,
+          "sensitive": false,
+          "context": "general",
+          "validUntil": "",
+          "source": {
+            "id": "pb020-source",
+            "label": "虚构\"来源\" 📄",
+            "revision": 3,
+            "available": true
+          }
+        },
+        {
+          "id": "fact-school",
+          "key": "school",
+          "value": "虚构学院 🎓",
+          "subject": "self",
+          "confirmed": true,
+          "conflict": false,
+          "sensitive": false,
+          "context": "a\"b\\c\n\t\r\u0001",
+          "validUntil": "",
+          "source": {
+            "id": "pb020-other-source",
+            "label": "示例二",
+            "revision": 3,
+            "available": true
+          }
+        }
+      ],
+      "deleted": false,
+      "updatedAt": "2026-11-17T00:00:00.000Z"
+    }
+  }
+}

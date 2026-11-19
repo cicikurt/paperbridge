@@ -10,6 +10,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
@@ -17,6 +18,29 @@ class MemoryContractTest {
     private val sample = checkNotNull(javaClass.classLoader?.getResourceAsStream("android-memory.json"))
         .bufferedReader(Charsets.UTF_8).use { Json.parseToJsonElement(it.readText()).jsonObject }
     private val sharedMemory = sample.getValue("memory").jsonObject
+
+    @Test
+    fun validatesTheSharedNoteAndRestoreFixtures() {
+        val sample = checkNotNull(javaClass.classLoader?.getResourceAsStream("sync-resolution.json"))
+            .bufferedReader(Charsets.UTF_8).use { Json.parseToJsonElement(it.readText()).jsonObject }
+        val note = sample.getValue("note").jsonObject
+        val decoded = MemoryContract.decodeNoteResult(note.toString())
+        assertEquals(listOf("00123", "虚构学院 🎓"), decoded.memory.facts.map { it.value })
+        val tombstone = MemoryContract.decodeNoteResult(sample.getValue("tombstone").toString())
+        assertTrue(tombstone.memory.deleted)
+        assertEquals("", tombstone.memory.markdown)
+        assertEquals(emptyList<Fact>(), tombstone.memory.facts)
+        val restore = sample.getValue("restore").jsonObject
+        val operation = MemoryContract.decodeRestore(restore.toString())
+        assertEquals(tombstone.memory.revision, operation.baseRevision)
+        assertEquals(restore, Json.parseToJsonElement(MemoryContract.encode(operation)))
+        assertInvalid { MemoryContract.decodeRestore(JsonObject(restore + ("baseRevision" to JsonPrimitive(0))).toString()) }
+        for ((key, value) in listOf(
+            "extra" to JsonPrimitive(true), "noteId" to JsonPrimitive("mismatch"),
+            "updatedBy" to JsonPrimitive("\u0000"), "vaultEpoch" to JsonPrimitive("0"),
+            "vaultEpoch" to JsonPrimitive(9007199254740992L),
+        )) assertInvalid { MemoryContract.decodeNoteResult(JsonObject(note + (key to value)).toString()) }
+    }
 
     @Test
     fun syncUsesTheSharedVersionAndCursorFixtures() {

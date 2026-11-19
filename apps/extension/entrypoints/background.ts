@@ -4,11 +4,65 @@ import { handle, invalidateLiveTask, memoryStore } from "../lib/controller";
 import { hubHostPattern } from "../lib/hub-origin";
 import { HubTransport, pairInput } from "../lib/hub-transport";
 import { SyncClient } from "../lib/sync-client";
+import { validateMemory } from "@paperbridge/contracts";
+import type { EpochReview, ReviewDecision } from "../lib/sync-types";
 
 const alarm = "paperbridge-hub";
 const unavailable = "Operation unavailable or stale. Rescan and try again.";
 const identifier = (value: unknown): value is string =>
   typeof value === "string" && value.length > 0 && value.length <= 256;
+const version = (value: unknown): value is number =>
+  typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+
+function reviewDecision(payload: unknown): ReviewDecision {
+  if (!payload || typeof payload !== "object") throw new Error("INVALID_INPUT");
+  const { key, choice, approve, facts, replacement } =
+    payload as ReviewDecision;
+  if (
+    !key ||
+    typeof key !== "object" ||
+    Object.keys(key).length !== 7 ||
+    !identifier(key.connectionId) ||
+    !identifier(key.noteId) ||
+    !version(key.generation) ||
+    !version(key.localRevision) ||
+    !version(key.vaultEpoch) ||
+    !version(key.hubRevision) ||
+    key.hubRevision < 1 ||
+    typeof key.deleted !== "boolean" ||
+    !["adopt", "publish", "merge", "delete", "restore"].includes(choice) ||
+    (approve !== undefined && typeof approve !== "boolean") ||
+    (replacement !== undefined &&
+      (!replacement ||
+        typeof replacement !== "object" ||
+        Object.keys(replacement).length !== 2 ||
+        ![
+          "name",
+          "email",
+          "school",
+          "major",
+          "enrollmentDate",
+          "status",
+        ].includes(replacement.key) ||
+        typeof replacement.value !== "string" ||
+        !replacement.value.trim() ||
+        replacement.value.length > 2000 ||
+        choice !== "restore" ||
+        facts !== undefined)) ||
+    (facts !== undefined &&
+      !validateMemory({
+        schemaVersion: 1,
+        id: key.noteId,
+        revision: 0,
+        markdown: "",
+        facts,
+        deleted: false,
+        updatedAt: "",
+      }))
+  )
+    throw new Error("INVALID_INPUT");
+  return { key, choice, approve, facts, replacement };
+}
 
 export default defineBackground(() => {
   let queue: Promise<unknown> = Promise.resolve();
@@ -116,6 +170,28 @@ export default defineBackground(() => {
     )
       throw new Error("INVALID_INPUT");
     const { connectionId } = value;
+    if (action === "hub-accept-epoch") {
+      const review = value as EpochReview;
+      if (
+        Object.keys(value).length !== 5 ||
+        !version(review.generation) ||
+        !version(review.vaultEpoch) ||
+        !version(review.observedEpoch) ||
+        !Array.isArray(review.scope) ||
+        !review.scope.every(
+          (entry) =>
+            Array.isArray(entry) &&
+            entry.length === 2 &&
+            identifier(entry[0]) &&
+            version(entry[1]),
+        )
+      )
+        throw new Error("INVALID_INPUT");
+      await memoryStore.acceptEpoch(review);
+      sync.cancel();
+      notify(true);
+      return true;
+    }
     if (action === "hub-approve") {
       if (
         Object.keys(value).length !== 3 ||
@@ -165,6 +241,45 @@ export default defineBackground(() => {
         ? pair(payload)
         : Promise.resolve({ error: unavailable });
     }
+    if (action === "hub-review" || action === "hub-resolve") {
+      return (async () => {
+        if (!enabledBuild) throw new Error("UNAVAILABLE");
+        if (action === "hub-resolve") {
+          const decision = reviewDecision(payload);
+          return {
+            value: await sync.review(
+              decision.key.connectionId,
+              decision.key.noteId,
+              decision,
+            ),
+          };
+        }
+        if (
+          !payload ||
+          typeof payload !== "object" ||
+          Object.keys(payload).length !== 2 ||
+          !identifier(payload.connectionId) ||
+          !identifier(payload.noteId)
+        )
+          throw new Error("INVALID_INPUT");
+        return {
+          value: await sync.review(payload.connectionId, payload.noteId),
+        };
+      })().catch((error: unknown) => {
+        const message = error instanceof Error && error.message;
+        const detail =
+          message === "protocol"
+            ? "The Hub response is unsupported. Check that the Hub has been upgraded."
+            : message === "stale" || message === "STALE"
+              ? "One version changed or the Hub memory is unavailable. Refresh the comparison."
+              : message === "authentication"
+                ? "The Hub credential is expired or revoked."
+                : message === "network" || message === "rate"
+                  ? "The Hub is temporarily unavailable. Try again after the retry period."
+                  : unavailable;
+        return { error: detail };
+      });
+    }
     return enqueue(async () => {
       const hubAction = action.startsWith("hub-");
       if (hubAction && !enabledBuild) throw new Error("UNAVAILABLE");
@@ -193,7 +308,9 @@ export default defineBackground(() => {
       // Let Chrome grant activeTab on the action before opening the panel.
       void sidePanel.open({ windowId: tab.windowId }).catch(() => {});
     });
-    void sidePanel.setPanelBehavior({ openPanelOnActionClick: false }).catch(() => {});
+    void sidePanel
+      .setPanelBehavior({ openPanelOnActionClick: false })
+      .catch(() => {});
   } else {
     browser.runtime.onInstalled.addListener(() => {
       void sidePanel.setPanelBehavior({ openPanelOnActionClick: true });

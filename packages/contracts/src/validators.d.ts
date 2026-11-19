@@ -6,6 +6,8 @@ export function validateTask(value: unknown): boolean;
 export function validateSync(value: unknown): boolean;
 export function validateSyncPushResult(value: unknown): boolean;
 export function validateSyncFailure(value: unknown): boolean;
+export function validateSyncNoteQuery(value: unknown): boolean;
+export function validateSyncNoteResult(value: unknown): boolean;
 export function validateSyncPullQuery(value: unknown): boolean;
 export function validateSyncPullResult(value: unknown): boolean;
 export function validatePublicQuery(value: unknown): boolean;

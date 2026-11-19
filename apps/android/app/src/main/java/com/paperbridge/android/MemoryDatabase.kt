@@ -51,6 +51,8 @@ internal data class PendingMemory(
     val connectionId: String,
     val stage: String,
     val payload: String,
+    @ColumnInfo(defaultValue = "'push'") val kind: String = "push",
+    val baseRevision: Long? = null,
 )
 
 @Entity(tableName = "hub_connection")
@@ -70,6 +72,7 @@ internal data class HubConnection(
     val status: String = "",
     val retryCount: Int = 0,
     val retryAt: Long = 0,
+    val observedEpoch: Long? = null,
 )
 
 @Entity(tableName = "note_sync", primaryKeys = ["connectionId", "noteId"])
@@ -90,6 +93,7 @@ internal data class SyncConflict(
     val candidate: String?,
     val hubRevision: Long,
     val updatedBy: String?,
+    val resolutionOpId: String? = null,
 )
 
 @Entity(tableName = "vault_meta")
@@ -116,6 +120,9 @@ internal interface MemoryDao {
     @Query("DELETE FROM notes")
     suspend fun clearNotes()
 
+    @Query("DELETE FROM notes WHERE id IN (SELECT noteId FROM note_sync WHERE connectionId = :connection)")
+    suspend fun removeAssociatedNotes(connection: String)
+
     @Query("SELECT * FROM fact_projections ORDER BY noteId, position")
     suspend fun projections(): List<FactProjection>
 
@@ -134,7 +141,10 @@ internal interface MemoryDao {
     @Query("SELECT * FROM outbox WHERE connectionId = :connection AND noteId = :id ORDER BY rowid")
     suspend fun pending(connection: String, id: String): List<PendingMemory>
 
-    @Query("SELECT * FROM outbox WHERE connectionId = :connection AND stage IN ('FROZEN', 'PENDING') AND NOT EXISTS (SELECT 1 FROM sync_conflicts c WHERE c.connectionId = :connection AND c.noteId = outbox.noteId) ORDER BY CASE stage WHEN 'FROZEN' THEN 0 ELSE 1 END, rowid LIMIT 1")
+    @Query("""SELECT * FROM outbox WHERE connectionId = :connection AND stage IN ('FROZEN', 'PENDING')
+        AND NOT EXISTS (SELECT 1 FROM sync_conflicts c WHERE c.connectionId = :connection
+            AND c.noteId = outbox.noteId AND (c.resolutionOpId IS NULL OR c.resolutionOpId != outbox.opId))
+        ORDER BY CASE stage WHEN 'FROZEN' THEN 0 ELSE 1 END, rowid LIMIT 1""")
     suspend fun nextPending(connection: String): PendingMemory?
 
     @Insert
@@ -151,6 +161,12 @@ internal interface MemoryDao {
 
     @Query("DELETE FROM outbox")
     suspend fun clearPending()
+
+    @Query("DELETE FROM outbox WHERE connectionId = :connection")
+    suspend fun removeConnectionOperations(connection: String)
+
+    @Query("DELETE FROM outbox WHERE noteId = :id AND stage != 'FROZEN' AND connectionId IN ('', :connection)")
+    suspend fun removeReviewIntents(connection: String, id: String)
 
     @Query("SELECT vaultEpoch FROM vault_meta WHERE id = 0")
     suspend fun vaultEpoch(): Long?
@@ -176,11 +192,21 @@ internal interface MemoryDao {
     @Query("SELECT * FROM note_sync")
     fun observeMappings(): Flow<List<NoteSync>>
 
+    @Query("SELECT s.* FROM note_sync s JOIN notes n ON n.id = s.noteId WHERE n.deleted = 1")
+    fun observeTombstones(): Flow<List<NoteSync>>
+
     @Upsert
     suspend fun putMapping(mapping: NoteSync)
 
     @Query("DELETE FROM note_sync")
     suspend fun clearMappings()
+
+    @Query("DELETE FROM note_sync WHERE connectionId = :connection")
+    suspend fun removeMappings(connection: String)
+
+    @Query("""SELECT n.id, n.revision FROM notes n
+        JOIN note_sync s ON n.id = s.noteId WHERE s.connectionId = :connection ORDER BY n.id""")
+    suspend fun associatedNotes(connection: String): List<LocalVersion>
 
     @Query("SELECT * FROM sync_conflicts WHERE connectionId = :connection AND noteId = :note")
     suspend fun conflict(connection: String, note: String): SyncConflict?
@@ -197,6 +223,12 @@ internal interface MemoryDao {
     @Query("DELETE FROM sync_conflicts")
     suspend fun clearConflicts()
 
+    @Query("DELETE FROM sync_conflicts WHERE connectionId = :connection AND noteId = :note")
+    suspend fun removeConflict(connection: String, note: String)
+
+    @Query("DELETE FROM sync_conflicts WHERE connectionId = :connection OR noteId IN (SELECT noteId FROM note_sync WHERE connectionId = :connection)")
+    suspend fun removeConnectionConflicts(connection: String)
+
     @Query("SELECT * FROM outbox WHERE connectionId != ''")
     fun observePending(): Flow<List<PendingMemory>>
 }
@@ -204,7 +236,7 @@ internal interface MemoryDao {
 @Database(
     entities = [NoteRow::class, FactProjection::class, PendingMemory::class, VaultMeta::class,
         HubConnection::class, NoteSync::class, SyncConflict::class],
-    version = 2,
+    version = 3,
 )
 internal abstract class MemoryDatabase : RoomDatabase() {
     abstract fun memory(): MemoryDao
@@ -240,12 +272,21 @@ internal abstract class MemoryDatabase : RoomDatabase() {
             }
         }
 
+        val resolutionMigration = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE outbox ADD COLUMN kind TEXT NOT NULL DEFAULT 'push'")
+                db.execSQL("ALTER TABLE outbox ADD COLUMN baseRevision INTEGER")
+                db.execSQL("ALTER TABLE sync_conflicts ADD COLUMN resolutionOpId TEXT")
+                db.execSQL("ALTER TABLE hub_connection ADD COLUMN observedEpoch INTEGER")
+            }
+        }
+
         private var instance: MemoryDatabase? = null
 
         @Synchronized
         fun open(context: Context): MemoryDatabase = instance
             ?: Room.databaseBuilder(context.applicationContext, MemoryDatabase::class.java, "paperbridge-memory.db")
-                .addMigrations(migration)
+                .addMigrations(migration, resolutionMigration)
                 .build().also { instance = it }
     }
 }

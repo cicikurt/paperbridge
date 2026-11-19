@@ -4,6 +4,7 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.SocketTimeoutException
 import java.net.URI
+import java.net.URLEncoder
 import java.nio.ByteBuffer
 import java.nio.charset.CharacterCodingException
 import java.time.Instant
@@ -65,6 +66,10 @@ internal interface HubTransport {
     suspend fun device(origin: String, token: String, expectedId: String)
     suspend fun push(origin: String, token: String, operation: SyncOperation, payload: String): SyncPushResult
     suspend fun pull(origin: String, token: String, epoch: Long, cursor: String): SyncPullResult
+    suspend fun note(origin: String, token: String, epoch: Long, noteId: String): SyncNoteResult =
+        throw HubFailure(HubIssue.PROTOCOL)
+    suspend fun restore(origin: String, token: String, operation: SyncOperation, payload: String): SyncPushResult =
+        throw HubFailure(HubIssue.PROTOCOL)
 }
 
 internal class HttpsHubTransport : HubTransport {
@@ -95,13 +100,34 @@ internal class HttpsHubTransport : HubTransport {
 
     override suspend fun push(
         origin: String, token: String, operation: SyncOperation, payload: String,
+    ): SyncPushResult = write(origin, token, operation, payload, "push")
+
+    override suspend fun restore(
+        origin: String, token: String, operation: SyncOperation, payload: String,
+    ): SyncPushResult {
+        if (checked { MemoryContract.decodeRestore(payload) } != operation)
+            throw HubFailure(HubIssue.INVALID)
+        return write(origin, token, operation, payload, "restore")
+    }
+
+    private suspend fun write(
+        origin: String, token: String, operation: SyncOperation, payload: String, kind: String,
     ): SyncPushResult {
         if (payload.toByteArray().size > HUB_PUSH_BYTES) throw HubFailure(HubIssue.INVALID)
-        val raw = request(origin, "/v1/sync/push", token, payload, sync = true)
+        val raw = request(origin, "/v1/sync/$kind", token, payload, sync = true)
         return checked { MemoryContract.decodePushResult(raw) }.also {
             if (!it.ok || it.opId != operation.opId || it.noteId != operation.noteId ||
                 it.vaultEpoch != operation.vaultEpoch || it.serverRevision != operation.baseRevision + 1
             ) throw HubFailure(HubIssue.PROTOCOL)
+        }
+    }
+
+    override suspend fun note(origin: String, token: String, epoch: Long, noteId: String): SyncNoteResult {
+        val encoded = URLEncoder.encode(noteId, "UTF-8")
+        val raw = request(origin, "/v1/sync/note?vaultEpoch=$epoch&noteId=$encoded", token,
+            maxBytes = 2 * HUB_PUSH_BYTES, sync = true, noteId = noteId)
+        return checked { MemoryContract.decodeNoteResult(raw) }.also {
+            if (it.noteId != noteId || it.vaultEpoch != epoch) throw HubFailure(HubIssue.PROTOCOL)
         }
     }
 
@@ -120,6 +146,7 @@ internal class HttpsHubTransport : HubTransport {
         expectedStatus: Int = 200,
         maxBytes: Int = 8192,
         sync: Boolean = false,
+        noteId: String? = null,
     ): String {
         val url = URI(hubOrigin(origin) + path).toURL()
         if (token != null && !credential.matches(token)) throw HubFailure(HubIssue.AUTH)
@@ -157,10 +184,10 @@ internal class HttpsHubTransport : HubTransport {
                             status == 429 -> throw HubFailure(HubIssue.RATE, retryTime(conn.getHeaderField("Retry-After")))
                             status in 500..599 -> throw HubFailure(HubIssue.NETWORK)
                             status in listOf(400, 413, 415) -> throw HubFailure(HubIssue.INVALID)
-                            status == 409 && sync -> {
+                            (status == 409 && sync) || (status == 404 && noteId != null) -> {
                                 val failure = checked {
                                     MemoryContract.decodeSyncFailure(conn.errorStream?.use { readUtf8(it, maxBytes) }
-                                        ?: throw HubFailure(HubIssue.PROTOCOL))
+                                        ?: throw HubFailure(HubIssue.PROTOCOL), noteId.takeIf { status == 404 })
                                 }
                                 val issue = when {
                                     failure.code == "STALE" && failure.vaultEpoch != null -> HubIssue.EPOCH

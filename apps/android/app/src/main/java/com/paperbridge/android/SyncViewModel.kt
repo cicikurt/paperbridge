@@ -8,11 +8,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-internal data class SyncUiState(val busy: Boolean = false, val message: String? = null)
+internal data class SyncUiState(
+    val busy: Boolean = false, val message: String? = null,
+    val review: ConflictReview? = null, val epochReview: EpochReview? = null,
+)
 
 internal class SyncViewModel(
     private val repository: SyncRepository,
@@ -20,7 +24,10 @@ internal class SyncViewModel(
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(SyncUiState())
     val state = mutableState.asStateFlow()
-    val summary = repository.summary.catch {
+    val summary = repository.summary.onEach { summary ->
+        if (summary.observedEpoch != null)
+            mutableState.update { it.copy(review = null) }
+    }.catch {
         show("无法读取本机同步状态，请重新打开应用。")
     }.stateIn(viewModelScope, SharingStarted.Eagerly, HubSummary())
     private var foreground = false
@@ -56,6 +63,36 @@ internal class SyncViewModel(
 
     fun sync() = start { coordinator.run() }
 
+    fun review(conflict: SyncConflict) = start {
+        mutableState.update { it.copy(review = coordinator.review(conflict.connectionId, conflict.noteId)) }
+    }
+
+    fun resolve(decision: Decision) = start {
+        coordinator.review(decision.key.connectionId, decision.key.noteId, decision)
+        mutableState.update { it.copy(review = null) }
+        show(if (decision.choice == Resolution.ADOPT) "已采用 Hub 版本。" else "已保存决定，等待手动同步确认。")
+    }
+
+    fun closeReview() {
+        if (state.value.busy) cancelSync()
+        mutableState.update { it.copy(review = null) }
+    }
+
+    fun previewEpoch() = save {
+        mutableState.update { it.copy(epochReview = repository.epochReview()) }
+    }
+
+    fun dismissEpoch() {
+        mutableState.update { it.copy(epochReview = null) }
+    }
+
+    fun acceptEpoch(review: EpochReview) = save {
+        cancelSync()
+        repository.acceptEpoch(review)
+        mutableState.update { it.copy(review = null, epochReview = null) }
+        show("已清理旧同步副本。接收已关闭，请明确启用后再手动同步。")
+    }
+
     fun enable(id: String, enabled: Boolean) {
         if (!enabled) cancelSync()
         save { repository.enable(id, enabled) }
@@ -68,12 +105,20 @@ internal class SyncViewModel(
 
     private fun start(block: suspend () -> Unit) {
         if (!foreground || network?.isActive == true || state.value.busy) return
-        mutableState.value = SyncUiState(busy = true)
+        mutableState.update { it.copy(busy = true, message = null) }
         network = viewModelScope.launch {
             try {
                 block()
             } catch (error: CancellationException) {
                 throw error
+            } catch (failure: HubFailure) {
+                if (failure.issue == HubIssue.EPOCH || failure.issue == HubIssue.REVIEW)
+                    mutableState.update { it.copy(review = null) }
+                show(if (failure.issue == HubIssue.PROTOCOL) "Hub 响应不受支持，请核对 Hub 版本。"
+                    else failure.issue.message())
+            } catch (_: MemoryFailure) {
+                mutableState.update { it.copy(review = null) }
+                show("本机或 Hub 版本已变更。请刷新对比，重新确认草稿。")
             } catch (_: Exception) {
                 show("无法保存同步状态，请重试。")
             } finally {
@@ -89,6 +134,7 @@ internal class SyncViewModel(
             } catch (error: CancellationException) {
                 throw error
             } catch (_: MemoryFailure) {
+                mutableState.update { it.copy(epochReview = null) }
                 show("记忆或连接已变更，请重新预览并确认。")
             } catch (_: Exception) {
                 show("无法保存同步设置，请重试。")

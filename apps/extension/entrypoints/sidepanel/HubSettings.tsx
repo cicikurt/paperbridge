@@ -2,8 +2,13 @@ import { useEffect, useState } from "react";
 import { browser } from "wxt/browser";
 import { request } from "../../lib/api";
 import { hubHostPattern, hubOrigin } from "../../lib/hub-origin";
-import type { Memory } from "@paperbridge/contracts";
-import type { SyncConflict, SyncStatus } from "../../lib/sync-types";
+import type { Fact, Memory } from "@paperbridge/contracts";
+import type {
+  ReviewDecision,
+  SyncConflict,
+  SyncReview,
+  SyncStatus,
+} from "../../lib/sync-types";
 import {
   hubActionDiagnostic,
   hubDiagnostics,
@@ -58,6 +63,7 @@ export function HubSettings({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<HubDiagnostic>();
   const [receive, setReceive] = useState(false);
+  const [clearScope, setClearScope] = useState("");
   const [online, setOnline] = useState(() => navigator.onLine);
   useEffect(() => {
     const update = () => setOnline(navigator.onLine);
@@ -95,6 +101,8 @@ export function HubSettings({
   const canEnable =
     connection &&
     ["disabled", "paused", "permission"].includes(connection.status);
+  const epochReview = sync?.epochReview;
+  const scopeKey = epochReview ? JSON.stringify(epochReview) : "";
   return (
     <section>
       <h3>Memory Hub</h3>
@@ -118,6 +126,35 @@ export function HubSettings({
           {sync.previousPending} local or previous-connection operations held
           for review.
         </p>
+      )}
+      {epochReview && (
+        <section>
+          <p>
+            Hub generation {epochReview.vaultEpoch} changed to{" "}
+            {epochReview.observedEpoch}. Accepting removes{" "}
+            {epochReview.scope.length} associated memories and the old sync
+            queue. This device can download the new library after you enable
+            sync again.
+          </p>
+          <label>
+            <input
+              type="checkbox"
+              checked={clearScope === scopeKey}
+              onChange={(event) =>
+                setClearScope(event.target.checked ? scopeKey : "")
+              }
+            />
+            Confirm removal of the old synchronized copies
+          </label>
+          <button
+            disabled={busy || clearScope !== scopeKey}
+            onClick={() =>
+              void run(() => request("hub-accept-epoch", epochReview))
+            }
+          >
+            Accept new generation and clear old copies
+          </button>
+        </section>
       )}
       {connection?.status === "active" && (
         <div className="actions">
@@ -202,7 +239,11 @@ export function HubSettings({
         </label>
         <button
           disabled={
-            busy || !origin || !name.trim() || !/^[A-Za-z0-9_-]{43}$/.test(code)
+            busy ||
+            !!epochReview ||
+            !origin ||
+            !name.trim() ||
+            !/^[A-Za-z0-9_-]{43}$/.test(code)
           }
           onClick={() =>
             void run(async () => {
@@ -265,15 +306,122 @@ const conflictLabels: Record<SyncConflict["reason"], string> = {
   invalid: "The operation does not meet the Hub’s format or size limits.",
 };
 
-export function HubConflict({ conflict }: { conflict: SyncConflict }) {
+export function HubConflict({
+  conflict,
+  canReview,
+  tombstone = false,
+}: {
+  conflict: SyncConflict;
+  canReview: boolean;
+  tombstone?: boolean;
+}) {
+  const [review, setReview] = useState<SyncReview>();
+  const [edits, setEdits] = useState<Record<string, string>>({});
+  const [takeRemote, setTakeRemote] = useState<Record<string, boolean>>({});
+  const [takeLocal, setTakeLocal] = useState<Record<string, boolean>>({});
+  const [merge, setMerge] = useState(false);
+  const [approve, setApprove] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [replacement, setReplacement] = useState({
+    key: "name" as Fact["key"],
+    value: "",
+  });
+  useEffect(() => {
+    if (canReview) return;
+    setReview(undefined);
+    setEdits({});
+    setTakeRemote({});
+    setTakeLocal({});
+    setMerge(false);
+    setApprove(false);
+    setReplacement({ key: "name", value: "" });
+  }, [canReview]);
+  const originals = new Map<string, { local?: Fact; remote?: Fact }>();
+  for (const fact of review?.local?.facts ?? [])
+    originals.set(fact.id, { local: fact });
+  for (const fact of review?.remote.memory.facts ?? [])
+    originals.set(fact.id, { ...originals.get(fact.id), remote: fact });
+  const merged = [...originals].flatMap(([id, pair]) => {
+    if (takeLocal[id] === false) return [];
+    const fact =
+      (takeRemote[id] ? pair.remote : pair.local) ?? pair.remote ?? pair.local!;
+    const value = edits[id] ?? fact.value;
+    return [
+      { ...fact, value, confirmed: value === fact.value && fact.confirmed },
+    ];
+  });
+  async function load() {
+    setBusy(true);
+    setMessage("");
+    try {
+      setReview(
+        await request<SyncReview>("hub-review", {
+          connectionId: conflict.connectionId,
+          noteId: conflict.noteId,
+        }),
+      );
+      setApprove(false);
+    } catch (error) {
+      setReview(undefined);
+      setMessage(
+        error instanceof Error ? error.message : "Comparison unavailable.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function resolve(choice: ReviewDecision["choice"]) {
+    if (!review) return;
+    setBusy(true);
+    try {
+      await request("hub-resolve", {
+        key: review.key,
+        choice,
+        approve,
+        ...(choice === "merge" ||
+        (choice === "restore" && merge && !review.local?.deleted)
+          ? { facts: merged }
+          : {}),
+        ...(choice === "restore" && review.local?.deleted
+          ? { replacement }
+          : {}),
+      });
+      setMessage(
+        choice === "adopt"
+          ? "Hub version adopted."
+          : "Decision saved. Waiting for Hub confirmation.",
+      );
+      setReview(undefined);
+      setEdits({});
+      setTakeRemote({});
+      setTakeLocal({});
+      setMerge(false);
+      setApprove(false);
+      setReplacement({ key: "name", value: "" });
+    } catch (error) {
+      setReview(undefined);
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Decision is still pending review.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <details>
-      <summary>Sync needs review</summary>
+      <summary>
+        {tombstone ? "Review deleted memory" : "Sync needs review"}
+      </summary>
       <p>
-        {conflictLabels[conflict.reason]} This memory is excluded from automatic
-        filling.
+        {tombstone
+          ? "Deleted on this device."
+          : `${conflictLabels[conflict.reason]} This memory is excluded from automatic filling.`}
       </p>
-      {conflict.candidate && (
+      {tombstone && <p>Memory ID {conflict.noteId}</p>}
+      {canReview && !review && conflict.candidate && (
         <div>
           <p>
             Hub revision {conflict.candidate.revision} · Last updating device{" "}
@@ -289,6 +437,196 @@ export function HubConflict({ conflict }: { conflict: SyncConflict }) {
       {!conflict.candidate && conflict.currentRevision !== undefined && (
         <p>Reported Hub revision {conflict.currentRevision}.</p>
       )}
+      {!!conflict.resolutionOpId && (
+        <p>Decision queued or waiting for a receipt.</p>
+      )}
+      {canReview && (
+        <button disabled={busy} onClick={() => void load()}>
+          {review ? "Refresh comparison" : "Review current Hub version"}
+        </button>
+      )}
+      {canReview && review && (
+        <>
+          <p>Local revision {review.key.localRevision}</p>
+          <pre className="hub-preview">
+            {review.local?.deleted
+              ? "Deleted on this device."
+              : (review.local?.markdown ?? "No local copy.")}
+          </pre>
+          <p>
+            Hub revision {review.key.hubRevision} · Last updating device{" "}
+            {review.remote.updatedBy}
+          </p>
+          <pre className="hub-preview">
+            {review.remote.memory.deleted
+              ? "Deleted on Hub."
+              : review.remote.memory.markdown}
+          </pre>
+          <button disabled={busy} onClick={() => void resolve("adopt")}>
+            {review.local?.deleted && !review.key.deleted
+              ? "Undo local deletion and adopt Hub"
+              : "Adopt Hub version"}
+          </button>
+          {!review.approved && (
+            <label>
+              <input
+                type="checkbox"
+                checked={approve}
+                onChange={(event) => setApprove(event.target.checked)}
+              />
+              Approve the reviewed content and future edits or deletion for this
+              Hub
+            </label>
+          )}
+          {!review.key.deleted && (
+            <button
+              disabled={busy || !(review.approved || approve)}
+              onClick={() => void resolve("delete")}
+            >
+              Continue deletion on Hub
+            </button>
+          )}
+          {!review.key.deleted && review.local && !review.local.deleted && (
+            <button
+              disabled={busy || !(review.approved || approve)}
+              onClick={() => void resolve("publish")}
+            >
+              Publish local version shown above
+            </button>
+          )}
+          {!!originals.size && (
+            <label>
+              <input
+                type="checkbox"
+                checked={merge}
+                onChange={(event) => setMerge(event.target.checked)}
+              />
+              Edit reviewed facts before sending
+            </label>
+          )}
+          {merge && (
+            <>
+              {[...originals].map(([id, pair]) => {
+                const fact =
+                  (takeRemote[id] ? pair.remote : pair.local) ??
+                  pair.remote ??
+                  pair.local!;
+                return (
+                  <div key={id}>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={takeLocal[id] !== false}
+                        onChange={(event) =>
+                          setTakeLocal({
+                            ...takeLocal,
+                            [id]: event.target.checked,
+                          })
+                        }
+                      />
+                      Include {fact.key} · Source {fact.source.label}, revision{" "}
+                      {fact.source.revision}
+                    </label>
+                    {pair.local && pair.remote && (
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={takeRemote[id] ?? false}
+                          onChange={(event) =>
+                            setTakeRemote({
+                              ...takeRemote,
+                              [id]: event.target.checked,
+                            })
+                          }
+                        />
+                        Use Hub source
+                      </label>
+                    )}
+                    <input
+                      aria-label={`Merged ${fact.key}`}
+                      value={edits[id] ?? fact.value}
+                      onChange={(event) =>
+                        setEdits({ ...edits, [id]: event.target.value })
+                      }
+                    />
+                  </div>
+                );
+              })}
+              <pre className="hub-preview">
+                {JSON.stringify(merged, null, 2)}
+              </pre>
+              {!review.key.deleted && (
+                <button
+                  disabled={busy || !(review.approved || approve)}
+                  onClick={() => void resolve("merge")}
+                >
+                  Publish reviewed merge
+                </button>
+              )}
+            </>
+          )}
+          {review.key.deleted && review.local && !review.local.deleted && (
+            <button
+              disabled={busy || !(review.approved || approve)}
+              onClick={() => void resolve("restore")}
+            >
+              Confirm restoration on Hub
+            </button>
+          )}
+          {review.key.deleted && review.local?.deleted && (
+            <>
+              <p>Enter and confirm new content to restore this memory.</p>
+              <label>
+                Replacement field
+                <select
+                  value={replacement.key}
+                  onChange={(event) =>
+                    setReplacement({
+                      ...replacement,
+                      key: event.target.value as Fact["key"],
+                    })
+                  }
+                >
+                  {[
+                    "name",
+                    "email",
+                    "school",
+                    "major",
+                    "enrollmentDate",
+                    "status",
+                  ].map((key) => (
+                    <option key={key}>{key}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Replacement value
+                <input
+                  value={replacement.value}
+                  maxLength={2000}
+                  onChange={(event) =>
+                    setReplacement({
+                      ...replacement,
+                      value: event.target.value,
+                    })
+                  }
+                />
+              </label>
+              <button
+                disabled={
+                  busy ||
+                  !replacement.value.trim() ||
+                  !(review.approved || approve)
+                }
+                onClick={() => void resolve("restore")}
+              >
+                Confirm and restore new content on Hub
+              </button>
+            </>
+          )}
+        </>
+      )}
+      {message && <p role="status">{message}</p>}
     </details>
   );
 }
@@ -314,7 +652,14 @@ export function HubMemory({
   return (
     <>
       {conflicts.map((conflict) => (
-        <HubConflict key={conflict.connectionId} conflict={conflict} />
+        <HubConflict
+          key={conflict.connectionId}
+          conflict={conflict}
+          canReview={
+            connection?.connectionId === conflict.connectionId &&
+            connection.status === "active"
+          }
+        />
       ))}
       {state?.approved && (
         <p>
