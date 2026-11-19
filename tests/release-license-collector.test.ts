@@ -166,3 +166,68 @@ it("marks depth-limit gaps explicitly and refuses oversized license bytes", asyn
     "bounded regular file",
   );
 });
+it("binds extracted README evidence to exact installed bytes, not just name and version", async () => {
+  const f = await fixture();
+  await supplement(f.root);
+  const readme = "Original author attribution and full permission notice";
+  await put(join(f.pkg, "README.md"), readme);
+  const indexPath = join(f.root, "vendor/license-supplements/index.json");
+  const index = JSON.parse(await readFile(indexPath, "utf8"));
+  index.entries[0].files[0].installedSource = {
+    path: "README.md",
+    sha256: createHash("sha256").update(readme).digest("hex"),
+  };
+  await writeFile(indexPath, JSON.stringify(index));
+  expect(
+    (await collectReleaseLicenses(f.root, f.out))
+      .missingAnyLicenseEvidenceCount,
+  ).toBe(0);
+  expect(
+    (await inventory(f.out)).packages[0].licenseFiles[0].installedSource.path,
+  ).toBe("README.md");
+  await writeFile(
+    join(f.pkg, "README.md"),
+    "Different notice under the same package version",
+  );
+  await expect(collectReleaseLicenses(f.root, f.out)).rejects.toThrow(
+    "Installed-source license evidence hash mismatch",
+  );
+});
+it("rejects traversal in installed-source evidence bindings", async () => {
+  const f = await fixture();
+  await supplement(f.root);
+  const indexPath = join(f.root, "vendor/license-supplements/index.json");
+  const index = JSON.parse(await readFile(indexPath, "utf8"));
+  index.entries[0].files[0].installedSource = {
+    path: "../README.md",
+    sha256: "a".repeat(64),
+  };
+  await writeFile(indexPath, JSON.stringify(index));
+  await expect(collectReleaseLicenses(f.root, f.out)).rejects.toThrow(
+    "Invalid installed-source license binding",
+  );
+});
+it("keeps incomplete native-license reviews explicit even when project text is collected", async () => {
+  const f = await fixture();
+  await supplement(f.root);
+  const path = join(f.root, "vendor/license-supplements/index.json");
+  const index = JSON.parse(await readFile(path, "utf8"));
+  index.entries[0].reviewLimitations = [
+    "Native component notices remain unverified.",
+  ];
+  await writeFile(path, JSON.stringify(index));
+  expect(
+    (await collectReleaseLicenses(f.root, f.out))
+      .missingAnyLicenseEvidenceCount,
+  ).toBe(0);
+  expect((await inventory(f.out)).packagesWithReviewLimitations).toEqual([
+    {
+      name: "example",
+      version: "1.2.3",
+      limitations: ["Native component notices remain unverified."],
+    },
+  ]);
+  expect(
+    await readFile(join(f.out, "licenses/DEPENDENCY-LICENSES.txt"), "utf8"),
+  ).toContain("Native component notices remain unverified.");
+});

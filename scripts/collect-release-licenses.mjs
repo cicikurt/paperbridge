@@ -197,14 +197,42 @@ export async function collectReleaseLicenses(sourceRoot, outputDir) {
         throw new Error(
           "Supplement declared license does not match installed package.",
         );
-      for (const file of supplement.files)
+      if (supplement.reviewLimitations !== undefined) {
+        if (
+          !Array.isArray(supplement.reviewLimitations) ||
+          supplement.reviewLimitations.length > 10 ||
+          supplement.reviewLimitations.some(
+            (text) =>
+              typeof text !== "string" || !text.trim() || text.length > 2000,
+          )
+        )
+          throw new Error("Invalid license review limitations.");
+        record.licenseReviewLimitations = supplement.reviewLimitations;
+      }
+      for (const file of supplement.files) {
+        if (file.installedSource) {
+          const bound = file.installedSource;
+          if (
+            !/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(bound.path) ||
+            !/^[a-f0-9]{64}$/.test(bound.sha256)
+          )
+            throw new Error("Invalid installed-source license binding.");
+          if (
+            digest(await licenseBytes(join(root, bound.path))) !== bound.sha256
+          )
+            throw new Error("Installed-source license evidence hash mismatch.");
+        }
         await addEvidence(file.bytes, file.origin, "reviewed-supplement", {
           sourceUrl: file.sourceUrl,
           evidence: file.evidence,
+          ...(file.installedSource
+            ? { installedSource: file.installedSource }
+            : {}),
           ...(file.upstreamCommit
             ? { upstreamCommit: file.upstreamCommit }
             : {}),
         });
+      }
     }
     packages.push(record);
   }
@@ -279,6 +307,13 @@ export async function collectReleaseLicenses(sourceRoot, outputDir) {
     packages,
     missingRootLicenseFiles: missing,
     missingAnyLicenseEvidence: missingAny,
+    packagesWithReviewLimitations: packages
+      .filter((pkg) => pkg.licenseReviewLimitations?.length)
+      .map(({ name, version, licenseReviewLimitations }) => ({
+        name,
+        version,
+        limitations: licenseReviewLimitations,
+      })),
     skippedSymlinkCount: skippedLinks.size,
     notes: [
       "Workspace links and dependency symlinks are excluded; actual pnpm store roots are scanned once per installed directory.",
@@ -319,6 +354,13 @@ export async function collectReleaseLicenses(sourceRoot, outputDir) {
     ...missingAny.map(
       (pkg) => `${pkg.name}@${pkg.version} | ${pkg.packageJson}`,
     ),
+    "Known incomplete license reviews (collected evidence is not complete coverage):",
+    ...packages
+      .filter((pkg) => pkg.licenseReviewLimitations?.length)
+      .map(
+        (pkg) =>
+          `${pkg.name}@${pkg.version}: ${pkg.licenseReviewLimitations.join(" ")}`,
+      ),
     "",
   ].join("\n");
   await write("DEPENDENCY-LICENSES.txt", text);
