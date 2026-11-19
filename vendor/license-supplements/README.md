@@ -13,3 +13,20 @@ For `wxt@0.21.5` and `@wxt-dev/storage@1.3.0`, the official `wxt-v0.21.5` releas
 For `@webext-core/isolated-element@3.0.0` and `@webext-core/match-patterns@2.0.0`, exact-version npm metadata supplies the recorded `gitHead`; their package manifests at those commits match the names, versions and MIT declarations. Both complete upstream LICENSE texts retain the author's copyright notice.
 
 The collector separately reports `missingRootLicenseFiles` (the original root-only gaps) and `missingAnyLicenseEvidence` (no root, bounded nested, or reviewed supplement). Nested license text may apply only to a bundled subcomponent; its presence is not a completed package audit. Unresolved native/build dependencies remain explicit. No network access occurs during collection or release construction for these supplements.
+
+## Further exact-package evidence
+
+- `esrecurse@4.3.0`: its entire leading BSD license comment, including the original attribution and disclaimer, extracted without rewriting from installed `esrecurse.js`.
+- `imurmurhash@0.1.4`, `pg-types@2.2.0`, and `pgpass@1.0.5`: whole installed READMEs containing complete MIT grants and author notices. The collector additionally checks the original installed file's SHA256 before applying these supplements.
+- `@webext-core/fake-browser@2.0.1` and `saxes@6.0.0`: complete LICENSE files from exact npm `gitHead` commits. The saxes text includes its predecessor's ISC notice and the retained historical third-party MIT notice, rather than only its first license paragraph.
+- `@humanfs/types@0.15.0`: whole installed README naming the author and explicitly declaring Apache 2.0, plus the official standard Apache 2.0 terms. This is not a claim that a missing `types/LICENSE` exists or that a sibling package's copyright applies.
+- `natural-compare@1.4.0` and `abstract-logging@2.0.1`: whole exact-package READMEs retain their author/license links; the complete MIT grants at those expressly linked publisher URLs are recorded as hash-pinned snapshots retrieved on 2026-11-19. The abstract-logging publisher site displays an automatic 2026 copyright year and obscured email. That snapshot is not represented as the historical 2.0.1 copyright notice, and no original dates are invented or replaced.
+
+`tr46@0.0.3` remains unresolved: its exact source commit has an MIT metadata declaration, but no complete license notice. Its Unicode table generation refers to then-current upstream data without a pinned data version in that commit. A later project's copyright or current Unicode notice must not be substituted for this missing historical evidence.
+
+Native packages now have **partial** evidence, separately marked in `packagesWithReviewLimitations` in the generated inventory:
+
+- `@napi-rs/canvas-win32-x64-msvc@1.1.1`: exact npm provenance subject digest matches the published tarball SHA512, and identifies release commit `4627c0f8ddec93d8b25f2e24e6d7055a23b92691`. The full project LICENSE (including Chromium notices) and emoji-segmenter LICENSE are retained. The installed SBOM lists 138 components with no embedded license text; it does not supply all Skia/ICU/Rust redistribution notices.
+- `@rolldown/binding-win32-x64-msvc@1.2.19`: exact npm provenance subject digest matches its tarball SHA512 and identifies `b9c75ddc8bd50f2c1a4c7be0b548bdab5cba85ab`. The full project LICENSE and THIRD-PARTY-LICENSE are retained, including Rollup and esbuild notices. Complete Rust/native transitive notice coverage remains unverified.
+
+These provenance checks inspect official statements and compare digests; they do not independently verify Sigstore signatures. Reducing the no-evidence count must not hide these explicitly unfinished reviews.

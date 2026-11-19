@@ -1,9 +1,14 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { browser } from "wxt/browser";
 import { request } from "../../lib/api";
 import { hubHostPattern, hubOrigin } from "../../lib/hub-origin";
 import type { Memory } from "@paperbridge/contracts";
 import type { SyncConflict, SyncStatus } from "../../lib/sync-types";
+import {
+  hubActionDiagnostic,
+  hubDiagnostics,
+  type HubDiagnostic,
+} from "../../lib/hub-diagnostics";
 
 function statusLabel(sync?: SyncStatus) {
   const connection = sync?.connection;
@@ -16,7 +21,7 @@ function statusLabel(sync?: SyncStatus) {
     case "permission":
       return "Hub access removed. Authorize the host to resume.";
     case "authentication":
-      return "Device authentication expired or was revoked. Pair again.";
+      return "Device authentication was not accepted; it may be expired or revoked. Pair again.";
     case "forbidden":
       return "The Hub denied access for this device.";
     case "epoch":
@@ -51,16 +56,27 @@ export function HubSettings({
   const [name, setName] = useState(connection?.displayName ?? "");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<HubDiagnostic>();
   const [receive, setReceive] = useState(false);
+  const [online, setOnline] = useState(() => navigator.onLine);
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
+  const diagnostics = hubDiagnostics(sync, online);
 
   async function run(work: () => Promise<unknown>) {
     setBusy(true);
-    setError("");
+    setError(undefined);
     try {
       await work();
     } catch (error) {
-      setError(error instanceof Error ? error.message : "Hub action failed.");
+      setError(hubActionDiagnostic(error));
     } finally {
       setBusy(false);
       await onRefresh().catch(() => {});
@@ -205,7 +221,38 @@ export function HubSettings({
           Authorize host and pair
         </button>
       </details>
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <div role="alert">
+          <h4>{error.title}</h4>
+          <ol>
+            {error.steps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+        </div>
+      )}
+      {diagnostics.length > 0 && (
+        <section aria-label="Connection help">
+          <h4>Connection help</h4>
+          {diagnostics.map((item) => (
+            <div key={item.kind}>
+              <h5>{item.title}</h5>
+              <ol>
+                {item.steps.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+              {item.retryAt && (
+                <p>
+                  Scheduled retry (UTC):{" "}
+                  <time dateTime={item.retryAt}>{item.retryAt}</time>. This is
+                  not a guarantee of connection.
+                </p>
+              )}
+            </div>
+          ))}
+        </section>
+      )}
     </section>
   );
 }

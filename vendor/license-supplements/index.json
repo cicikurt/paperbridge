@@ -714,6 +714,220 @@
           "evidence": "https://registry.npmjs.org/-/npm/v1/attestations/@wxt-dev%2fbrowser@0.3.7 SLSA identifies f5386b496d28ca66baa1efc5ae6e49f85f5d8d2d and .github/workflows/update-browser-package.yml. The pinned workflow generates, checks, commits, then publishes. Official child commit 8fb1f6d84eb0bb9a6391eb6affb4182e033bdde2 has sole parent f5386b496d28ca66baa1efc5ae6e49f85f5d8d2d and changes packages/browser/package.json from 0.3.6 to 0.3.7. This commit manifest matches @wxt-dev/browser 0.3.7 MIT; full LICENSE hash is identical in parent/child. Registry provenance was inspected, not independently cryptographically verified."
         }
       ]
+    },
+    {
+      "name": "esrecurse",
+      "version": "4.3.0",
+      "declaredLicense": "BSD-2-Clause",
+      "files": [
+        {
+          "path": "esrecurse-4.3.0-LICENSE-EVIDENCE.txt",
+          "sha256": "93a2af4d556efacc486b1b5863376a874463de44ae6f7e3e3d3d454a0589a374",
+          "sourceUrl": "https://registry.npmjs.org/esrecurse/4.3.0",
+          "installedSource": {
+            "sha256": "aa99847033c240a621fe987f0e06b754f388f22abd11a05bdf9cdd00794b7350",
+            "path": "esrecurse.js"
+          },
+          "evidence": "Full license grant and attribution from exact installed package esrecurse.js. README retained whole; for esrecurse only its entire leading BSD license comment retained. Original installed source hash is checked before applying."
+        }
+      ]
+    },
+    {
+      "name": "imurmurhash",
+      "version": "0.1.4",
+      "declaredLicense": "MIT",
+      "files": [
+        {
+          "path": "imurmurhash-0.1.4-LICENSE-EVIDENCE.txt",
+          "sha256": "4491517f7deb68d0b2a3bb590e785e276a60f12448447a9650d0bd50161a101c",
+          "sourceUrl": "https://registry.npmjs.org/imurmurhash/0.1.4",
+          "installedSource": {
+            "sha256": "4491517f7deb68d0b2a3bb590e785e276a60f12448447a9650d0bd50161a101c",
+            "path": "README.md"
+          },
+          "evidence": "Full license grant and attribution from exact installed package README.md. README retained whole; for esrecurse only its entire leading BSD license comment retained. Original installed source hash is checked before applying."
+        }
+      ]
+    },
+    {
+      "name": "pg-types",
+      "version": "2.2.0",
+      "declaredLicense": "MIT",
+      "files": [
+        {
+          "path": "pg-types-2.2.0-LICENSE-EVIDENCE.txt",
+          "sha256": "ecda9bca71d3f0cee4e600d1dd2bef336213f39ef2e8fca6a1a1c1c8723f643a",
+          "sourceUrl": "https://registry.npmjs.org/pg-types/2.2.0",
+          "installedSource": {
+            "sha256": "ecda9bca71d3f0cee4e600d1dd2bef336213f39ef2e8fca6a1a1c1c8723f643a",
+            "path": "README.md"
+          },
+          "evidence": "Full license grant and attribution from exact installed package README.md. README retained whole; for esrecurse only its entire leading BSD license comment retained. Original installed source hash is checked before applying."
+        }
+      ]
+    },
+    {
+      "name": "pgpass",
+      "version": "1.0.5",
+      "declaredLicense": "MIT",
+      "files": [
+        {
+          "path": "pgpass-1.0.5-LICENSE-EVIDENCE.txt",
+          "sha256": "62549909404b5a0dcb2b4b74c9a930baf8095dbcfa1543c4ffc79378acd22b57",
+          "sourceUrl": "https://registry.npmjs.org/pgpass/1.0.5",
+          "installedSource": {
+            "sha256": "62549909404b5a0dcb2b4b74c9a930baf8095dbcfa1543c4ffc79378acd22b57",
+            "path": "README.md"
+          },
+          "evidence": "Full license grant and attribution from exact installed package README.md. README retained whole; for esrecurse only its entire leading BSD license comment retained. Original installed source hash is checked before applying."
+        }
+      ]
+    },
+    {
+      "name": "@webext-core/fake-browser",
+      "version": "2.0.1",
+      "declaredLicense": "MIT",
+      "files": [
+        {
+          "path": "webext-core-fake-browser-2.0.1-LICENSE.txt",
+          "sha256": "3ecd2df3daf4e8ad35ab437323b9338ce315dbeb95a7ef03184ed64f182bc074",
+          "sourceUrl": "https://raw.githubusercontent.com/aklinker1/webext-core/0852666b1cb1330eb8f471508208682ecc22ea26/LICENSE",
+          "upstreamCommit": "0852666b1cb1330eb8f471508208682ecc22ea26",
+          "evidence": "Exact-version npm registry gitHead identifies this repository commit. Full upstream license retained, including all predecessor and third-party notices; no claim of complete transitive coverage."
+        }
+      ]
+    },
+    {
+      "name": "saxes",
+      "version": "6.0.0",
+      "declaredLicense": "ISC",
+      "files": [
+        {
+          "path": "saxes-6.0.0-LICENSE.txt",
+          "sha256": "0fac2374380621b22e6b50451057721a9c52935b02d16d106a9f04897f061d0e",
+          "sourceUrl": "https://raw.githubusercontent.com/lddubeau/saxes/211fa0ebec9b628affc09219199639887174bfc3/LICENSE",
+          "upstreamCommit": "211fa0ebec9b628affc09219199639887174bfc3",
+          "evidence": "Exact-version npm registry gitHead identifies this repository commit. Full upstream license retained, including all predecessor and third-party notices; no claim of complete transitive coverage."
+        }
+      ]
+    },
+    {
+      "name": "@humanfs/types",
+      "version": "0.15.0",
+      "declaredLicense": "Apache-2.0",
+      "files": [
+        {
+          "path": "humanfs-types-0.15.0-README.txt",
+          "sha256": "e1076e47ea96eef79e05496912ad03a9fa8031e1bf4847aab1a9554aef5cc5c0",
+          "sourceUrl": "https://raw.githubusercontent.com/humanwhocodes/humanfs/85069f193cbacc371c3beb649ce746f8c5a493be/packages/types/README.md",
+          "upstreamCommit": "85069f193cbacc371c3beb649ce746f8c5a493be",
+          "installedSource": {
+            "sha256": "e1076e47ea96eef79e05496912ad03a9fa8031e1bf4847aab1a9554aef5cc5c0",
+            "path": "README.md"
+          },
+          "evidence": "Exact package README explicitly declares Apache 2.0 and credits Nicholas C. Zakas. This whole installed README is retained; its package has no LICENSE file. No sibling-package copyright is substituted."
+        },
+        {
+          "path": "Apache-2.0-STANDARD.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "sourceUrl": "https://www.apache.org/licenses/LICENSE-2.0.txt",
+          "evidence": "Official standard Apache 2.0 terms included because this exact package explicitly declares Apache 2.0 in its retained README/package metadata. This is standard-text completion, not a claim that an upstream types/LICENSE exists."
+        }
+      ]
+    },
+    {
+      "name": "abstract-logging",
+      "version": "2.0.1",
+      "declaredLicense": "MIT",
+      "files": [
+        {
+          "path": "abstract-logging-2.0.1-README.txt",
+          "sha256": "e1a86711fb5055c0e66901276b7d2c843554bf5f1dab218c069c8b9d17148e81",
+          "sourceUrl": "https://registry.npmjs.org/abstract-logging/2.0.1",
+          "installedSource": {
+            "sha256": "e1a86711fb5055c0e66901276b7d2c843554bf5f1dab218c069c8b9d17148e81",
+            "path": "Readme.md"
+          },
+          "evidence": "Whole exact installed README retained, including author attribution and explicit MIT license link to the publisher site. Original installed file hash is checked."
+        },
+        {
+          "path": "abstract-logging-PUBLISHER-LICENSE.txt",
+          "sha256": "7a385e8c13cdd061ef0e93b555ac493df2d72c97364b0b5fc6eba99f18c6aa9d",
+          "sourceUrl": "https://jsumners.mit-license.org/",
+          "evidence": "Full MIT grant from the publisher URL explicitly linked by the exact package README, retrieved 2026-11-19 and hash-pinned. For abstract-logging, only article markup is removed; its publisher page displays automatic copyright year 2026 and obscured email. This is a current publisher statement at the linked URL, not a claim to reconstruct the historical notice or change package copyright dates."
+        }
+      ]
+    },
+    {
+      "name": "natural-compare",
+      "version": "1.4.0",
+      "declaredLicense": "MIT",
+      "files": [
+        {
+          "path": "natural-compare-1.4.0-README.txt",
+          "sha256": "ced6cb1fe6ee15a32c63ea8c7e0425454e80456a890c6df3909429530566d40a",
+          "sourceUrl": "https://registry.npmjs.org/natural-compare/1.4.0",
+          "installedSource": {
+            "sha256": "ced6cb1fe6ee15a32c63ea8c7e0425454e80456a890c6df3909429530566d40a",
+            "path": "README.md"
+          },
+          "evidence": "Whole exact installed README retained, including author attribution and explicit MIT license link to the publisher site. Original installed file hash is checked."
+        },
+        {
+          "path": "natural-compare-PUBLISHER-LICENSE.txt",
+          "sha256": "353fe762ba595bf1ffe786acf0f5984bb164205901d74f258af195fc8228c67d",
+          "sourceUrl": "https://lauri.rooden.ee/mit-license.txt",
+          "evidence": "Full MIT grant from the publisher URL explicitly linked by the exact package README, retrieved 2026-11-19 and hash-pinned. For abstract-logging, only article markup is removed; its publisher page displays automatic copyright year 2026 and obscured email. This is a current publisher statement at the linked URL, not a claim to reconstruct the historical notice or change package copyright dates."
+        }
+      ]
+    },
+    {
+      "name": "@napi-rs/canvas-win32-x64-msvc",
+      "version": "1.1.1",
+      "declaredLicense": "MIT",
+      "reviewLimitations": [
+        "Project notices collected, but not every statically linked Skia/ICU/Rust component license text is established. Installed sbom.cdx.json lists 138 components with no embedded license.text; it is not permission text."
+      ],
+      "files": [
+        {
+          "path": "canvas-win32-1.1.1-LICENSE.txt",
+          "sha256": "0b8e3b4f0042f33677406344854c1dcce3a2878eb3a3f6baee58c6f5752655ce",
+          "sourceUrl": "https://raw.githubusercontent.com/Brooooooklyn/canvas/4627c0f8ddec93d8b25f2e24e6d7055a23b92691/LICENSE",
+          "upstreamCommit": "4627c0f8ddec93d8b25f2e24e6d7055a23b92691",
+          "evidence": "Exact npm native-package SLSA provenance resolvedDependencies commit equals 4627c0f8ddec93d8b25f2e24e6d7055a23b92691 and its subject SHA512 matches registry dist.integrity. Full official LICENSE retained. Provenance contents/digest checked, not independent Sigstore verification. These notices do not establish every statically linked dependency license."
+        },
+        {
+          "path": "canvas-win32-1.1.1-third_party-emoji-segmenter-LICENSE.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "sourceUrl": "https://raw.githubusercontent.com/Brooooooklyn/canvas/4627c0f8ddec93d8b25f2e24e6d7055a23b92691/third_party/emoji-segmenter/LICENSE",
+          "upstreamCommit": "4627c0f8ddec93d8b25f2e24e6d7055a23b92691",
+          "evidence": "Exact npm native-package SLSA provenance resolvedDependencies commit equals 4627c0f8ddec93d8b25f2e24e6d7055a23b92691 and its subject SHA512 matches registry dist.integrity. Full official third_party/emoji-segmenter/LICENSE retained. Provenance contents/digest checked, not independent Sigstore verification. These notices do not establish every statically linked dependency license."
+        }
+      ]
+    },
+    {
+      "name": "@rolldown/binding-win32-x64-msvc",
+      "version": "1.2.19",
+      "declaredLicense": "MIT",
+      "reviewLimitations": [
+        "Project and published third-party notices collected; complete statically linked Rust/native transitive notice coverage remains unverified."
+      ],
+      "files": [
+        {
+          "path": "rolldown-win32-1.2.19-LICENSE.txt",
+          "sha256": "23ecfff35a5a2e80d92142f75228912c3b1abc4b5a8337a821ff4397e2f9f734",
+          "sourceUrl": "https://raw.githubusercontent.com/rolldown/rolldown/b9c75ddc8bd50f2c1a4c7be0b548bdab5cba85ab/LICENSE",
+          "upstreamCommit": "b9c75ddc8bd50f2c1a4c7be0b548bdab5cba85ab",
+          "evidence": "Exact npm native-package SLSA provenance resolvedDependencies commit equals b9c75ddc8bd50f2c1a4c7be0b548bdab5cba85ab and its subject SHA512 matches registry dist.integrity. Full official LICENSE retained. Provenance contents/digest checked, not independent Sigstore verification. These notices do not establish every statically linked dependency license."
+        },
+        {
+          "path": "rolldown-win32-1.2.19-THIRD-PARTY-LICENSE.txt",
+          "sha256": "a877291d800ed43692f3f9ae09d8e01cc6f7293ad39d43896059c188ffbb8b7c",
+          "sourceUrl": "https://raw.githubusercontent.com/rolldown/rolldown/b9c75ddc8bd50f2c1a4c7be0b548bdab5cba85ab/THIRD-PARTY-LICENSE",
+          "upstreamCommit": "b9c75ddc8bd50f2c1a4c7be0b548bdab5cba85ab",
+          "evidence": "Exact npm native-package SLSA provenance resolvedDependencies commit equals b9c75ddc8bd50f2c1a4c7be0b548bdab5cba85ab and its subject SHA512 matches registry dist.integrity. Full official THIRD-PARTY-LICENSE retained. Provenance contents/digest checked, not independent Sigstore verification. These notices do not establish every statically linked dependency license."
+        }
+      ]
     }
   ]
 }
