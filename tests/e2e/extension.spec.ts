@@ -234,6 +234,28 @@ test("task-only facts never enter durable notes or task proposals and disappear 
   await expect(panel.getByText("Student", { exact: true })).toHaveCount(0);
 });
 
+test("ending a task immediately removes its temporary facts from Memory", async () => {
+  await form.goto("http://127.0.0.1:5173");
+  for (const endTask of ["Scan current page", "Cancel"]) {
+    await panel.getByRole("button", { name: "Task", exact: true }).click();
+    await form.bringToFront();
+    await panel.getByRole("button", { name: "Scan current page", exact: true }).click();
+    await expect(panel.getByRole("status")).toContainText("Inspected");
+    await panel.getByRole("button", { name: "Memory", exact: true }).click();
+    await panel.getByLabel("Field", { exact: true }).selectOption("status");
+    await panel.getByLabel("Value", { exact: true }).fill("Student");
+    await panel.getByRole("checkbox", { name: /Only this task/ }).check();
+    await panel.getByRole("button", { name: "Confirm for this task" }).click();
+    await expect(panel.getByText("Student", { exact: true })).toBeVisible();
+    await panel.getByRole("button", { name: "Task", exact: true }).click();
+    await form.bringToFront();
+    await panel.getByRole("button", { name: endTask, exact: true }).click();
+    await expect(panel.getByRole("status")).toContainText(endTask === "Cancel" ? "Cancelled" : "Inspected");
+    await panel.getByRole("button", { name: "Memory", exact: true }).click();
+    await expect(panel.getByText("Student", { exact: true })).toHaveCount(0);
+  }
+});
+
 test("React controlled values are read back; rejected input is not reported as success", async () => {
   await panel.getByRole("button", { name: "Task", exact: true }).click();
   await form.goto("http://127.0.0.1:5173/controlled.html");

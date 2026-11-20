@@ -122,7 +122,7 @@ export function App() {
     setConsent(false);
     setSnapshot(undefined);
     await run(async () => {
-      const result = await request<{ task: Task; snapshot: Snapshot }>(
+      const result = await request<{ snapshot: Snapshot }>(
         "scan",
       ).catch((error) => {
         if (error instanceof Error && /unavailable/i.test(error.message))
@@ -132,7 +132,7 @@ export function App() {
           );
         throw error;
       });
-      setTask(result.task);
+      await refresh();
       setSnapshot(result.snapshot);
       setMessage(
         `Inspected ${result.snapshot.fields.length} fields on this page only. Later steps have not been checked.`,
@@ -552,7 +552,8 @@ export function App() {
                   disabled={busy}
                   onClick={() =>
                     run(async () => {
-                      setTask(await request<Task>("cancel"));
+                      await request("cancel");
+                      await refresh();
                       setConsent(false);
                       setMessage("Cancelled.");
                     })
