@@ -15,7 +15,7 @@
 
 在 D 盘为每人准备干净的 Chrome 测试配置，加载本轮构建中含 `manifest.json` 的扩展目录。记录提交号、Chrome 版本、试用日期和输入方式。启动本机演示服务器，打开 [两页练习表](http://127.0.0.1:5173/step-one.html)，保留空白表单和空白记忆。用离线包时，按 [离线快速上手](../../docs/OFFLINE-QUICKSTART.md) 启动，无需配置 Firebase、Hub 或模型。
 
-在已检出的仓库根目录生成一份两页练习 PDF。第一页含 `Current status: Student`，第二页留空。把 D 盘的文件路径交给试用者。
+试用包附带两页练习 PDF。第一页含 `Current status: Student`，第二页留空。直接从仓库组织时，可在已检出的仓库根目录生成同样的文件。把 D 盘的文件路径交给试用者。
 
 ```powershell
 New-Item -ItemType Directory -Force tmp | Out-Null

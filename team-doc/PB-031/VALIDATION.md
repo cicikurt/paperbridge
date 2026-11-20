@@ -1,6 +1,6 @@
 # PB-001 至 PB-031 验收核对
 
-2026-11-20。主线基线 `d9c7a0b`，离线试用包使用提交 `6e52e24`。GitHub 的 31 张任务卡中，初始核对有 26 张关闭和 5 张开放。路线总览 [#1](https://github.com/cicikurt/paperbridge/issues/1) 另有 PB-032 及后续任务。
+2026-11-20。主线基线 `d9c7a0b`，本次试用包的离线扩展使用提交 `97122fa`。GitHub 的 31 张任务卡中，初始核对有 26 张关闭和 5 张开放。路线总览 [#1](https://github.com/cicikurt/paperbridge/issues/1) 另有 PB-032 及后续任务。
 
 ## 本轮验证
 
@@ -9,7 +9,7 @@
 | Web 构建 | `pnpm install --offline --frozen-lockfile`、`pnpm build`、`pnpm build:extension` | Windows 11、Node `24.21.0`、pnpm `11.25.0`、WXT `0.21.5`。安装和构建通过，保留已有 PDF 分块体积提示。 |
 | 类型、Lint、依赖边界 | `pnpm typecheck`、`pnpm lint`、`pnpm check:deps` | 全部通过，依赖边界检查覆盖 139 个模块、316 个依赖。 |
 | 单元和模拟 SDK | `node node_modules/vitest/vitest.mjs run --pool=threads --maxWorkers=2` | Vitest `5.1.0`，37 个文件、540 项通过。其中本地模型单测 16 项，覆盖规则已匹配字段不进入模型、空输入回退、格式、来源、取消和超时。 |
-| 打包浏览器 | Playwright `1.65.1` 执行 `tests/e2e`，指定 D 盘已有 Chromium `153.0.8010.12` | 23 项通过。常规用例在独立测试副本中使用回环权限，正式权限用例使用原 manifest。Google Grounding 响应为合成数据。 |
+| 打包浏览器 | Playwright `1.65.1` 执行 `tests/e2e`，使用仓库的 60 秒用例时限及 D 盘已有 Chromium `153.0.8010.12` | 24 项通过。常规用例在独立测试副本中使用回环权限，正式权限用例使用原 manifest。Google Grounding 响应为合成数据。 |
 | 试用包 | `node scripts/package-offline.mjs --offline-deps`、解压后 `node verify-package.mjs .`、`tests/release/offline-package.spec.ts` | 打包通过，解压校验 53 个文件通过。回环服务两页试用表均返回 200，虚构两页 PDF 可读。离线填表和撤销测试通过，外部请求为零。 |
 
 修复 `Memory` 在取消或重新扫描后仍显示已失效临时资料的问题。修复前，打包浏览器测试重新扫描后仍看到 `Student`。修复后，两种任务结束方式均立即移除 `Student`。其他打包测试覆盖键盘快速录入、窄屏、来源显示、暂停和条件撤销、公开结果隔离及本地访问拒绝。
