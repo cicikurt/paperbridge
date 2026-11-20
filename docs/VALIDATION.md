@@ -2,6 +2,8 @@
 
 Web CI、Lint、模块边界和历史密钥扫描的实测及失败反例见 [PB-004 验收记录](../team-doc/PB-004/MILESTONE.md#5-复查与交接)。
 
+PB-001 至 PB-031 的收尾核对、Chrome 回归结果和真人试用进度见 [2026-11-20 验收记录](../team-doc/PB-031/VALIDATION.md)。
+
 最新实现与测试见 [Chrome M1 验证记录](../team-doc/M1/VALIDATION.md)。下文为 2026-11-15 的规划阶段记录，不能代表当前实现状态。
 
 Android APK、模拟器和目标真机的验收进度见 [PB-006 实测记录](../team-doc/PB-006/MILESTONE.md#实测记录)。
