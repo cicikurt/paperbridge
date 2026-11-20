@@ -30,7 +30,10 @@ Windows 11 24H2（26100）、Intel Core i5-12450H、Chrome `157.0.8103.79`、Fir
 
 | Issue | 当前证据和下一项验收 |
 | --- | --- |
-| [PB-001 #2](https://github.com/cicikurt/paperbridge/issues/2) | 已关闭。原 Windows 本机构建、最新主线 [Ubuntu CI](https://github.com/cicikurt/paperbridge/actions/runs/44643439168) 和第二台 Windows 上的预构建扩展均有记录。待在另一台实体机完成一次干净源码检出、构建和 Chrome 打开侧栏与 demo。 |
 | [PB-006 #6](https://github.com/cicikurt/paperbridge/issues/6) | 已关闭。Android 15 API 35 AOSP 模拟器上已有基础操作和手动降级证据，当前测试设备未提供可用本地模型。真机和模拟器的本地模型验收延期。 |
 | [PB-028 #29](https://github.com/cicikurt/paperbridge/issues/29) | 已回归合成答案、来源、Suggestions 隔离和失败提示。真实 Google Search Grounding 成功响应待具备额度的 Firebase 项目，项目申请期间暂缓。 |
 | [PB-031 #32](https://github.com/cicikurt/paperbridge/issues/32) | [两人试用任务](USER-STUDY.md) 已准备。当前暂缓真人试用，待回收两份独立观察记录、处理发现的问题并复测。 |
+
+## 既有 PB-001 验收记录
+
+GitHub #2 已关闭。原 Windows 本机构建、最新主线 Ubuntu CI 和第二台 Windows 上的预构建扩展均有记录。早期 PB-001 文档单独记载了第二台实体机源码构建的观察范围。[GitHub #2](https://github.com/cicikurt/paperbridge/issues/2) · [PB-001 原始记录](../PB-001/MILESTONE.md) · [Ubuntu CI](https://github.com/cicikurt/paperbridge/actions/runs/44643439168)
