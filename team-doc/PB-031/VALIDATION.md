@@ -34,6 +34,11 @@ Windows 11 24H2（26100）、Intel Core i5-12450H、Chrome `157.0.8103.79`、Fir
 | [PB-028 #29](https://github.com/cicikurt/paperbridge/issues/29) | 已回归合成答案、来源、Suggestions 隔离和失败提示。真实 Google Search Grounding 成功响应待具备额度的 Firebase 项目，项目申请期间暂缓。 |
 | [PB-031 #32](https://github.com/cicikurt/paperbridge/issues/32) | [两人试用任务](USER-STUDY.md) 已准备。当前暂缓真人试用，待回收两份独立观察记录、处理发现的问题并复测。 |
 
+## PB-028、PB-031 补充的浏览器验证
+
+- PB-028 用合成 Firebase SDK 响应驱动实际 Public lookup 页面。验证了发送前的原文预览、结果时间、来源及 Suggestions。重新打开页面后结果清空，公开结果未写入记忆、任务、投影或同步队列，也未写入本地和会话存储。真实提供方的响应仍待补验。
+- PB-031 在打包 Chromium 中复现了键盘激活 `Add information` 后焦点丢失。修复后，用 `Enter` 从任务进入记忆或从记忆返回任务时，目标标题获得可见焦点，`Tab` 继续到该页操作。顶部导航按钮激活后保留自身焦点。真人试用待开展。
+
 ## 既有 PB-001 验收记录
 
 GitHub #2 已关闭。原 Windows 本机构建、最新主线 Ubuntu CI 和第二台 Windows 上的预构建扩展均有记录。早期 PB-001 文档单独记载了第二台实体机源码构建的观察范围。[GitHub #2](https://github.com/cicikurt/paperbridge/issues/2) · [PB-001 原始记录](../PB-001/MILESTONE.md) · [Ubuntu CI](https://github.com/cicikurt/paperbridge/actions/runs/44643439168)

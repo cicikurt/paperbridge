@@ -5,14 +5,76 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 
+const requireApp = createRequire(path.resolve("apps/extension/package.json"));
+
+async function buildTestPage(
+  folder: string,
+  extension: string,
+  entry: string,
+  name: string,
+  syntheticFirebase?: string,
+) {
+  const { build } = await import(
+    pathToFileURL(requireApp.resolve("vite")).href
+  );
+  await build({
+    define: {
+      "process.env.NODE_ENV": JSON.stringify("production"),
+      ...(syntheticFirebase && {
+        "import.meta.env.MODE": JSON.stringify("pb007-debug"),
+        "import.meta.env.WXT_FIREBASE_PROJECT_ID": JSON.stringify("synthetic"),
+        "import.meta.env.WXT_FIREBASE_API_KEY": JSON.stringify("synthetic"),
+        "import.meta.env.WXT_FIREBASE_APP_ID": JSON.stringify("synthetic"),
+      }),
+    },
+    configFile: false,
+    root: folder,
+    logLevel: "error",
+    resolve: {
+      alias: {
+        react: path.dirname(requireApp.resolve("react/package.json")),
+        "react-dom": path.dirname(requireApp.resolve("react-dom/package.json")),
+        ...(syntheticFirebase && {
+          "firebase/app": syntheticFirebase,
+          "firebase/app-check": syntheticFirebase,
+          "firebase/ai": syntheticFirebase,
+        }),
+      },
+    },
+    esbuild: { jsx: "automatic" },
+    build: {
+      outDir: extension,
+      emptyOutDir: false,
+      lib: {
+        entry,
+        formats: ["es"],
+        fileName: () => `${name}.js`,
+        cssFileName: name,
+      },
+    },
+  });
+  await writeFile(
+    path.join(extension, `${name}.html`),
+    `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="stylesheet" href="${name}.css"><div id="root"></div><script type="module" src="${name}.js"></script>`,
+  );
+}
+
+function launchExtension(folder: string, extension: string) {
+  return chromium.launchPersistentContext(path.join(folder, "profile"), {
+    channel: "chromium",
+    headless: true,
+    viewport: { width: 1000, height: 900 },
+    args: [
+      `--disable-extensions-except=${extension}`,
+      `--load-extension=${extension}`,
+    ],
+  });
+}
+
 test("synthetic grounded answers keep citations and complete same-width suggestions, withholding unsafe layouts", async () => {
   const folder = await mkdtemp(path.join(tmpdir(), "paperbridge-render-"));
   const extension = path.join(folder, "extension");
   await cp("apps/extension/.output/chrome-mv3", extension, { recursive: true });
-  const requireApp = createRequire(path.resolve("apps/extension/package.json"));
-  const { build } = await import(
-    pathToFileURL(requireApp.resolve("vite")).href
-  );
   const entry = path.join(folder, "render.tsx");
   const component = path
     .resolve("apps/extension/entrypoints/public-lookup/grounding.tsx")
@@ -44,45 +106,8 @@ function Demo(){
 createRoot(document.getElementById('root')).render(<Demo/>);
 `,
   );
-  await build({
-    define: { "process.env.NODE_ENV": JSON.stringify("production") },
-    configFile: false,
-    root: folder,
-    logLevel: "error",
-    resolve: {
-      alias: {
-        react: path.dirname(requireApp.resolve("react/package.json")),
-        "react-dom": path.dirname(requireApp.resolve("react-dom/package.json")),
-      },
-    },
-    esbuild: { jsx: "automatic" },
-    build: {
-      outDir: extension,
-      emptyOutDir: false,
-      lib: {
-        entry,
-        formats: ["es"],
-        fileName: () => "render-test.js",
-        cssFileName: "render-test",
-      },
-    },
-  });
-  await writeFile(
-    path.join(extension, "render-test.html"),
-    '<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="render-test.css"><div id="root"></div><script type="module" src="render-test.js"></script>',
-  );
-  const context = await chromium.launchPersistentContext(
-    path.join(folder, "profile"),
-    {
-      channel: "chromium",
-      headless: true,
-      viewport: { width: 1000, height: 900 },
-      args: [
-        `--disable-extensions-except=${extension}`,
-        `--load-extension=${extension}`,
-      ],
-    },
-  );
+  await buildTestPage(folder, extension, entry, "render-test");
+  const context = await launchExtension(folder, extension);
   try {
     const requests: string[] = [];
     context.on("request", (request) => {
@@ -184,6 +209,139 @@ createRoot(document.getElementById('root')).render(<Demo/>);
     expect(requests).toEqual([]);
   } finally {
     await context.close();
+    await rm(folder, { recursive: true, force: true });
+  }
+});
+
+test("the public lookup entry point displays a synthetic SDK result and keeps it out of memory", async () => {
+  const folder = await mkdtemp(path.join(tmpdir(), "paperbridge-public-lookup-"));
+  const extension = path.join(folder, "extension");
+  try {
+    await cp("apps/extension/.output/chrome-mv3", extension, { recursive: true });
+    const sdk = path.join(folder, "synthetic-firebase.js");
+    await writeFile(sdk, `
+export const getApps = () => [];
+export const initializeApp = () => ({});
+export class CustomProvider {}
+export const initializeAppCheck = () => ({});
+export const getToken = async () => ({ token: 'synthetic-token' });
+export const getAI = () => ({});
+export class GoogleAIBackend {}
+export const InferenceMode = { ONLY_IN_CLOUD: 'only_in_cloud' };
+export const InferenceSource = { IN_CLOUD: 'in_cloud' };
+export const getGenerativeModel = () => ({
+  async generateContent() {
+    const text = 'Synthetic lookup result.';
+    return { response: {
+      inferenceSource: InferenceSource.IN_CLOUD,
+      text: () => text,
+      candidates: [{
+        content: { parts: [{ text }] },
+        groundingMetadata: {
+          groundingChunks: [{ web: { uri: 'https://example.test/source', title: 'Synthetic university' } }],
+          groundingSupports: [{ segment: { startIndex: 0, endIndex: new TextEncoder().encode(text).length, text }, groundingChunkIndices: [0] }],
+          searchEntryPoint: { renderedContent: '<div><a href="https://www.google.com/search?q=synthetic" target="_blank">Synthetic search</a></div>' },
+        },
+      }],
+    } };
+  },
+});
+`);
+    await buildTestPage(
+      folder,
+      extension,
+      path.resolve("apps/extension/entrypoints/public-lookup/main.tsx"),
+      "public-lookup",
+      sdk,
+    );
+    const context = await launchExtension(folder, extension);
+    try {
+      const requests: string[] = [];
+      await context.route(/^https?:/, (route) => {
+        requests.push(new URL(route.request().url()).origin);
+        return route.abort();
+      });
+      const worker =
+        context.serviceWorkers()[0] ??
+        (await context.waitForEvent("serviceworker"));
+      const page = await context.newPage();
+      await page.goto(
+        `chrome-extension://${new URL(worker.url()).host}/public-lookup.html`,
+      );
+      async function storageCounts() {
+        return page.evaluate(async () => {
+          const names = (await indexedDB.databases()).map(({ name }) => name);
+          const stores = ["notes", "projections", "tasks", "outbox"];
+          const counts = names.includes("paperbridge")
+            ? await new Promise<number[]>((resolve, reject) => {
+                const request = indexedDB.open("paperbridge");
+                request.onerror = () => reject(request.error);
+                request.onsuccess = () => {
+                  const db = request.result;
+                  const tx = db.transaction(stores, "readonly");
+                  const reads = stores.map((name) =>
+                    tx.objectStore(name).count(),
+                  );
+                  tx.oncomplete = () => resolve(reads.map((read) => read.result));
+                  tx.onabort = () => reject(tx.error);
+                  db.close();
+                };
+              })
+            : [];
+          return {
+            names,
+            counts,
+            local: localStorage.length,
+            session: sessionStorage.length,
+          };
+        });
+      }
+      const emptyStorage = {
+        names: ["paperbridge"],
+        counts: [0, 0, 0, 0],
+        local: 0,
+        session: 0,
+      };
+      await expect.poll(storageCounts).toEqual(emptyStorage);
+      await page
+        .getByRole("combobox", { name: "Public question catalog" })
+        .selectOption({ label: "General student enrollment status" });
+      await expect(page.getByLabel("Exact public prompt")).toContainText(
+        "current student enrollment status",
+      );
+      await page
+        .getByRole("checkbox", { name: /Enable Google Search Grounding/ })
+        .check();
+      await page.getByRole("button", { name: "Send public question" }).click();
+      await expect(page.getByRole("status")).toHaveText(
+        "Cloud response received · IN_CLOUD",
+      );
+      await expect(page.locator("time")).toHaveAttribute(
+        "datetime",
+        /^\d{4}-\d{2}-\d{2}T.*Z$/,
+      );
+      await expect(page.getByText("Synthetic lookup result.")).toBeVisible();
+      await expect(
+        page.getByRole("link", { name: "Source 1: Synthetic university" }),
+      ).toBeVisible();
+      await expect(
+        page.locator('iframe[title="Google Search Suggestions"]'),
+      ).toBeVisible();
+      expect(await storageCounts()).toEqual(emptyStorage);
+
+      await page.reload();
+      await expect(page.getByRole("status")).toHaveText(
+        "Review the public question before sending.",
+      );
+      await expect(
+        page.getByRole("heading", { name: "Result", exact: true }),
+      ).toHaveCount(0);
+      expect(await storageCounts()).toEqual(emptyStorage);
+      expect(requests).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  } finally {
     await rm(folder, { recursive: true, force: true });
   }
 });

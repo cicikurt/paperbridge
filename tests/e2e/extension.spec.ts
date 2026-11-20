@@ -71,17 +71,34 @@ test("first use offers an accessible path to add facts without AI setup", async 
     .getByRole("button", { name: "Add information", exact: true })
     .focus();
   await panel.keyboard.press("Enter");
+  const memoryHeading = panel.getByRole("heading", {
+    name: "Your local memory",
+  });
+  await expect(memoryHeading).toBeFocused();
+  await expect(memoryHeading).toHaveCSS("outline-style", "solid");
+  await panel.keyboard.press("Tab");
   await expect(
-    panel.getByRole("heading", { name: "Your local memory" }),
-  ).toBeVisible();
-  await panel.getByRole("button", { name: "Add a fact", exact: true }).click();
+    panel.getByText("Review dates and sources", { exact: true }),
+  ).toBeFocused();
+  await panel
+    .getByRole("button", { name: "Add a fact", exact: true })
+    .press("Enter");
   await expect(panel.getByLabel("Value", { exact: true })).toBeFocused();
   await panel
     .getByRole("button", { name: "Back to task", exact: true })
-    .click();
+    .press("Enter");
+  const taskHeading = panel.getByRole("heading", {
+    name: "Work on this page",
+  });
+  await expect(taskHeading).toBeFocused();
+  await panel.keyboard.press("Tab");
   await expect(
-    panel.getByRole("heading", { name: "Work on this page" }),
-  ).toBeVisible();
+    panel.getByRole("button", { name: "Add information", exact: true }),
+  ).toBeFocused();
+  const memoryNav = panel.getByRole("button", { name: "Memory", exact: true });
+  await memoryNav.press("Enter");
+  await expect(memoryNav).toBeFocused();
+  await panel.getByRole("button", { name: "Task", exact: true }).press("Enter");
   await expect(
     panel.getByRole("button", { name: "Scan current page", exact: true }),
   ).toBeEnabled();

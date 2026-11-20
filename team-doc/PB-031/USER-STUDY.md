@@ -26,7 +26,7 @@ node --input-type=module -e "import { makeTextPdf } from './tests/fixtures/text-
 
 | 任务 | 观察和核对 |
 | --- | --- |
-| 1 | `Memory` → `Synthetic demonstration data` → `Load synthetic demo facts`。在表单标签页点扩展工具栏图标后，通过 `Task` → `Scan current page` 开始。建议显示 `Source`。暂停后有 `Paused` 文字，旧的填写授权被取消，重新继续后才能审阅和授权。`Undo last fill` 恢复邮箱的空白并保留手动改过的姓名。看键盘焦点是否可见、顺序是否可用，以及提示更新时焦点是否意外跳走。 |
+| 1 | `Memory` → `Synthetic demonstration data` → `Load synthetic demo facts`。在表单标签页点扩展工具栏图标后，通过 `Task` → `Scan current page` 开始。建议显示 `Source`。暂停后有 `Paused` 文字，旧的填写授权被取消，重新继续后才能审阅和授权。`Undo last fill` 恢复邮箱的空白并保留手动改过的姓名。看键盘焦点是否可见、顺序是否可用，以及提示更新时焦点是否意外跳走。如果试用者走 `Add information` 或 `Back to task`，观察焦点能否跟到目标标题，再按 `Tab` 继续操作。 |
 | 2 | 在原标签页通过 `Next step (manual navigation)` 前往下一页，再用 `Continue on current page`。授权复选框初始未选。显示条件字段并重新检查后，`Missing information` 出现一项，`Not inspected` 仍说明后续页面及新显示的字段需要检查。请参与者用自己的话区分「缺资料」和「还没检查」。 |
 | 3 | 从 `Memory` 选 `Document or image file`。导入预览列出两页，第二页提示没有内嵌文字。勾选第一页资料，将 `Whose imported information?` 选为 `My information`，`Keep confirmed facts` 选为 `Only this task`，再确认。`Continue on current page` 后检查候选值与页行来源。填写并 `Cancel` 后用 `Search facts or sources` 核对临时资料已清除。观察者记录参与者能否仅凭文字察觉第二页的解析限制。 |
 | 4 | `Memory` → `Add a fact` 后焦点应落到 `Value`，可用键盘回到 `Field` 选择 `status`。用 `Confirm and remember` 保存。重开侧栏后还能找到，用 `Forget this note` 删除后找不到。对照网页上的 `Current status`，追问网站原先读到的内容会怎样。 |

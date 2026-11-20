@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { browser } from "wxt/browser";
 import type { Fact, Memory, Snapshot, Task } from "@paperbridge/contracts";
 import { demoMemory } from "@paperbridge/test-fixtures";
@@ -39,11 +39,23 @@ export function App() {
   const [value, setValue] = useState("");
   const [subject, setSubject] = useState<Fact["subject"]>("self");
   const [temporary, setTemporary] = useState(false);
+  const workspaceHeading = useRef<HTMLHeadingElement>(null);
+  const focusWorkspaceHeading = useRef(false);
   const quickFactInput = useRef<HTMLInputElement>(null);
   const stop = useRef(false);
   const modelOperation = useRef<AbortController | null>(null);
   const [modelReady, setModelReady] = useState(false);
   const [modelRunning, setModelRunning] = useState(false);
+  useLayoutEffect(() => {
+    if (focusWorkspaceHeading.current) {
+      focusWorkspaceHeading.current = false;
+      workspaceHeading.current?.focus();
+    }
+  }, [view]);
+  function openWorkspace(destination: "Task" | "Memory") {
+    focusWorkspaceHeading.current = true;
+    setView(destination);
+  }
   function showModelStatus(status: LocalModelStatus) {
     if (status.phase === "preparing") setModelReady(false);
     if (status.phase === "ready") setModelReady(true);
@@ -308,7 +320,9 @@ export function App() {
       )}
       {view === "Task" && (
         <>
-          <h2>Work on this page</h2>
+          <h2 ref={workspaceHeading} tabIndex={-1}>
+            Work on this page
+          </h2>
           <ol className="workflow" aria-label="Steps to finish your form">
             <li>Scan the current form.</li>
             <li>Add any missing information.</li>
@@ -320,7 +334,7 @@ export function App() {
               information.
             </p>
           )}
-          <button onClick={() => setView("Memory")}>Add information</button>
+          <button onClick={() => openWorkspace("Memory")}>Add information</button>
           <button onClick={() => setView("PDF")}>Fill a PDF</button>
           <button
             className={
@@ -574,7 +588,9 @@ export function App() {
       )}
       {view === "Memory" && (
         <>
-          <h2>Your local memory</h2>
+          <h2 ref={workspaceHeading} tabIndex={-1}>
+            Your local memory
+          </h2>
           <ManualFindings revisionKey={JSON.stringify({ notes, temporaryIds, linked: sync?.notes, conflicts: sync?.conflicts })} />
           <ManualReview onRefresh={async () => { setConsent(false); await refresh(); }} />
           <div className="actions">
@@ -587,7 +603,7 @@ export function App() {
             >
               Add a fact
             </button>
-            <button onClick={() => setView("Task")}>Back to task</button>
+            <button onClick={() => openWorkspace("Task")}>Back to task</button>
           </div>
           <p>
             Enter one fact quickly, or import below. After saving, return to

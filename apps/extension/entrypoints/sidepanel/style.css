@@ -103,6 +103,7 @@ button.primary {
   width: 100%;
   border-color: #245e4b;
 }
+h2[tabindex="-1"]:focus-visible,
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
