@@ -1,8 +1,12 @@
 package com.paperbridge.android
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -74,12 +78,21 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+    private val pdfModel by viewModels<PdfViewModel> {
+        viewModelFactory {
+            initializer {
+                check(Build.VERSION.SDK_INT >= 35)
+                PdfViewModel(PdfFiles(applicationContext), repository)
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            PaperBridgeScreen(model, memoryModel, imageModel, syncModel) {
+            PaperBridgeScreen(model, memoryModel, imageModel, syncModel,
+                if (Build.VERSION.SDK_INT >= 35) pdfModel else null) {
                 startActivity(Intent(this, DiagnosticActivity::class.java))
             }
         }
@@ -100,10 +113,31 @@ internal fun PaperBridgeScreen(
     memoryModel: MemoryViewModel,
     imageModel: ImageImportViewModel? = null,
     syncModel: SyncViewModel? = null,
+    pdfModel: PdfViewModel? = null,
     openDiagnostics: () -> Unit,
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     val importState = imageModel?.state?.collectAsStateWithLifecycle()?.value
+    val pdfState = if (Build.VERSION.SDK_INT >= 35) pdfModel?.state?.collectAsStateWithLifecycle()?.value else null
+    val pdfOpen = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (Build.VERSION.SDK_INT >= 35) pdfModel?.picked(uri)
+    }
+    val pdfSave = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(PDF_MIME)) { uri ->
+        if (Build.VERSION.SDK_INT >= 35) pdfModel?.savedAs(uri)
+    }
+    val pickPdf: (PdfMode, PdfLocation?) -> Unit = { mode, location ->
+        if (Build.VERSION.SDK_INT >= 35 && pdfModel?.beginPicker(mode, location) == true) {
+            try {
+                pdfOpen.launch(arrayOf(PDF_MIME))
+            } catch (_: ActivityNotFoundException) {
+                pdfModel.pickerUnavailable()
+            }
+        }
+    }
+    val verifyPdfSource: ((PdfLocation) -> Unit)? = if (pdfModel == null) null else { location ->
+        model.select(TaskPage.MEMORY)
+        pickPdf(PdfMode.SOURCE, location)
+    }
     LifecycleResumeEffect(model) {
         model.enterForeground()
         imageModel?.enterForeground()
@@ -112,6 +146,7 @@ internal fun PaperBridgeScreen(
             model.leaveForeground()
             imageModel?.leaveForeground()
             syncModel?.leaveForeground()
+            if (Build.VERSION.SDK_INT >= 35) pdfModel?.leaveForeground()
         }
     }
     MaterialTheme {
@@ -138,16 +173,31 @@ internal fun PaperBridgeScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     when (state.page) {
-                        TaskPage.TASK -> TaskContent(state, model)
+                        TaskPage.TASK -> TaskContent(state, model, verifyPdfSource)
                         TaskPage.MEMORY -> {
-                            if (imageModel != null && importState != null) {
+                            val pdfIdle = pdfState == null || pdfState.phase == PdfPhase.IDLE
+                            val imageIdle = importState == null || importState.phase == ImportPhase.IDLE
+                            if (Build.VERSION.SDK_INT >= 35 && pdfModel != null && pdfState != null && imageIdle) {
+                                PdfContent(pdfModel, pdfState, model, state.manualTask, pickPdf, saveAs = {
+                                    pdfModel.beginSaveAs()?.let { filename ->
+                                        try {
+                                            pdfSave.launch(filename)
+                                        } catch (_: ActivityNotFoundException) {
+                                            pdfModel.pickerUnavailable()
+                                        }
+                                    }
+                                }) { scope.launch { scroll.animateScrollTo(0) } }
+                            } else if (Build.VERSION.SDK_INT < 35 && imageIdle) {
+                                Text("PDF 文字和填写需要 Android 15 或更高版本。")
+                            }
+                            if (imageModel != null && importState != null && pdfIdle) {
                                 ImageImportContent(imageModel, importState, state.manualTask, model) {
                                     scope.launch { scroll.animateScrollTo(0) }
                                 }
                             }
-                            if (importState == null || importState.phase == ImportPhase.IDLE) {
+                            if (imageIdle && (pdfIdle || pdfState.showMemory)) {
                                 MemoryContent(memoryModel, state.manualTask, model::addManualFact,
-                                    { model.endManualTask(); syncModel?.cancelSync() }, syncModel)
+                                    { model.endManualTask(); syncModel?.cancelSync() }, syncModel, verifyPdfSource)
                                 Text("临时草稿", style = MaterialTheme.typography.titleLarge)
                                 Text("草稿仅保留在当前运行的应用中。")
                                 OutlinedTextField(
@@ -183,7 +233,7 @@ internal fun PaperBridgeScreen(
 }
 
 @Composable
-private fun TaskContent(state: TaskUiState, model: TaskViewModel) {
+private fun TaskContent(state: TaskUiState, model: TaskViewModel, verifyPdfSource: ((PdfLocation) -> Unit)?) {
     val focus = LocalFocusManager.current
     Text("从短文提取地点", style = MaterialTheme.typography.titleLarge)
     OutlinedTextField(
@@ -233,11 +283,13 @@ private fun TaskContent(state: TaskUiState, model: TaskViewModel) {
         var source by remember(manual.id) { mutableStateOf<Source?>(null) }
         for (fact in manual.facts) {
             Text("${fact.key.label} · ${fact.value}")
-            if (fact.source.id.startsWith("image:")) {
+            if (fact.source.id.startsWith("image:") || fact.source.pdfLocation() != null) {
                 TextButton(onClick = { source = fact.source }) { Text("来源详情") }
             }
         }
-        source?.let { SourceDetails(it, null) { source = null } }
+        source?.let { selected ->
+            SourceDetails(selected, null, verifyPdfSource) { source = null }
+        }
         Button(onClick = { model.select(TaskPage.MEMORY) }) { Text("添加仅本次资料") }
         Button(onClick = model::endManualTask) { Text("结束手动任务") }
         Button(onClick = model::endManualTask) { Text("取消手动任务") }

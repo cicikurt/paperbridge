@@ -20,3 +20,11 @@ APK 位于 `apps/android/app/build/outputs/apk/debug/app-debug.apk`。先用 `ad
 3. 在「设置」查看模型状态。显示 `DOWNLOADABLE` 时点击下载。显示 `AVAILABLE` 后，在「当前任务」输入虚构样例 `The meeting is in Paris.`，点击「开始端侧提取」。成功时页面显示待核对的 `Paris`、来源、耗时和可读的模型版本。可从设置进入诊断页，另行运行 PB-006 的固定文本和图片样例。
 
 普通 APK 的构建、模拟器验收与可选真机补验见 [PB-018 验收清单](../../team-doc/PB-018/MILESTONE.md)。诊断样例的验收见 [PB-006 验收清单](../../team-doc/PB-006/MILESTONE.md)。
+
+## 在 Android 上处理 PDF
+
+在 Android 15（API 35）及以上打开「记忆」。选择「导入 PDF 文字」可逐页核对嵌入文字，选定事实、主体与保存范围。扫描页可改用图片识别或手动录入。已保存事实的「来源详情」可重选原件，应用按 SHA-256 核对后回到对应页。
+
+选择「填写 PDF 副本」，可为普通单行 AcroForm 文本输入值或选择已确认资料，再逐字段批准。首版支持可见 ASCII 字符、经过检查的 Helvetica 控件，以及新位置的副本保存和回读。加密、签名、XFA 和含活动内容的 PDF 会拒绝填写，其他类型或不合格控件会显示原因。
+
+原件、文件 URI 和副本留在设备端。记忆保存后可通过既有界面另行批准同步。现有手动功能和图片导入可继续在应用支持的旧版 Android 使用。[PB-038 技术调查与支持范围](../../team-doc/PB-038/README.md)
