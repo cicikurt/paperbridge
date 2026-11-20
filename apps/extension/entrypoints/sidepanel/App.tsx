@@ -13,6 +13,7 @@ import { localDebugBuild, requireLocalApp } from "../../lib/local-app";
 import { HubDiagnostic } from "./HubDiagnostic";
 import { DocumentImport } from "./DocumentImport";
 import { ManualReview } from "./ManualReview";
+import { ManualFindings } from "./ManualFindings";
 import { FormKnowledge } from "./FormKnowledge";
 import { FillablePdf } from "./FillablePdf";
 import { HubConflict, HubMemory, HubSettings } from "./HubSettings";
@@ -567,6 +568,7 @@ export function App() {
       {view === "Memory" && (
         <>
           <h2>Your local memory</h2>
+          <ManualFindings revisionKey={JSON.stringify({ notes, temporaryIds, linked: sync?.notes, conflicts: sync?.conflicts })} />
           <ManualReview onRefresh={async () => { setConsent(false); await refresh(); }} />
           <div className="actions">
             <button onClick={() => setView("PDF")}>Fill a PDF</button>
