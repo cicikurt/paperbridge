@@ -1,0 +1,185 @@
+{
+  "schemaVersion": 1,
+  "retrieved": "2026-11-19",
+  "evidence": [
+    {
+      "file": "canvas-followup-harfbuzz-src-ms-use-COPYING.txt",
+      "sourceUrl": "https://raw.githubusercontent.com/harfbuzz/harfbuzz/9cb1fee51069b206effb4736e443b038d230789d/src/ms-use/COPYING",
+      "revision": "9cb1fee51069b206effb4736e443b038d230789d",
+      "upstreamPath": "src/ms-use/COPYING",
+      "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+      "bytes": 1141,
+      "kind": "license",
+      "scope": "potential runtime component; source evidence not binary link proof"
+    },
+    {
+      "file": "canvas-followup-harfbuzz-test-COPYING.txt",
+      "sourceUrl": "https://raw.githubusercontent.com/harfbuzz/harfbuzz/9cb1fee51069b206effb4736e443b038d230789d/test/COPYING",
+      "revision": "9cb1fee51069b206effb4736e443b038d230789d",
+      "upstreamPath": "test/COPYING",
+      "sha256": "9b35b8485f69cd298fccbb3c40a827dc06cf1185553bef827903497d2944a8d7",
+      "bytes": 4370,
+      "kind": "license",
+      "scope": "test-or-tooling; not established linked into Windows canvas"
+    },
+    {
+      "file": "canvas-followup-harfbuzz-test-shape-data-aots-COPYING.txt",
+      "sourceUrl": "https://raw.githubusercontent.com/harfbuzz/harfbuzz/9cb1fee51069b206effb4736e443b038d230789d/test/shape/data/aots/COPYING",
+      "revision": "9cb1fee51069b206effb4736e443b038d230789d",
+      "upstreamPath": "test/shape/data/aots/COPYING",
+      "sha256": "f55f74bf740db07bb032a90aa74af4307adea3d489c1ccba12453cf0c0a764cb",
+      "bytes": 593,
+      "kind": "license",
+      "scope": "test-or-tooling; not established linked into Windows canvas"
+    },
+    {
+      "file": "canvas-followup-harfbuzz-test-shape-data-text-rendering-tests-COPYING.txt",
+      "sourceUrl": "https://raw.githubusercontent.com/harfbuzz/harfbuzz/9cb1fee51069b206effb4736e443b038d230789d/test/shape/data/text-rendering-tests/COPYING",
+      "revision": "9cb1fee51069b206effb4736e443b038d230789d",
+      "upstreamPath": "test/shape/data/text-rendering-tests/COPYING",
+      "sha256": "d24039e4d22c9bc72096f6174374539d92a3d6e1163938546ec59179fe095e6f",
+      "bytes": 584,
+      "kind": "license",
+      "scope": "test-or-tooling; not established linked into Windows canvas"
+    },
+    {
+      "file": "canvas-followup-harfbuzz-src-gen-use-table.py.txt",
+      "sourceUrl": "https://raw.githubusercontent.com/harfbuzz/harfbuzz/9cb1fee51069b206effb4736e443b038d230789d/src/gen-use-table.py",
+      "revision": "9cb1fee51069b206effb4736e443b038d230789d",
+      "upstreamPath": "src/gen-use-table.py",
+      "sha256": "64fc47c251ab98ac69f36e6cb3d410cae5e01c87311dcec20f5dec95ba4921a0",
+      "bytes": 15174,
+      "kind": "source-evidence",
+      "scope": "potential runtime component; source evidence not binary link proof"
+    },
+    {
+      "file": "canvas-followup-harfbuzz-src-hb-ot-shaper-use-table.hh.txt",
+      "sourceUrl": "https://raw.githubusercontent.com/harfbuzz/harfbuzz/9cb1fee51069b206effb4736e443b038d230789d/src/hb-ot-shaper-use-table.hh",
+      "revision": "9cb1fee51069b206effb4736e443b038d230789d",
+      "upstreamPath": "src/hb-ot-shaper-use-table.hh",
+      "sha256": "ba20ade85d6e49d2155ed0d96686aacdc462c711662226bde027499f5149dca3",
+      "bytes": 55727,
+      "kind": "source-evidence",
+      "scope": "potential runtime component; source evidence not binary link proof"
+    },
+    {
+      "file": "canvas-followup-skia-bazel-rbe-gce_linux-LICENSE.txt",
+      "sourceUrl": "https://raw.githubusercontent.com/google/skia/b94213a11b3a2edadfae89f0c57a7f4ab72772c9/bazel/rbe/gce_linux/LICENSE",
+      "revision": "b94213a11b3a2edadfae89f0c57a7f4ab72772c9",
+      "upstreamPath": "bazel/rbe/gce_linux/LICENSE",
+      "sha256": "fd112c80352fc42a60f051012c6b9adef055123e395dece30fa8f44880f39e96",
+      "bytes": 11340,
+      "kind": "license",
+      "scope": "test-or-tooling; not established linked into Windows canvas"
+    },
+    {
+      "file": "canvas-followup-skia-include-third_party-vulkan-LICENSE.txt",
+      "sourceUrl": "https://raw.githubusercontent.com/google/skia/b94213a11b3a2edadfae89f0c57a7f4ab72772c9/include/third_party/vulkan/LICENSE",
+      "revision": "b94213a11b3a2edadfae89f0c57a7f4ab72772c9",
+      "upstreamPath": "include/third_party/vulkan/LICENSE",
+      "sha256": "e59bb5c5c6ba426a9ac4ba9fe667ad14c5166b12aa25be8af1d122b14fbe2e36",
+      "bytes": 1635,
+      "kind": "license",
+      "scope": "optional Vulkan headers; linked use not established"
+    },
+    {
+      "file": "canvas-followup-skia-modules-canvaskit-npm_build-LICENSE.txt",
+      "sourceUrl": "https://raw.githubusercontent.com/google/skia/b94213a11b3a2edadfae89f0c57a7f4ab72772c9/modules/canvaskit/npm_build/LICENSE",
+      "revision": "b94213a11b3a2edadfae89f0c57a7f4ab72772c9",
+      "upstreamPath": "modules/canvaskit/npm_build/LICENSE",
+      "sha256": "d27678cba0d529e77201e2d2a053628143e986aad8f1e77f7039ad4366c8f978",
+      "bytes": 1635,
+      "kind": "license",
+      "scope": "test-or-tooling; not established linked into Windows canvas"
+    },
+    {
+      "file": "canvas-followup-skia-modules-skcms-LICENSE.txt",
+      "sourceUrl": "https://raw.githubusercontent.com/google/skia/b94213a11b3a2edadfae89f0c57a7f4ab72772c9/modules/skcms/LICENSE",
+      "revision": "b94213a11b3a2edadfae89f0c57a7f4ab72772c9",
+      "upstreamPath": "modules/skcms/LICENSE",
+      "sha256": "e59bb5c5c6ba426a9ac4ba9fe667ad14c5166b12aa25be8af1d122b14fbe2e36",
+      "bytes": 1635,
+      "kind": "license",
+      "scope": "potential runtime component; source evidence not binary link proof"
+    },
+    {
+      "file": "canvas-followup-skia-third_party-etc1-LICENSE.txt",
+      "sourceUrl": "https://raw.githubusercontent.com/google/skia/b94213a11b3a2edadfae89f0c57a7f4ab72772c9/third_party/etc1/LICENSE",
+      "revision": "b94213a11b3a2edadfae89f0c57a7f4ab72772c9",
+      "upstreamPath": "third_party/etc1/LICENSE",
+      "sha256": "5366e97b4478f15a1e2fd7e6094337426597df28de50cd9fed3f2e7e87f1229e",
+      "bytes": 9233,
+      "kind": "license",
+      "scope": "Skia BUILD.gn puts etc1.cpp in test_lib(etc1); no Windows canvas runtime linkage established"
+    },
+    {
+      "file": "canvas-followup-skia-third_party-expat-LICENSE.txt",
+      "sourceUrl": "https://raw.githubusercontent.com/google/skia/b94213a11b3a2edadfae89f0c57a7f4ab72772c9/third_party/expat/LICENSE",
+      "revision": "b94213a11b3a2edadfae89f0c57a7f4ab72772c9",
+      "upstreamPath": "third_party/expat/LICENSE",
+      "sha256": "cca48bacd6e7ed63f00b42a346bcc8549a460b41efe75d93db350fc882f54dca",
+      "bytes": 1635,
+      "kind": "license",
+      "scope": "potential runtime component; source evidence not binary link proof"
+    },
+    {
+      "file": "canvas-followup-skia-third_party-harfbuzz-LICENSE.txt",
+      "sourceUrl": "https://raw.githubusercontent.com/google/skia/b94213a11b3a2edadfae89f0c57a7f4ab72772c9/third_party/harfbuzz/LICENSE",
+      "revision": "b94213a11b3a2edadfae89f0c57a7f4ab72772c9",
+      "upstreamPath": "third_party/harfbuzz/LICENSE",
+      "sha256": "cca48bacd6e7ed63f00b42a346bcc8549a460b41efe75d93db350fc882f54dca",
+      "bytes": 1635,
+      "kind": "license",
+      "scope": "potential runtime component; source evidence not binary link proof"
+    },
+    {
+      "file": "canvas-followup-skia-third_party-wuffs-LICENSE.txt",
+      "sourceUrl": "https://raw.githubusercontent.com/google/skia/b94213a11b3a2edadfae89f0c57a7f4ab72772c9/third_party/wuffs/LICENSE",
+      "revision": "b94213a11b3a2edadfae89f0c57a7f4ab72772c9",
+      "upstreamPath": "third_party/wuffs/LICENSE",
+      "sha256": "e59bb5c5c6ba426a9ac4ba9fe667ad14c5166b12aa25be8af1d122b14fbe2e36",
+      "bytes": 1635,
+      "kind": "license",
+      "scope": "potential runtime component; source evidence not binary link proof"
+    },
+    {
+      "file": "canvas-followup-skia-third_party-harfbuzz-BUILD.gn.txt",
+      "sourceUrl": "https://raw.githubusercontent.com/google/skia/b94213a11b3a2edadfae89f0c57a7f4ab72772c9/third_party/harfbuzz/BUILD.gn",
+      "revision": "b94213a11b3a2edadfae89f0c57a7f4ab72772c9",
+      "upstreamPath": "third_party/harfbuzz/BUILD.gn",
+      "sha256": "cb22474a32a1254284c1c03039495bfa92c3b2db91e0d85c3f77e011455b5a59",
+      "bytes": 17804,
+      "kind": "source-evidence",
+      "scope": "potential runtime component; source evidence not binary link proof"
+    },
+    {
+      "file": "canvas-followup-skia-modules-skcms-BUILD.gn.txt",
+      "sourceUrl": "https://raw.githubusercontent.com/google/skia/b94213a11b3a2edadfae89f0c57a7f4ab72772c9/modules/skcms/BUILD.gn",
+      "revision": "b94213a11b3a2edadfae89f0c57a7f4ab72772c9",
+      "upstreamPath": "modules/skcms/BUILD.gn",
+      "sha256": "c9ee11ae4a0c528fdb360853f309abbd829ce336a853d1d289459990619a39b7",
+      "bytes": 2297,
+      "kind": "source-evidence",
+      "scope": "potential runtime component; source evidence not binary link proof"
+    },
+    {
+      "file": "canvas-followup-skia-BUILD.gn.txt",
+      "sourceUrl": "https://raw.githubusercontent.com/google/skia/b94213a11b3a2edadfae89f0c57a7f4ab72772c9/BUILD.gn",
+      "revision": "b94213a11b3a2edadfae89f0c57a7f4ab72772c9",
+      "upstreamPath": "BUILD.gn",
+      "sha256": "43a11b81133d51e978da3922f3057599d1964a1bd98c7fff976b0083b1b8c014",
+      "bytes": 118731,
+      "kind": "source-evidence",
+      "scope": "potential runtime component; source evidence not binary link proof"
+    }
+  ],
+  "treeSearch": {
+    "method": "GitHub git/trees recursive at each fixed revision; truncated=false for both responses",
+    "fileNamePrefixes": [
+      "COPYING",
+      "LICENSE",
+      "NOTICE"
+    ],
+    "limitation": "Named-notice search is not exhaustive per-source copyright/embedded-data review."
+  }
+}

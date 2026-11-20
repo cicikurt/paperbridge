@@ -909,6 +909,13 @@
           "sourceUrl": "https://raw.githubusercontent.com/google/skia/b94213a11b3a2edadfae89f0c57a7f4ab72772c9/DEPS",
           "upstreamCommit": "4627c0f8ddec93d8b25f2e24e6d7055a23b92691",
           "evidence": "Partial fixed-version Skia component notice collection: 18 full upstream notice files with original URL, SHA256 and byte length retained per section. Canvas source gitlink pins Skia b94213a11b3a2edadfae89f0c57a7f4ab72772c9; all 12 vendored component revisions match its DEPS and the exact installed canvas SBOM. Original bytes independently verified against native-audit/evidence-index.json. This is not complete static-link/per-file attribution coverage; keep reviewLimitations."
+        },
+        {
+          "path": "canvas-1.1.1-NESTED-NOTICES.txt",
+          "sha256": "463c884b7170f943d4ae01654302c1c15c424b9061dbd67ea6e2d81dac4c9adc",
+          "sourceUrl": "https://raw.githubusercontent.com/google/skia/b94213a11b3a2edadfae89f0c57a7f4ab72772c9/BUILD.gn",
+          "upstreamCommit": "4627c0f8ddec93d8b25f2e24e6d7055a23b92691",
+          "evidence": "Partial nested component notices: exact HarfBuzz ms-use Microsoft MIT, Skia skcms and third_party expat/harfbuzz/wuffs full notices. Each section retains original source URL, SHA256 and byte length; original bytes verified against native-audit/canvas-followup-index.json. Revisions match the fixed canvas Skia gitlink/DEPS; generated USE-table and GN build sources establish source-level relevance, not full binary linkage coverage. Test assets/toolchain notices excluded. Keep reviewLimitations."
         }
       ]
     },
@@ -933,6 +940,13 @@
           "sourceUrl": "https://raw.githubusercontent.com/rolldown/rolldown/b9c75ddc8bd50f2c1a4c7be0b548bdab5cba85ab/THIRD-PARTY-LICENSE",
           "upstreamCommit": "b9c75ddc8bd50f2c1a4c7be0b548bdab5cba85ab",
           "evidence": "Exact npm native-package SLSA provenance resolvedDependencies commit equals b9c75ddc8bd50f2c1a4c7be0b548bdab5cba85ab and its subject SHA512 matches registry dist.integrity. Full official THIRD-PARTY-LICENSE retained. Provenance contents/digest checked, not independent Sigstore verification. These notices do not establish every statically linked dependency license."
+        },
+        {
+          "path": "rolldown-1.2.19-DIRECT-CRATE-NOTICES.txt",
+          "sha256": "b6b693196bf00449e73909c039ed434737251e9eb30cdbf273273e5f78df92bd",
+          "sourceUrl": "https://raw.githubusercontent.com/rolldown/rolldown/b9c75ddc8bd50f2c1a4c7be0b548bdab5cba85ab/crates/rolldown/Cargo.toml",
+          "upstreamCommit": "b9c75ddc8bd50f2c1a4c7be0b548bdab5cba85ab",
+          "evidence": "18 selected normal direct registry dependencies from this fixed manifest. Downloaded exact crate archives match Cargo.lock SHA256; 33 complete root license/notice texts retained with source archive URL and checksums. No downloaded code executed. This is not a complete transitive or statically linked component inventory. Evidence and offline verification under native-audit/rolldown-crates."
         }
       ]
     },

@@ -16,9 +16,11 @@ import {
 } from "@paperbridge/contracts";
 import { MemoryStore } from "./memory";
 import { ManualReviewSession } from "./manual-review-store";
+import { ManualFindingsSession } from "./manual-findings-store";
 import { hubHostPattern } from "./hub-origin";
 const db = new MemoryStore();
 const manualReview = new ManualReviewSession(db);
+const manualFindings = new ManualFindingsSession(db);
 export { db as memoryStore };
 let transientNotes: Memory[] = [];
 let transientTask: Task | undefined;
@@ -131,6 +133,10 @@ export function invalidateLiveTask() {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- The existing message payload shape varies by action.
 export async function handle(action: string, payload: any = {}, syncRunning = false) {
   switch (action) {
+    case "findings-scan":
+      return manualFindings.scan();
+    case "findings-review":
+      return manualFindings.review(payload);
     case "review-scan":
       return manualReview.scan();
     case "review-apply": {
@@ -155,6 +161,7 @@ export async function handle(action: string, payload: any = {}, syncRunning = fa
     }
     case "recover":
       manualReview.clear();
+      manualFindings.clear();
       transientTaskUsed = false;
       transientTask = undefined;
       transientNotes = [];
@@ -204,6 +211,7 @@ export async function handle(action: string, payload: any = {}, syncRunning = fa
     }
     case "forget": {
       manualReview.clear();
+      manualFindings.clear();
       if (transientNotes.some((n) => n.id === payload.id)) {
         const t = await current();
         transientNotes = transientNotes.filter((n) => n.id !== payload.id);
@@ -221,6 +229,7 @@ export async function handle(action: string, payload: any = {}, syncRunning = fa
     }
     case "erase":
       manualReview.clear();
+      manualFindings.clear();
       await db.erase();
       transientTaskUsed = false;
       transientTask = undefined;
