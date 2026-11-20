@@ -26,7 +26,7 @@ const snapshot: Snapshot = {
   fields: [
     {
       id: "field",
-      label: "Name",
+      label: "Full legal name",
       type: "text",
       value: "",
       options: [],
@@ -143,6 +143,34 @@ it("prepares via Firebase SDK before generating and constrains text/JSON output"
     "ready",
     "generating",
   ]);
+});
+it("omits rule-resolved fields while keeping their facts available for ambiguous labels", async () => {
+  const resolved = { ...snapshot.fields[0]!, id: "resolved", label: "Name" };
+  const mixed = { ...snapshot, fields: [resolved, ...snapshot.fields] };
+
+  expect(await infer(mixed, [demoMemory])).toEqual([
+    { fieldId: "field", factId: "demo-name" },
+  ]);
+  const prompt = sdk.generate.mock.calls[0]![0] as string;
+  const payload: unknown = JSON.parse(prompt.slice(prompt.indexOf("\n") + 1));
+  expect(payload).toMatchObject({
+    fields: [{ id: "field", label: "Full legal name", options: [] }],
+    facts: expect.arrayContaining([expect.objectContaining({ id: "demo-name" })]),
+  });
+
+  sdk.generate.mockResolvedValueOnce(
+    answer([{ fieldId: resolved.id, factId: "demo-name" }]),
+  );
+  await expect(infer(mixed, [demoMemory])).rejects.toThrow(
+    "Unknown field or fact ID",
+  );
+});
+it("skips the SDK when all blank fields already have rule-based proposals", async () => {
+  const resolved = { ...snapshot.fields[0]!, label: "Name" };
+  await expect(
+    infer({ ...snapshot, fields: [resolved] }, [demoMemory]),
+  ).rejects.toThrow("No unresolved fields");
+  expect(sdk.getModel).not.toHaveBeenCalled();
 });
 it("allows downloads longer than generation deadline and reports progress without inferring", async () => {
   vi.useFakeTimers();

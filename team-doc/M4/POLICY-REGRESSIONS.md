@@ -1,5 +1,7 @@
 # Policy regression evidence
 
+The 2026-11-20 [Chrome acceptance record](../PB-031/VALIDATION.md#pb-005pb-012pb-030-的-chrome-端侧实测) covers real Firebase on-device matching and cancellation during generation. It records the consent state, the page values and the observation window after stopping.
+
 These tests exercise policy boundaries; they do not demonstrate successful Firebase on-device model inference. Model availability, SDK response, browser API and DOM unit mocks are explicitly different from the packaged Chromium runs.
 
 ## Added adversarial coverage

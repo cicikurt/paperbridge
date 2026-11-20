@@ -491,16 +491,22 @@ export function App() {
                         signal,
                       ),
                     );
-                    setTask(
-                      await request("model-plan", {
-                        taskId: input.task.id,
-                        epoch: input.task.epoch,
-                        mappings,
-                        snapshotToken: JSON.stringify(input.snapshot),
-                      }),
+                    const updated = await request<Task>("model-plan", {
+                      taskId: input.task.id,
+                      epoch: input.task.epoch,
+                      mappings,
+                      snapshotToken: JSON.stringify(input.snapshot),
+                    });
+                    const previousFields = new Set(
+                      input.task.proposals.map((proposal) => proposal.fieldId),
                     );
+                    setTask(updated);
                     setConsent(false);
-                    setMessage("On-device suggestions ready for review.");
+                    setMessage(
+                      updated.proposals.some((proposal) => !previousFields.has(proposal.fieldId))
+                        ? "On-device suggestions ready for review."
+                        : "Local AI found no additional suggestions. Review the remaining fields manually.",
+                    );
                   })
                 }
               >
