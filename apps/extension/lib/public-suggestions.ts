@@ -2,6 +2,11 @@ export const MEASUREMENT_SANDBOX = "allow-same-origin";
 export const SUGGESTIONS_SANDBOX =
   "allow-popups allow-popups-to-escape-sandbox";
 const tags = new Set(["style", "div", "span", "a", "svg", "path"]);
+const svgNamespace = "http://www.w3.org/2000/svg";
+const circleGeometry = new Set(["cx", "cy", "r"]);
+const svgNumber = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
+const groundingRedirect =
+  /^https:\/\/vertexaisearch\.cloud\.google\.com\/grounding-api-redirect\/[A-Za-z0-9_-]+={0,2}$/;
 const attributes = new Set([
   "class",
   "id",
@@ -44,16 +49,25 @@ export function suggestionDocument(html: unknown): string | undefined {
   if (/animation|transition|keyframes|@import|url\s*\(|\\|\/\*/i.test(css))
     return;
   if (
-    [...template.content.querySelectorAll("*")].some(
-      (element) =>
-        !tags.has(element.localName) ||
-        [...element.attributes].some(
-          ({ name }) =>
-            !attributes.has(name.toLowerCase()) ||
-            (["href", "target", "rel"].includes(name) &&
-              element.localName !== "a"),
-        ),
-    )
+    [...template.content.querySelectorAll("*")].some((element) => {
+      const circle =
+        element.namespaceURI === svgNamespace && element.localName === "circle";
+      if (!circle && !tags.has(element.localName)) return true;
+      return [...element.attributes].some(({ name, value }) => {
+        if (circle && circleGeometry.has(name)) {
+          const number = Number(value);
+          return (
+            !svgNumber.test(value) ||
+            !Number.isFinite(number) ||
+            (name === "r" && number < 0)
+          );
+        }
+        return (
+          !attributes.has(name.toLowerCase()) ||
+          (["href", "target", "rel"].includes(name) && element.localName !== "a")
+        );
+      });
+    })
   )
     return;
   const links = [...template.content.querySelectorAll("a")];
@@ -61,15 +75,17 @@ export function suggestionDocument(html: unknown): string | undefined {
     !links.length ||
     links.some((link) => {
       const url = URL.parse(link.getAttribute("href") ?? "");
+      if (!url) return true;
+      const directSearch =
+        ["www.google.com", "google.com"].includes(url.hostname) &&
+        url.pathname === "/search" &&
+        !!url.searchParams.get("q")?.trim();
       return (
-        !url ||
         url.protocol !== "https:" ||
         !!url.username ||
         !!url.password ||
-        !["www.google.com", "google.com"].includes(url.hostname) ||
         url.port !== "" ||
-        url.pathname !== "/search" ||
-        !url.searchParams.get("q")?.trim() ||
+        (!directSearch && !groundingRedirect.test(url.href)) ||
         link.rel
           .split(/\s+/)
           .some((token) => token.toLowerCase() === "opener") ||
