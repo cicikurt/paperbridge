@@ -12,6 +12,7 @@ import {
   type SyncPushResult,
 } from "@paperbridge/contracts";
 import { validPushBytes } from "./hub-transport";
+import { type ProtectedStorage, vaultTable } from "./protected-storage";
 import type {
   FrozenOperation,
   PendingOperation,
@@ -39,7 +40,7 @@ export class MemoryStore extends Dexie {
   noteSync!: Table<NoteSync, [string, string]>;
   syncConflicts!: Table<SyncConflict, [string, string]>;
   meta!: Table<{ id: string; value: number }, string>;
-  constructor(name = "paperbridge") {
+  constructor(name = "paperbridge", protection?: ProtectedStorage) {
     super(name);
     this.version(1).stores({ notes: "id,revision", tasks: "id" });
     this.version(2)
@@ -90,6 +91,10 @@ export class MemoryStore extends Dexie {
       .upgrade((tx) =>
         tx.table("outbox").toCollection().modify({ kind: "push" }),
       );
+    if (protection) {
+      this.version(5).stores({ [vaultTable]: "id" });
+      this.use(protection.middleware());
+    }
   }
 
   private syncTransaction<T>(work: () => Promise<T>) {
@@ -199,6 +204,15 @@ export class MemoryStore extends Dexie {
         fact,
       })),
     );
+  }
+
+  async restoreProtectedNotes(notes: Memory[]) {
+    await this.syncTransaction(async () => {
+      const existing = await Promise.all(this.tables.filter((table) => table.name !== vaultTable)
+        .map((table) => table.count()));
+      if (existing.some(Boolean)) throw new Error("Restore requires a fresh, empty PaperBridge profile.");
+      for (const note of notes) await this.putNote(note);
+    });
   }
 
   private async invalidateTasks() {

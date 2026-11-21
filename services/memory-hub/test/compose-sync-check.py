@@ -22,6 +22,8 @@ private = work / 'private'
 private.mkdir(parents=True, exist_ok=True)
 image = os.environ.get('PB_SYNC_IMAGE', 'paperbridge/memory-hub:pb023-acceptance')
 port = int(os.environ.get('PB_SYNC_PORT', '18443'))
+protected = os.environ.get('PB_SYNC_PROTECTED') == '1'
+openssl = os.environ.get('PB_SYNC_OPENSSL') if protected else None
 
 
 def run(command, *, check=True, timeout=120):
@@ -49,6 +51,8 @@ else:
     private.chmod(0o700)
 for name in ['db-password', 'migrate-password', 'hub-password']:
     (private / name).write_text(secrets.token_hex(32), encoding='utf-8')
+if protected:
+    (private / 'data-key').write_text(secrets.token_hex(32), encoding='utf-8')
 
 override = work / 'acceptance.yml'
 override.write_text(f'''services:
@@ -66,9 +70,14 @@ override.write_text(f'''services:
 ''', encoding='utf-8')
 environment = work / 'acceptance.env'
 environment.write_text(f'PB_HUB_SECRET_DIR={private.as_posix()}\nPB_HUB_HOST=localhost\n'
-                       'PB_HUB_BIND=127.0.0.1\nPB_HUB_PROXY_IP=172.30.23.10\nPB_HUB_SUBNET=172.30.23.0/24\n', encoding='utf-8')
+                       f'PB_HUB_BIND=127.0.0.1\nPB_HUB_PROXY_IP=172.30.{42 if protected else 23}.10\n'
+                       f'PB_HUB_SUBNET=172.30.{42 if protected else 23}.0/24\n'
+                       f'PB_HUB_DATA_KEY_FILE={(private / "data-key").as_posix()}\n', encoding='utf-8')
 compose = ['docker', 'compose', '-p', project, '-f', 'infra/compose.hub.yml',
-           '-f', 'infra/compose.pairing.yml', '-f', str(override), '--env-file', str(environment)]
+           '-f', 'infra/compose.pairing.yml']
+if protected:
+    compose += ['-f', 'infra/compose.protected-storage.yml']
+compose += ['-f', str(override), '--env-file', str(environment)]
 ca = work / 'root.crt'
 results = []
 owned = False
@@ -121,12 +130,58 @@ def paired(label):
     return device
 
 
-def sql(statement):
-    result = run(compose + ['exec', '-T', 'db', 'psql', '-U', 'postgres', '-d', 'paperbridge', '-v', 'ON_ERROR_STOP=1', '-c', statement])
+def sql(statement, database='paperbridge'):
+    result = run(compose + ['exec', '-T', 'db', 'psql', '-U', 'postgres', '-d', database, '-v', 'ON_ERROR_STOP=1', '-c', statement])
     return result.stdout
 
 
-def android_check(serial, matrix_epoch=None):
+def stage_backup(database):
+    exec_db = compose + ['exec', '-T', 'db']
+    archive = f'/tmp/{database}.dump'
+    run(exec_db + ['pg_dump', '-U', 'postgres', '-d', 'paperbridge', '-Fc', '-f', archive,
+                   '--exclude-table-data=hub.device_credentials', '--exclude-table-data=hub.pairing_codes'])
+    if openssl:
+        wrap_and_check_archive(database, archive)
+    run(exec_db + ['createdb', '-U', 'postgres', database])
+    run(exec_db + ['pg_restore', '--single-transaction', '--exit-on-error', '-U', 'postgres', '-d', database, archive])
+
+
+def wrap_and_check_archive(database, archive):
+    cert = private / 'backup-recovery.crt'
+    key = private / 'backup-recovery.key'
+    if not cert.exists():
+        run([openssl, 'req', '-x509', '-newkey', 'rsa:3072', '-noenc', '-subj', '/CN=PB042-Synthetic',
+             '-keyout', str(key), '-out', str(cert)])
+    original = private / f'{database}.dump'
+    encrypted = private / f'{database}.cms'
+    damaged = private / 'damaged.cms'
+    restored = private / 'verified.dump'
+    run(compose + ['cp', f'db:{archive}', str(original)])
+    try:
+        run([openssl, 'cms', '-encrypt', '-aes-256-gcm', '-binary', '-outform', 'DER', '-in', str(original),
+             '-out', str(encrypted), '-recip', str(cert), '-keyopt', 'rsa_padding_mode:oaep',
+             '-keyopt', 'rsa_oaep_md:sha256'])
+        decrypt = [openssl, 'cms', '-decrypt', '-binary', '-inform', 'DER', '-recip', str(cert),
+                   '-inkey', str(key), '-out', str(restored), '-in']
+        damaged.write_bytes(encrypted.read_bytes()[:-4])
+        assert run(decrypt + [str(damaged)], check=False).returncode != 0
+        assert run([openssl, 'cms', '-decrypt', '-inform', 'DER', '-in', str(encrypted), '-out', str(restored)],
+                   check=False).returncode != 0
+        run(decrypt + [str(encrypted)])
+        assert original.read_bytes() == restored.read_bytes()
+        run(compose + ['cp', str(restored), f'db:{archive}'])
+    finally:
+        for candidate in [original, damaged, restored]:
+            candidate.unlink(missing_ok=True)
+
+
+def activate(database, state):
+    return run(compose + ['run', '--rm', '--no-deps', '-T', '-e', f'PGDATABASE={database}', 'migrate',
+                          'node', 'dist/pairing-admin.js', 'activate-restored-vault', str(state['vaultEpoch']),
+                          state['highWatermark'], state['vaultFingerprint'], '--confirm-isolated-copy'], check=False)
+
+
+def android_check(serial, matrix_epoch=None, read_chrome=False):
     if not re.fullmatch(r'emulator-[0-9]+', serial):
         raise ValueError('PB_SYNC_ANDROID_SERIAL must be the dedicated test emulator serial')
     adb = str(Path(os.environ['ANDROID_HOME']) / 'platform-tools' / ('adb.exe' if os.name == 'nt' else 'adb'))
@@ -148,7 +203,7 @@ def android_check(serial, matrix_epoch=None):
         run(target + ['install', '-r', 'apps/android/app/build/outputs/apk/debug/app-debug.apk'])
         run(target + ['install', '-r', 'apps/android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk'])
         codes = []
-        label_prefix = 'android' if matrix_epoch is None else 'android-epoch'
+        label_prefix = 'android-chrome' if read_chrome else 'android' if matrix_epoch is None else 'android-epoch'
         for label in [f'{label_prefix}-peer', f'{label_prefix}-app']:
             run(compose + cli + ['issue-code', f'/evidence/{label}-code.json'])
             codes.append(json.loads((private / f'{label}-code.json').read_text())['code'])
@@ -184,8 +239,10 @@ def android_check(serial, matrix_epoch=None):
             arguments = ['-e', 'pb026Port', str(port)]
             if matrix_epoch is None:
                 test = 'com.paperbridge.android.SyncLiveResponseTest#realComposeReviewRestoresAHubTombstone'
-                arguments += ['-e', 'pb026Live', 'true', '-e', 'pb026Epoch', '2']
-                evidence = 'android-live.txt'
+                arguments += ['-e', 'pb026Live', 'true', '-e', 'pb026Epoch', '3' if read_chrome else '2']
+                if read_chrome:
+                    arguments += ['-e', 'pb042ReadChrome', 'true']
+                evidence = 'android-read-chrome.txt' if read_chrome else 'android-live.txt'
             else:
                 test = 'com.paperbridge.android.SyncLiveResponseTest#allOldHubResponsesStayIsolatedAfterEpochChange'
                 persisted = str(uuid4())
@@ -250,6 +307,21 @@ try:
     assert receipts[0] == receipts[1] and receipts[0][0] == 200
     assert receipts[0][1]['serverRevision'] == 1
     assert request('/v1/sync/pull?vaultEpoch=1', b)[0] == 200
+    if protected:
+        assert "sealed\n" in sql("SELECT CASE WHEN length(sealed_body)>28 AND markdown='' AND facts='[]'::jsonb "
+                                 "THEN 'sealed' ELSE 'unprotected' END FROM hub.notes WHERE note_id='https-note'")
+        mirrored = request('/v1/sync/note?vaultEpoch=1&noteId=https-note', b)[1]['memory']
+        assert mirrored['facts'] == original['memory']['facts'] and mirrored['markdown'] == original['memory']['markdown']
+        missing_key = run(compose + ['run', '--rm', '--no-deps', '-T', '-e', 'PB_HUB_DATA_KEY_FILE=', 'hub'], check=False)
+        assert missing_key.returncode != 0 and 'Memory Hub startup failed' in missing_key.stderr
+        wrong = private / 'wrong-key'
+        wrong.write_text(secrets.token_hex(32), encoding='utf-8')
+        wrong_key = run(compose + ['run', '--rm', '--no-deps', '-T', '-v', f'{wrong.as_posix()}:/run/wrong-key:ro',
+                                   '-e', 'PB_HUB_DATA_KEY_FILE=/run/wrong-key', 'hub'], check=False)
+        assert wrong_key.returncode != 0 and 'Memory Hub startup failed' in wrong_key.stderr
+        assert request('/health')[0] == 200
+        stage_backup('pb042_before_delete')
+        passed('protected PostgreSQL rows hold ciphertext, HTTPS preserves facts and source, missing and wrong keys block startup')
     deletion = {**original, 'opId': 'https-delete', 'baseRevision': 1, 'memory': {**original['memory'], 'revision': 8, 'deleted': True, 'markdown': '', 'facts': []}}
     assert request('/v1/sync/push', a, deletion)[0] == 200
     assert request('/v1/sync/push', b, {**original, 'deviceId': b['deviceId'], 'opId': 'https-resurrect'})[0] == 409
@@ -257,6 +329,36 @@ try:
     deleted = next(c for c in page[1]['changes'] if c['noteId'] == 'https-note')['memory']
     assert deleted['deleted'] and deleted['facts'] == [] and deleted['markdown'] == ''
     passed('CLI-issued pairing for two devices, real HTTPS concurrent push/replay, pull, tombstone and resurrection rejection')
+    if protected:
+        checkpoint = json.loads(run(compose + cli + ['backup-checkpoint']).stdout)
+        assert activate('pb042_before_delete', checkpoint).returncode != 0
+        assert "kept\n" in sql("SELECT CASE WHEN NOT deleted THEN 'kept' ELSE 'changed' END FROM hub.notes "
+                              "WHERE note_id='https-note'", 'pb042_before_delete')
+        # Include a retained document to prove the current copy has readable authenticated content.
+        marker = 'PB042_HUB_NEW_WAL_MARKER_FC27'
+        facts = [{**original['memory']['facts'][0], 'value': marker}]
+        retained = {**original, 'opId': 'pb042-keep', 'noteId': 'pb042-retained',
+                    'memory': {**original['memory'], 'id': 'pb042-retained', 'facts': facts,
+                               'markdown': '# Memory\n\n```json\n' + json.dumps(facts) + '\n```\n'}}
+        assert request('/v1/sync/push', a, retained)[0] == 200
+        scan = run(compose + ['exec', '-T', 'db', 'grep', '-aFrl', marker, '/var/lib/postgresql/data/pg_wal'], check=False)
+        assert scan.returncode == 1 and not scan.stderr
+        passed('new protected note canary does not appear in actual PostgreSQL WAL files')
+        checkpoint = json.loads(run(compose + cli + ['backup-checkpoint']).stdout)
+        stage_backup('pb042_after_delete')
+        activated = activate('pb042_after_delete', checkpoint)
+        assert activated.returncode == 0 and json.loads(activated.stdout)['devicesMustPairAgain']
+        assert "clean\n" in sql("SELECT CASE WHEN (SELECT count(*) FROM hub.device_credentials)=0 AND "
+                                  "(SELECT count(*) FROM hub.pairing_codes)=0 AND (SELECT count(*) FROM hub.receipts)=0 AND "
+                                  "(SELECT deleted AND sealed_body IS NULL FROM hub.notes WHERE note_id='https-note') "
+                                  "THEN 'clean' ELSE 'stale' END", 'pb042_after_delete')
+        run(compose + ['exec', '-T', 'db', 'dropdb', '-U', 'postgres', 'pb042_before_delete'])
+        run(compose + ['exec', '-T', 'db', 'rm', '-f', '/tmp/pb042_before_delete.dump'])
+        if openssl:
+            (private / 'pb042_before_delete.cms').unlink()
+            passed('CMS AES-GCM whole archive decrypts with separated recovery key; missing key and damaged archive fail before import')
+        passed('isolated PostgreSQL restore rejects the pre-delete checkpoint, accepts current copy and discards old authorizations')
+        page = request('/v1/sync/pull?vaultEpoch=1&after=0&limit=50', b)
 
     try:
         request('/health', trust=False)
@@ -280,11 +382,23 @@ try:
                             "const r=await fetch('http://hub:3000/v1/sync/pull?vaultEpoch=1',{headers:{'X-Forwarded-Proto':'https'}});if(r.status!==403)process.exit(1)"])
     assert direct.returncode == 0
     revoked, expired = paired('revoked'), paired('expired')
+    if protected:
+        retained_path = '/v1/sync/note?vaultEpoch=1&noteId=pb042-retained'
+        downloaded = request(retained_path, revoked)[1]['memory']
+        assert downloaded['facts'] == retained['memory']['facts']
+        assert downloaded['markdown'] == retained['memory']['markdown']
     run(compose + cli + ['revoke', revoked['deviceId']])
     sql("UPDATE hub.device_credentials SET created_at=clock_timestamp()-interval '31 days', expires_at=clock_timestamp()-interval '2 days' WHERE device_id='" + expired['deviceId'] + "'")
     assert request('/v1/sync/pull?vaultEpoch=1', revoked)[0] == 401
     assert request('/v1/sync/pull?vaultEpoch=1', expired)[0] == 401
     passed('real TLS rejects untrusted CA/wrong identity; sync rejects absent/wrong/revoked/expired credentials, spoofed proxy, unknown fields and >1 MiB')
+    if protected:
+        replacement = paired('replacement')
+        assert replacement['deviceId'] != revoked['deviceId']
+        assert request(retained_path, revoked)[0] == 401
+        assert request(retained_path, replacement)[1]['memory'] == downloaded
+        assert request('/v1/sync/note?vaultEpoch=1&noteId=https-note', replacement)[1]['memory'] == deleted
+        passed('lost device stays revoked after replacement pairing; approved note and bodyless tombstone available to new device')
 
     run(compose + ['stop', 'db'])
     started = time.monotonic()
@@ -347,7 +461,7 @@ try:
         browser_input = dict(
             executable=browser, work=str(work), origin=f'https://localhost:{port}',
             ca=str(ca), code=json.loads((private / 'browser-code.json').read_text())['code'],
-            peer=b, compose=compose[1:] + cli, android=bool(android),
+            peer=b, compose=compose[1:] + cli, android=bool(android), protectedStorage=protected,
         )
         result = subprocess.run(
             ['node', 'services/memory-hub/test/chrome-sync-check.mjs'], cwd=repo,
@@ -359,6 +473,9 @@ try:
             raise RuntimeError('Chrome fixture failed; see browser-failure.txt in the ignored evidence directory')
         for line in result.stdout.splitlines():
             passed(line)
+        if protected and android:
+            android_check(android, read_chrome=True)
+            passed('Protected Chrome and encrypted Android Room exchange approved memories through the same HTTPS Hub in both directions')
 
     if android and os.environ.get('PB_SYNC_ANDROID_EPOCH_MATRIX') == '1':
         status = json.loads(run(compose + cli + ['vault-status']).stdout)
@@ -368,6 +485,8 @@ try:
     logs = run(compose + ['logs', '--no-color']).stdout
     sensitive = [a['token'], b['token'], revoked['token'], expired['token'], fixture['operation']['memory']['facts'][1]['value'], 'SYNTHETIC_SQL_MUST_NOT_LOG']
     sensitive += [p.read_text().strip() for p in private.glob('*password')]
+    if protected:
+        sensitive += [marker, replacement['token'], (private / 'data-key').read_text().strip()]
     sensitive += [json.loads(p.read_text())['code'] for p in private.glob('*code.json')]
     assert all(value not in logs for value in sensitive)
     passed('service logs exclude synthetic fact body, tokens, pairing codes, passwords and injected SQL error')

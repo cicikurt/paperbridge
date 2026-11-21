@@ -1,6 +1,7 @@
 import { browser } from "wxt/browser";
 import { defineBackground } from "wxt/utils/define-background";
-import { handle, invalidateLiveTask, memoryStore } from "../lib/controller";
+import { clearLiveSession, handle, invalidateLiveTask, memoryStore, protection } from "../lib/controller";
+import { reviewBackup, vaultLocked } from "../lib/protected-storage";
 import { hubHostPattern } from "../lib/hub-origin";
 import { HubTransport, pairInput } from "../lib/hub-transport";
 import { SyncClient } from "../lib/sync-client";
@@ -78,6 +79,7 @@ export default defineBackground(() => {
   const hub = new HubTransport();
   const allowed = (origin: string) =>
     browser.permissions.contains({ origins: [hubHostPattern(origin)] });
+  const vaultOpen = () => !protection || protection.unlocked;
   const notify = (memoryChanged: boolean) => {
     if (memoryChanged) invalidateLiveTask();
     void browser.runtime
@@ -92,6 +94,9 @@ export default defineBackground(() => {
     allowed,
     changed: notify,
   });
+  const wakeSync = () => {
+    if (enabledBuild && vaultOpen()) sync.wake();
+  };
   let pairing: { origin: string; controller: AbortController } | undefined;
 
   async function removeUnusedGrants(origin?: string) {
@@ -126,7 +131,7 @@ export default defineBackground(() => {
     let paired = false;
     try {
       const fence = await enqueue(async () => {
-        if (controller.signal.aborted || !(await allowed(origin))) return;
+        if (!vaultOpen() || controller.signal.aborted || !(await allowed(origin))) return;
         sync.cancel();
         return memoryStore.beginPair();
       });
@@ -157,7 +162,7 @@ export default defineBackground(() => {
         // Any remaining grant stays excluded from the form tools.
       }
       pairing = undefined;
-      if (!paired) sync.wake();
+      if (!paired) wakeSync();
     }
   }
 
@@ -236,12 +241,49 @@ export default defineBackground(() => {
     )
       return;
     const { action, payload } = message;
+    if (action.startsWith("vault-")) {
+      return enqueue(async () => {
+        if (!protection) return { error: unavailable };
+        if (action === "vault-status") return { value: await protection.status(memoryStore) };
+        if (action === "vault-lock") {
+          pairing?.controller.abort();
+          sync.cancel();
+          clearLiveSession();
+          protection.lock();
+          void browser.runtime.sendMessage({ channel: "paperbridge-vault-locked" }).catch(() => {});
+          return { value: true };
+        }
+        if (action === "vault-backup" || action === "vault-checkpoint") {
+          protection.requireKey();
+          return { value: await protection.backup(memoryStore, await memoryStore.notes.toArray(), action === "vault-checkpoint") };
+        }
+        if (action === "vault-restore") {
+          protection.requireKey();
+          if (typeof payload?.file !== "string" || typeof payload.code !== "string" ||
+              typeof payload.checkpoint !== "string") return { error: "Select a backup and enter its verification details." };
+          const notes = await reviewBackup(payload.file, payload.code, payload.checkpoint);
+          await memoryStore.restoreProtectedNotes(notes);
+          notify(true);
+          return { value: notes.filter((note) => !note.deleted).length };
+        }
+        if (typeof payload?.secret !== "string" || payload.secret.length > 200)
+          return { error: "Enter a valid passphrase or recovery code." };
+        let code: string | undefined;
+        if (action === "vault-setup") code = await protection.setup(memoryStore, payload.secret);
+        else if (action === "vault-unlock") await protection.unlock(memoryStore, payload.secret, payload.recovery === true);
+        else return { error: unavailable };
+        wakeSync();
+        return { value: { code } };
+      }).catch((error: unknown) => ({ error: error instanceof Error ? error.message : unavailable }));
+    }
     if (action === "hub-pair") {
+      if (!vaultOpen()) return Promise.resolve({ error: vaultLocked });
       return enabledBuild
         ? pair(payload)
         : Promise.resolve({ error: unavailable });
     }
     if (action === "hub-review" || action === "hub-resolve") {
+      if (!vaultOpen()) return Promise.resolve({ error: vaultLocked });
       return (async () => {
         if (!enabledBuild) throw new Error("UNAVAILABLE");
         if (action === "hub-resolve") {
@@ -281,6 +323,7 @@ export default defineBackground(() => {
       });
     }
     return enqueue(async () => {
+      if (!vaultOpen()) return { error: vaultLocked };
       const hubAction = action.startsWith("hub-");
       if (hubAction && !enabledBuild) throw new Error("UNAVAILABLE");
       const value = hubAction
@@ -296,10 +339,17 @@ export default defineBackground(() => {
           action,
         )
       ) {
-        sync.wake();
+        wakeSync();
       }
       return { value };
     }).catch(() => ({ error: unavailable }));
+  });
+
+  if (protection) browser.runtime.onConnect.addListener((port) => {
+    if (port.name === "paperbridge-vault-session" && (
+      port.sender?.id !== browser.runtime.id ||
+      port.sender.url !== browser.runtime.getURL("/sidepanel.html") || !vaultOpen()
+    )) port.disconnect();
   });
 
   const sidePanel = browser.sidePanel;
@@ -326,11 +376,11 @@ export default defineBackground(() => {
           await browser.alarms.create(alarm, { periodInMinutes: 1 });
       })
       .catch(() => {});
-    sync.wake();
+    wakeSync();
   }
 
   browser.alarms.onAlarm.addListener((event) => {
-    if (event.name === alarm) sync.wake();
+    if (event.name === alarm) wakeSync();
   });
   browser.runtime.onStartup.addListener(schedule);
   browser.permissions.onRemoved.addListener(() => {

@@ -183,7 +183,7 @@ try {
       "SELECT version, checksum FROM hub.schema_migrations ORDER BY version",
     )
   ).rows;
-  assert.deepEqual(await runMigrations(admin, migrations), ["003"]);
+  assert.deepEqual(await runMigrations(admin, migrations), ["003", "004"]);
   assert.deepEqual(await runMigrations(admin, migrations), []);
   assert.deepEqual(
     (
@@ -201,7 +201,7 @@ try {
     { code: "42501" },
   );
   pass(
-    "001/002 upgrade to 003, unchanged checksums, repeat migrations; runtime DDL/revocation denied",
+    "001/002 upgrade through 004, unchanged checksums, repeat migrations; runtime DDL/revocation denied",
   );
   const a = await pair("Synthetic PostgreSQL A"),
     b = await pair("Synthetic PostgreSQL B");

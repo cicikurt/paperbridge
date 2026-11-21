@@ -5,11 +5,13 @@ import {
   readMigrations,
   runMigrations,
 } from "./migrations.js";
+import { enableNoteProtection, readNoteProtection, verifyNoteProtection } from "./note-protection.js";
 
 let stage = "configuration";
 let client: pg.Client | undefined;
 try {
   const config = await databaseConfig();
+  const noteProtection = await readNoteProtection();
   const migrations = await readMigrations();
   stage = "database connection";
   client = new pg.Client(config);
@@ -17,6 +19,8 @@ try {
   await client.connect();
   stage = "migration";
   const applied = await runMigrations(client, migrations);
+  if (noteProtection) await enableNoteProtection(client, noteProtection);
+  else await verifyNoteProtection(client);
   console.info(
     applied.length
       ? `Migrations applied: ${applied.join(", ")}`

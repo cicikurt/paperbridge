@@ -2,6 +2,7 @@ import pg from "pg";
 import { createHub } from "./app.js";
 import { databaseConfig, readinessTimeouts } from "./db.js";
 import { readMigrations } from "./migrations.js";
+import { readNoteProtection, verifyNoteProtection } from "./note-protection.js";
 
 let app: ReturnType<typeof createHub> | undefined;
 try {
@@ -14,13 +15,17 @@ try {
     .split(",")
     .map((address) => address.trim())
     .filter(Boolean);
+  const noteProtection = await readNoteProtection();
+  const pool = new pg.Pool({ ...config, ...readinessTimeouts });
   app = createHub(
-    new pg.Pool({ ...config, ...readinessTimeouts }),
+    pool,
     migrations,
     {
       trustedProxyAddresses,
+      noteProtection,
     },
   );
+  await verifyNoteProtection(pool, noteProtection);
   await app.listen({ host: process.env.HOST ?? "127.0.0.1", port });
   console.info("Memory Hub listening");
 } catch {

@@ -99,7 +99,8 @@ async function editFromPeer(baseRevision, value, deleted = false) {
 let context;
 try {
   const extension = path.join(folder, "extension");
-  await cp("apps/extension/.output/chrome-mv3", extension, { recursive: true });
+  const product = fixture.protectedStorage ? "chrome-mv3-pb042" : "chrome-mv3";
+  await cp(`apps/extension/.output/${product}`, extension, { recursive: true });
   const manifestPath = path.join(extension, "manifest.json");
   const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
   assert.equal(manifest.host_permissions, undefined);
@@ -123,6 +124,13 @@ try {
   const panel = await context.newPage();
   await panel.goto(new URL("/sidepanel.html", worker.url()).href);
   const button = (name) => panel.getByRole("button", { name, exact: true });
+  if (fixture.protectedStorage) {
+    const passphrase = `Synthetic acceptance ${randomUUID()}`;
+    await panel.getByLabel("Passphrase", { exact: true }).fill(passphrase);
+    await panel.getByLabel("Repeat passphrase", { exact: true }).fill(passphrase);
+    await button("Set up protection").click();
+    await button("I saved the code").click();
+  }
   const settings = () => button("Settings").click();
   const memory = () => button("Memory").click();
   async function holdNextResponse(endpoint) {
@@ -247,7 +255,8 @@ try {
   await memory();
   await articleWith("PB026 peer v1");
   if (fixture.android) {
-    await articleWith("PB026 Android restored");
+    await articleWith(fixture.protectedStorage ? "PB042 from protected Android" : "PB026 Android restored");
+    await expect(panel.getByText("PB042 Android local only", { exact: true })).toHaveCount(0);
     process.stdout.write(
       "Chrome downloaded the Android-restored memory from the same HTTPS Hub\n",
     );
@@ -411,6 +420,22 @@ try {
   process.stdout.write(
     "Production Chrome worker: real clear notification, explicit local cleanup, receive remains disabled\n",
   );
+  if (fixture.protectedStorage && fixture.android) {
+    await settings();
+    await enable();
+    await memory();
+    const marker = "PB042 from protected Chrome";
+    await panel.getByLabel("Value", { exact: true }).fill(marker);
+    await button("Confirm and remember").click();
+    const approved = await articleWith(marker);
+    await approved.getByText("Review for Hub sync", { exact: true }).click();
+    await approved.getByRole("button", { name: "Approve this memory for Hub sync" }).click();
+    await expect.poll(async () => {
+      const result = await peer("/v1/sync/pull?vaultEpoch=3&after=0&limit=50");
+      return result.changes.flatMap((row) => row.memory.facts.map((fact) => fact.value));
+    }).toEqual([marker]);
+    process.stdout.write("Protected Chrome publishes only the explicitly approved new memory\n");
+  }
 } finally {
   await context?.close();
   assert.equal(
