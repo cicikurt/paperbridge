@@ -14,6 +14,8 @@ internal data class StoredMemory(
     val sourceDevices: Map<String, String?> = emptyMap(),
 )
 
+internal data class PdfFactBinding(val noteId: String, val revision: Long, val fact: Fact)
+
 internal fun confirmedFact(key: FactKey, subject: Subject, value: String): Fact {
     val id = UUID.randomUUID().toString()
     return Fact(id = id, key = key, value = value, subject = subject, confirmed = true,
@@ -28,6 +30,21 @@ internal class MemoryRepository(private val database: MemoryDatabase) {
 
     suspend fun get(id: String): StoredMemory? = storage {
         dao.note(id)?.toStoredMemory()
+    }
+
+    suspend fun pdfFacts(): List<PdfFactBinding> = storage {
+        database.withTransaction {
+            val connection = dao.connection()
+            val notes = dao.activeNotes().filter { note ->
+                connection == null || (dao.conflict(connection.id, note.id) == null &&
+                    (connection.observedEpoch == null || dao.mapping(connection.id, note.id) == null))
+            }.map { it.toStoredMemory().memory }
+            val review = detectedConflicts(notes.flatMap { it.facts })
+            notes.flatMap { note ->
+                note.facts.filter { it.usablePersonalFact() && !it.conflict && it !in review }
+                    .map { PdfFactBinding(note.id, note.revision, it) }
+            }
+        }
     }
 
     // Confirmed candidates from an importer use the same write path as the memory editor.

@@ -35,12 +35,16 @@ private val labels = mapOf(
 )
 private val labeledLine = Regex("""^\s*([^:：]{1,40})\s*[:：]\s*(\S.*?)\s*$""")
 
+internal fun labeledFact(text: String): Pair<FactKey, String>? {
+    val (label, value) = labeledLine.matchEntire(text)?.destructured ?: return null
+    val key = labels[label.trim().lowercase(Locale.ROOT)] ?: return null
+    return (key to value).takeIf { value.length <= 2000 }
+}
+
 internal fun imageCandidates(width: Int, height: Int, lines: List<RecognizedLine>): List<ImageCandidate> {
     val candidates = lines.mapNotNull { (text, region) ->
         if (region?.fits(width, height) != true) return@mapNotNull null
-        val (label, value) = labeledLine.matchEntire(text)?.destructured ?: return@mapNotNull null
-        val key = labels[label.trim().lowercase(Locale.ROOT)] ?: return@mapNotNull null
-        if (value.length > 2000) return@mapNotNull null
+        val (key, value) = labeledFact(text) ?: return@mapNotNull null
         ImageCandidate(key, text.trim().take(256), region, value)
     }
     if (candidates.size > 50) throw ImageImportFailure(ImportProblem.CANDIDATES)

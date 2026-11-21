@@ -31,6 +31,7 @@ internal fun MemoryContent(
     addManualFact: (String, Fact) -> Boolean,
     endManualTask: () -> Unit,
     syncModel: SyncViewModel? = null,
+    verifyPdfSource: ((PdfLocation) -> Unit)? = null,
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     val hub = syncModel?.summary?.collectAsStateWithLifecycle()?.value
@@ -130,7 +131,7 @@ internal fun MemoryContent(
     TextButton(onClick = { clearing = true }, enabled = !state.busy) { Text("清空本机记忆") }
 
     details?.let { entry ->
-        SourceDetails(entry.fact.source, entry.sourceDevice()) { details = null }
+        SourceDetails(entry.fact.source, entry.sourceDevice(), verifyPdfSource) { details = null }
     }
     deletion?.let { entry ->
         MemoryConfirmation("删除这条事实？", { deletion = null }) {
@@ -156,7 +157,9 @@ private fun MemoryEntry.sourceDevice(): String? {
 }
 
 @Composable
-internal fun SourceDetails(source: Source, device: String?, dismiss: () -> Unit) {
+internal fun SourceDetails(
+    source: Source, device: String?, verifyPdfSource: ((PdfLocation) -> Unit)? = null, dismiss: () -> Unit,
+) {
     AlertDialog(
         onDismissRequest = dismiss,
         title = { Text("事实来源") },
@@ -167,6 +170,11 @@ internal fun SourceDetails(source: Source, device: String?, dismiss: () -> Unit)
                 device?.let { Text(it) }
                 if (!source.available) Text("来源不可用")
                 if (source.id.startsWith("image:")) Text("原图仅用于导入时预览。")
+                val location = source.pdfLocation()
+                if (location != null && verifyPdfSource != null) {
+                    Text("重新选择原 PDF 可核对 SHA-256 并定位来源页。")
+                    TextButton(onClick = { dismiss(); verifyPdfSource(location) }) { Text("重选 PDF 原件") }
+                }
             }
         },
         confirmButton = { TextButton(onClick = dismiss) { Text("关闭") } },

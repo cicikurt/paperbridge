@@ -149,11 +149,11 @@ internal class MemoryViewModel(private val repository: MemoryRepository) : ViewM
 internal fun detectedConflicts(
     facts: List<Fact>,
     today: LocalDate = LocalDate.now(ZoneOffset.UTC),
-): Set<Fact> = facts.filter { fact ->
-    fact.subject == Subject.self && fact.confirmed && !fact.sensitive &&
-        fact.context == "general" && fact.source.available && fact.source.label.isNotBlank() &&
-        fact.value.isNotBlank() &&
-        (fact.validUntil.isEmpty() || runCatching { LocalDate.parse(fact.validUntil) >= today }.getOrDefault(false))
-}.groupBy { it.key }.values.filter { group ->
+): Set<Fact> = facts.filter { it.usablePersonalFact(today) }.groupBy { it.key }.values.filter { group ->
     group.any { it.conflict } || group.map { it.value.trim() }.distinct().size > 1
 }.flatten().toSet()
+
+internal fun Fact.usablePersonalFact(today: LocalDate = LocalDate.now(ZoneOffset.UTC)): Boolean =
+    subject == Subject.self && confirmed && !sensitive &&
+        context == "general" && source.available && source.label.isNotBlank() && value.isNotBlank() &&
+        (validUntil.isEmpty() || runCatching { LocalDate.parse(validUntil) >= today }.getOrDefault(false))
