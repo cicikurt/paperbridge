@@ -27,6 +27,7 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +36,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -42,6 +44,9 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     private val repository by lazy { MemoryRepository(MemoryDatabase.open(applicationContext)) }
@@ -91,9 +96,72 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            PaperBridgeScreen(model, memoryModel, imageModel, syncModel,
-                if (Build.VERSION.SDK_INT >= 35) pdfModel else null) {
-                startActivity(Intent(this, DiagnosticActivity::class.java))
+            if (BuildConfig.PROTECTED_MEMORY) ProtectedEntry()
+            else Workspace()
+        }
+    }
+
+    @Composable
+    private fun Workspace(showRecovery: (() -> Unit)? = null) {
+        PaperBridgeScreen(model, memoryModel, imageModel, syncModel,
+            if (Build.VERSION.SDK_INT >= 35) pdfModel else null, showRecovery) {
+            startActivity(Intent(this, DiagnosticActivity::class.java))
+        }
+    }
+
+    @Composable
+    private fun ProtectedEntry() {
+        var ready by remember { mutableStateOf(false) }
+        var busy by remember { mutableStateOf(true) }
+        var code by remember { mutableStateOf<String?>(null) }
+        var recovery by remember { mutableStateOf("") }
+        var message by remember { mutableStateOf("") }
+        val scope = rememberCoroutineScope()
+        suspend fun prepare(secret: String? = null) {
+            busy = true
+            try {
+                code = withContext(Dispatchers.IO) { MemoryDatabase.prepare(applicationContext, secret) }
+                ready = true
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                message = "无法打开本机加密记忆。请先解锁设备。若设备密钥丢失，可输入此前保存的恢复码。"
+            } finally {
+                busy = false
+            }
+        }
+        LaunchedEffect(Unit) { prepare() }
+        if (ready && code == null) {
+            Workspace {
+                scope.launch {
+                    code = withContext(Dispatchers.IO) {
+                        runCatching { ProtectedMemory(applicationContext).recoveryCode() }.getOrNull()
+                    }
+                }
+            }
+            return
+        }
+        MaterialTheme {
+            Scaffold { insets ->
+                Column(Modifier.padding(insets).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val shown = code
+                    if (shown != null) {
+                        Text("保存恢复码", style = MaterialTheme.typography.titleLarge)
+                        Text("请与加密资料分开保管。只有恢复码而没有加密资料时，无法找回内容。")
+                        Text(shown)
+                        Button(onClick = { code = null }) { Text("已保存恢复码") }
+                    } else if (busy) Text("正在核对加密记忆…")
+                    else {
+                        Text(message)
+                        OutlinedTextField(recovery, { recovery = it }, label = { Text("恢复码") },
+                            singleLine = true, visualTransformation = PasswordVisualTransformation())
+                        Button(onClick = {
+                            val secret = recovery.trim().ifEmpty { null }
+                            recovery = ""
+                            scope.launch { prepare(secret) }
+                        }) { Text("重试打开") }
+                    }
+                }
             }
         }
     }
@@ -114,6 +182,7 @@ internal fun PaperBridgeScreen(
     imageModel: ImageImportViewModel? = null,
     syncModel: SyncViewModel? = null,
     pdfModel: PdfViewModel? = null,
+    showRecovery: (() -> Unit)? = null,
     openDiagnostics: () -> Unit,
 ) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -212,6 +281,7 @@ internal fun PaperBridgeScreen(
                         }
                         TaskPage.SETTINGS -> {
                             if (syncModel != null) HubSettings(syncModel)
+                            if (showRecovery != null) TextButton(onClick = showRecovery) { Text("查看本机恢复码") }
                             Text("端侧模型", style = MaterialTheme.typography.titleLarge)
                             Text(state.capability.label)
                             state.downloadProgress?.let { Text(it) }

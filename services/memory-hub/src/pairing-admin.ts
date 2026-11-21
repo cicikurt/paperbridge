@@ -4,7 +4,8 @@ import { pathToFileURL } from "node:url";
 import pg, { type Pool } from "pg";
 import { databaseConfig, readinessTimeouts } from "./db.js";
 import { newSecret, secretDigest } from "./auth.js";
-import { clearVault, vaultStatus } from "./sync.js";
+import { activateRestoredVault, backupCheckpoint, clearVault, vaultStatus } from "./sync.js";
+import { readNoteProtection } from "./note-protection.js";
 
 /** Output path must be new; mode 0600 is not a Windows ACL guarantee. */
 export async function issueCode(pool: Pool, outputPath: string) {
@@ -47,6 +48,18 @@ export async function runAdmin(args: string[], pool: Pool) {
   const [command, value] = args;
   if (command === "vault-status" && args.length === 1)
     return JSON.stringify(await vaultStatus(pool));
+  if (command === "backup-checkpoint" && args.length === 1)
+    return JSON.stringify(await backupCheckpoint(pool));
+  if (
+    command === "activate-restored-vault" && args.length === 5 &&
+    /^(0|[1-9][0-9]*)$/.test(value ?? "") && Number.isSafeInteger(Number(value)) &&
+    /^(0|[1-9][0-9]{0,18})$/.test(args[2] ?? "") &&
+    /^[0-9a-f]{64}$/.test(args[3] ?? "") && args[4] === "--confirm-isolated-copy"
+  ) {
+    const protection = await readNoteProtection();
+    if (!protection) throw new Error("Hub data key is required for restore");
+    return JSON.stringify(await activateRestoredVault(pool, Number(value), args[2]!, args[3]!, protection));
+  }
   if (
     command === "clear-vault" &&
     args.length === 4 &&

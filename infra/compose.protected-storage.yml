@@ -1,0 +1,13 @@
+services:
+  migrate:
+    environment:
+      PB_HUB_DATA_KEY_FILE: /run/secrets/pb_hub_data_key
+    secrets: [pb_hub_data_key]
+  hub:
+    environment:
+      PB_HUB_DATA_KEY_FILE: /run/secrets/pb_hub_data_key
+    secrets: [pb_hub_data_key]
+
+secrets:
+  pb_hub_data_key:
+    file: ${PB_HUB_DATA_KEY_FILE:?Set a separate Hub data key file}

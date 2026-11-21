@@ -8,6 +8,7 @@
     "build": "wxt build -b chrome --mv3"
   },
   "dependencies": {
+    "@noble/ciphers": "2.4.0",
     "@paperbridge/contracts": "workspace:*",
     "@paperbridge/core": "workspace:*",
     "@paperbridge/test-fixtures": "workspace:*",

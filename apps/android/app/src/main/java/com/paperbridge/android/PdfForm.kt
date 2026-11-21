@@ -15,7 +15,7 @@ import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDTerminalField
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDTextField
-import java.io.File
+import java.io.OutputStream
 import java.util.Collections
 import java.util.IdentityHashMap
 import java.security.MessageDigest
@@ -51,7 +51,7 @@ internal fun inspectPdfForm(document: PDDocument): PdfForm = try {
     PdfForm(blocked = error.message)
 }
 
-internal fun writePdfCopy(document: PDDocument, values: Map<String, String>, output: File): PdfFormSnapshot {
+internal fun writePdfCopy(document: PDDocument, values: Map<String, String>, output: OutputStream): PdfFormSnapshot {
     val fields = collectFields(document)
     val byName = fields.associateBy { it.field.fullyQualifiedName }
     if (values.isEmpty()) throw PdfFailure("请先逐字段批准。")

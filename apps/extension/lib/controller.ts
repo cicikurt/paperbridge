@@ -18,7 +18,9 @@ import { MemoryStore } from "./memory";
 import { ManualReviewSession } from "./manual-review-store";
 import { ManualFindingsSession } from "./manual-findings-store";
 import { hubHostPattern } from "./hub-origin";
-const db = new MemoryStore();
+import { ProtectedStorage, protectedBuild } from "./protected-storage";
+export const protection = protectedBuild ? new ProtectedStorage() : undefined;
+const db = new MemoryStore("paperbridge", protection);
 const manualReview = new ManualReviewSession(db);
 const manualFindings = new ManualFindingsSession(db);
 export { db as memoryStore };
@@ -130,6 +132,14 @@ export function invalidateLiveTask() {
   if (transientTask) transientTask = invalidate(transientTask);
 }
 
+export function clearLiveSession() {
+  manualReview.clear();
+  manualFindings.clear();
+  transientTaskUsed = false;
+  transientTask = undefined;
+  transientNotes = [];
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- The existing message payload shape varies by action.
 export async function handle(action: string, payload: any = {}, syncRunning = false) {
   switch (action) {
@@ -160,11 +170,7 @@ export async function handle(action: string, payload: any = {}, syncRunning = fa
       };
     }
     case "recover":
-      manualReview.clear();
-      manualFindings.clear();
-      transientTaskUsed = false;
-      transientTask = undefined;
-      transientNotes = [];
+      clearLiveSession();
       return db.recoverTask();
     case "save": {
       if (!validateMemory(payload.note) || !Number.isInteger(payload.expected))
@@ -228,12 +234,8 @@ export async function handle(action: string, payload: any = {}, syncRunning = fa
       return forgotten;
     }
     case "erase":
-      manualReview.clear();
-      manualFindings.clear();
       await db.erase();
-      transientTaskUsed = false;
-      transientTask = undefined;
-      transientNotes = [];
+      clearLiveSession();
       return { ok: true };
     case "scan": {
       const [tab] = await browser.tabs.query({

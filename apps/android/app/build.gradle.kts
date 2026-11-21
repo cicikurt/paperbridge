@@ -30,6 +30,7 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("boolean", "PROTECTED_MEMORY", providers.gradleProperty("pb042").isPresent.toString())
     }
 
     compileOptions {
@@ -38,6 +39,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     sourceSets.named("main") {
         resources.srcDir(rootProject.file("../../packages/contracts"))
@@ -85,6 +87,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1")
     implementation("androidx.room:room-runtime:2.8.5")
     implementation("androidx.room:room-ktx:2.8.5")
+    implementation("net.zetetic:sqlcipher-android:4.17.0@aar")
     ksp("androidx.room:room-compiler:2.8.5")
     debugImplementation("com.google.firebase:firebase-appcheck-debug:20.1.0")
     debugImplementation("androidx.compose.ui:ui-test-manifest")

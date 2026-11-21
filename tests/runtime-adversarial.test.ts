@@ -15,6 +15,7 @@ vi.mock("../apps/extension/node_modules/wxt/dist/browser.mjs", () => ({
 vi.mock("../apps/extension/lib/controller", () => ({
   handle: mocks.handle,
   memoryStore: {},
+  protection: undefined,
   invalidateLiveTask: vi.fn(),
 }));
 import background from "../apps/extension/entrypoints/background";

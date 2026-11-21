@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.lifecycle.SavedStateHandle
 import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
 import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.URI
@@ -50,7 +51,13 @@ class SyncLiveResponseTest {
         val origin = "https://localhost:$port"
         val context = compose.activity.applicationContext
         val name = "pb026-live-" + UUID.randomUUID() + ".db"
-        val database = Room.databaseBuilder(context, MemoryDatabase::class.java, name).build()
+        val protectedDirectory = if (BuildConfig.PROTECTED_MEMORY) File(context.noBackupFilesDir, name).apply { mkdirs() } else null
+        fun openDatabase() = if (protectedDirectory == null) {
+            Room.databaseBuilder(context, MemoryDatabase::class.java, name).build()
+        } else {
+            ProtectedMemory(isolatedMemoryContext(context, protectedDirectory)).open(null).first
+        }
+        val database = runBlocking(Dispatchers.IO) { openDatabase() }
         val memory = MemoryRepository(database)
         val repo = SyncRepository(database)
         val transport = GatedTransport()
@@ -86,6 +93,12 @@ class SyncLiveResponseTest {
             compose.waitUntil(5_000) { model.summary.value.enabled }
             compose.onNodeWithText("立即同步").performScrollTo().performClick()
             compose.waitUntil(20_000) { noteId in model.summary.value.approved && !model.state.value.busy }
+            if (arguments.getString("pb042ReadChrome") == "true") {
+                val values = runBlocking { memory.notes.first().flatMap { it.memory.facts.map(Fact::value) } }
+                assertTrue("PB042 from protected Chrome" in values)
+                assertFalse("PB026 local-only note" in values)
+                return
+            }
 
             runBlocking {
                 val original = checkNotNull(memory.get(noteId)).memory
@@ -135,7 +148,7 @@ class SyncLiveResponseTest {
             compose.waitUntil(10_000) { !model.state.value.busy }
             assertCleared(database)
             assertEquals(null, model.state.value.review)
-            val reopened = Room.databaseBuilder(context, MemoryDatabase::class.java, name).build()
+            val reopened = runBlocking(Dispatchers.IO) { openDatabase() }
             try { assertCleared(reopened) } finally { reopened.close() }
             assertEquals(TaskPhase.IDLE, task.state.value.phase)
 
@@ -169,10 +182,27 @@ class SyncLiveResponseTest {
             compose.onNodeWithText("Hub 版本 6 · 最近更新设备 ${peer.deviceId}").assertExists()
             assertTrue(model.state.value.review?.local?.memory?.deleted == true)
             Log.i("PB026Acceptance", "Compose keeps a local tombstone and presents the newer Hub value only after explicit review")
+            if (BuildConfig.PROTECTED_MEMORY) {
+                compose.onNodeWithText("关闭", substring = false).performClick()
+                val approvedId = "pb042-android-published"
+                val marker = "PB042 from protected Android"
+                runBlocking {
+                    memory.save(approvedId, listOf(testFact(marker)), 0)
+                    memory.save("pb042-android-local", listOf(testFact("PB042 Android local only")), 0)
+                    val connectionId = checkNotNull(model.summary.value.connectionId)
+                    repo.approve(Approval(connectionId, checkNotNull(memory.get(approvedId))))
+                }
+                compose.waitUntil(10_000) { approvedId in model.summary.value.queued }
+                compose.onNodeWithText("立即同步").performScrollTo().performClick()
+                compose.waitUntil(20_000) { !model.state.value.busy && approvedId !in model.summary.value.queued }
+                val published = runBlocking { transport.note(origin, peer.token, epoch, approvedId) }
+                assertEquals(marker, published.memory.facts.single().value)
+            }
         } finally {
             transport.gate?.release?.complete(Unit)
             database.close()
             context.deleteDatabase(name)
+            protectedDirectory?.deleteRecursively()
         }
     }
 

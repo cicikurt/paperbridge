@@ -284,9 +284,25 @@ internal abstract class MemoryDatabase : RoomDatabase() {
         private var instance: MemoryDatabase? = null
 
         @Synchronized
-        fun open(context: Context): MemoryDatabase = instance
-            ?: Room.databaseBuilder(context.applicationContext, MemoryDatabase::class.java, "paperbridge-memory.db")
+        fun prepare(context: Context, recoveryCode: String? = null): String? {
+            if (instance != null) return null
+            val app = context.applicationContext
+            if (BuildConfig.PROTECTED_MEMORY) {
+                val (database, code) = ProtectedMemory(app).open(recoveryCode)
+                instance = database
+                return code
+            }
+            check(!app.getDatabasePath(ProtectedMemory.SEALED).exists())
+            instance = Room.databaseBuilder(app, MemoryDatabase::class.java, ProtectedMemory.LEGACY)
                 .addMigrations(migration, resolutionMigration)
-                .build().also { instance = it }
+                .build()
+            return null
+        }
+
+        @Synchronized
+        fun open(context: Context): MemoryDatabase {
+            prepare(context)
+            return checkNotNull(instance)
+        }
     }
 }

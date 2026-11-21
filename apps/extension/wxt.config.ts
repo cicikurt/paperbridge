@@ -23,6 +23,7 @@ export default defineConfig({
   },
   manifest: ({ mode }) => ({
     name: "PaperBridge",
+    ...(mode === "pb042" && { version: "0.1.1" }),
     action: { default_title: "PaperBridge" },
     commands: {
       _execute_action: {

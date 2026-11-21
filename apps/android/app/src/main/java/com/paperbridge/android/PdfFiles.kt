@@ -15,7 +15,7 @@ import androidx.annotation.RequiresApi
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.io.MemoryUsageSetting
 import com.tom_roush.pdfbox.pdmodel.PDDocument
-import java.io.File
+import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.io.OutputStream
 import java.security.MessageDigest
@@ -62,7 +62,6 @@ internal data class PdfReview(
 @RequiresApi(35)
 internal class PdfFiles(private val context: Context) {
     private val resolver = context.contentResolver
-    private val cache = context.cacheDir
 
     init {
         PDFBoxResourceLoader.init(context)
@@ -106,15 +105,12 @@ internal class PdfFiles(private val context: Context) {
 
     suspend fun prepare(input: PdfInput, values: Map<String, String>): ByteArray =
         access(input.uri, input.digest) { file, _ ->
-            val output = File.createTempFile("pdf-copy-", ".pdf", cache)
-            try {
-                val original = load(file).use { writePdfCopy(it, values, output) }
-                if (output.length() !in 1..PDF_MAX_BYTES) throw PdfFailure("填写后的副本超出大小限制。")
-                PDDocument.load(output, scratch()).use { verifyPdfCopy(it, original, values) }
-                output.readBytes()
-            } finally {
-                output.delete()
-            }
+            val output = ByteArrayOutputStream()
+            val original = load(file).use { writePdfCopy(it, values, output) }
+            if (output.size().toLong() !in 1..PDF_MAX_BYTES) throw PdfFailure("填写后的副本超出大小限制。")
+            val bytes = output.toByteArray()
+            PDDocument.load(bytes.inputStream(), scratch()).use { verifyPdfCopy(it, original, values) }
+            bytes
         }
 
     suspend fun deliver(input: PdfInput, output: ByteArray, target: Uri, validate: suspend () -> Unit) {
@@ -166,7 +162,6 @@ internal class PdfFiles(private val context: Context) {
         expected: String?,
         block: suspend (ParcelFileDescriptor, String) -> T,
     ): T = withContext(Dispatchers.IO) {
-        var temporary: File? = null
         try {
             val source = resolver.openFileDescriptor(uri, "r") ?: throw PdfFailure("PDF 无法打开，请重新选取。")
             source.use {
@@ -177,11 +172,7 @@ internal class PdfFiles(private val context: Context) {
                     if (error.errno != OsConstants.ESPIPE) throw error
                     false
                 }
-                val file = if (seekable) source else {
-                    val spool = File.createTempFile("pdf-input-", ".pdf", cache).also { temporary = it }
-                    read(source) { from -> spool.outputStream().use { to -> transfer(from, to) } }
-                    ParcelFileDescriptor.open(spool, ParcelFileDescriptor.MODE_READ_ONLY)
-                }
+                val file = if (seekable) source else spoolInMemory(source)
                 try {
                     val digest = fingerprint(file)
                     if (expected != null && expected != digest) throw PdfFailure("PDF 内容已变化，SHA-256 不匹配。请重新选择原件。")
@@ -196,8 +187,17 @@ internal class PdfFiles(private val context: Context) {
             throw error
         } catch (error: SecurityException) {
             throw PdfFailure("PDF 需要密码或读取授权失效，请重新选取。")
+        }
+    }
+
+    private suspend fun spoolInMemory(source: ParcelFileDescriptor): ParcelFileDescriptor {
+        val memory = Os.memfd_create("paperbridge-pdf", OsConstants.MFD_CLOEXEC)
+        try {
+            val output = ParcelFileDescriptor.AutoCloseOutputStream(ParcelFileDescriptor.dup(memory))
+            read(source) { from -> output.use { to -> transfer(from, to) } }
+            return ParcelFileDescriptor.dup(memory)
         } finally {
-            temporary?.delete()
+            Os.close(memory)
         }
     }
 
@@ -239,7 +239,7 @@ internal class PdfFiles(private val context: Context) {
     }
 
     private fun scratch(): MemoryUsageSetting =
-        MemoryUsageSetting.setupMixed(PDF_MAX_BYTES, PDF_MAX_BYTES * 4).setTempDir(cache)
+        MemoryUsageSetting.setupMainMemoryOnly(PDF_MAX_BYTES * 4)
 
     private fun rewind(file: ParcelFileDescriptor) = Os.lseek(file.fileDescriptor, 0, OsConstants.SEEK_SET)
 

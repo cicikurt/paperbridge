@@ -18,6 +18,7 @@ import {
   type Memory,
 } from "@paperbridge/contracts/runtime";
 import { AuthError, secretDigest } from "./auth.js";
+import type { NoteProtection } from "./note-protection.js";
 
 type Result = { status: number; body: SyncPushResult | SyncFailure };
 type Identity = { deviceId: string };
@@ -27,6 +28,7 @@ type NoteRow = {
   deleted: boolean;
   markdown: string;
   facts: Memory["facts"];
+  sealed_body: string | null;
   updated_by: string;
   updated_at: Date;
 };
@@ -91,8 +93,10 @@ export async function pushOperation(
   operation: SyncOperation,
   tokenDigest: string,
   kind: SyncWriteKind = "push",
+  protection?: NoteProtection,
 ): Promise<Result> {
-  const digest = operationDigest(operation, kind);
+  const requestDigest = operationDigest(operation, kind);
+  const digest = protection?.receiptDigest(requestDigest) ?? requestDigest;
   return transaction(pool, false, async (client) => {
     const state = (
       await client.query<{ vault_epoch: string }>(
@@ -178,18 +182,23 @@ export async function pushOperation(
       const revision = currentRevision + 1;
       if (!Number.isSafeInteger(revision)) throw new Error("Version exhausted");
       const memory = operation.memory;
+      const sealed = !memory.deleted && protection
+        ? protection.seal(operation.noteId, String(revision), memory)
+        : null;
       await client.query(
-        `INSERT INTO hub.notes(note_id, revision, deleted, markdown, facts, updated_by)
-         VALUES ($1, $2, $3, $4, $5, $6)
+        `INSERT INTO hub.notes(note_id, revision, deleted, markdown, facts, updated_by, sealed_body)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)
          ON CONFLICT (note_id) DO UPDATE SET revision = EXCLUDED.revision, deleted = EXCLUDED.deleted,
-           markdown = EXCLUDED.markdown, facts = EXCLUDED.facts, updated_by = EXCLUDED.updated_by, updated_at = clock_timestamp()`,
+           markdown = EXCLUDED.markdown, facts = EXCLUDED.facts, sealed_body = EXCLUDED.sealed_body,
+           updated_by = EXCLUDED.updated_by, updated_at = clock_timestamp()`,
         [
           operation.noteId,
           revision,
           memory.deleted,
-          memory.markdown,
-          JSON.stringify(memory.facts),
+          sealed ? "" : memory.markdown,
+          sealed ? "[]" : JSON.stringify(memory.facts),
           operation.deviceId,
+          sealed,
         ],
       );
       const changeSeq = (
@@ -247,7 +256,12 @@ export async function pushOperation(
   });
 }
 
-function noteMirror(row: NoteRow): Omit<SyncNoteResult, "vaultEpoch"> {
+function noteMirror(row: NoteRow, protection?: NoteProtection): Omit<SyncNoteResult, "vaultEpoch"> {
+  if (!row.deleted && Boolean(row.sealed_body) !== Boolean(protection))
+    throw new Error("Unusable protected note");
+  const body = row.sealed_body && protection
+    ? protection.open(row.note_id, row.revision, row.sealed_body)
+    : { markdown: row.markdown, facts: row.facts };
   return {
     noteId: row.note_id,
     updatedBy: row.updated_by,
@@ -256,8 +270,7 @@ function noteMirror(row: NoteRow): Omit<SyncNoteResult, "vaultEpoch"> {
       id: row.note_id,
       revision: epochNumber(row.revision),
       deleted: row.deleted,
-      markdown: row.markdown,
-      facts: row.facts,
+      ...body,
       updatedAt: row.updated_at.toISOString(),
     },
   };
@@ -266,6 +279,7 @@ function noteMirror(row: NoteRow): Omit<SyncNoteResult, "vaultEpoch"> {
 async function readNote(
   pool: Pool,
   query: SyncNoteQuery,
+  protection?: NoteProtection,
 ): Promise<{ status: number; body: SyncNoteResult | SyncFailure }> {
   return transaction(pool, true, async (client) => {
     const state = await client.query<{ vault_epoch: string }>(
@@ -277,12 +291,12 @@ async function readNote(
     const {
       rows: [note],
     } = await client.query<NoteRow>(
-      `SELECT note_id, revision, deleted, markdown, facts, updated_by, updated_at
+      `SELECT note_id, revision, deleted, markdown, facts, sealed_body, updated_by, updated_at
        FROM hub.notes WHERE note_id = $1`,
       [query.noteId],
     );
     return note
-      ? { status: 200, body: { vaultEpoch, ...noteMirror(note) } }
+      ? { status: 200, body: { vaultEpoch, ...noteMirror(note, protection) } }
       : {
           status: 404,
           body: {
@@ -363,9 +377,72 @@ export async function clearVault(pool: Pool, expectedEpoch: number) {
   });
 }
 
+/** Activate a staged copy only after comparing it with the current source vault. */
+export async function backupCheckpoint(pool: Pool) {
+  const { rows: [row] } = await pool.query<{ vault_epoch: string; last_change_seq: string; verifier: string }>(
+    "SELECT vault_epoch, last_change_seq, verifier FROM hub.hub_state CROSS JOIN hub.note_protection",
+  );
+  if (!row) throw new Error("Protected source vault required");
+  return {
+    vaultEpoch: epochNumber(row.vault_epoch),
+    highWatermark: row.last_change_seq,
+    vaultFingerprint: createHash("sha256").update(row.verifier).digest("hex"),
+  };
+}
+
+export async function activateRestoredVault(
+  pool: Pool,
+  expectedEpoch: number,
+  expectedCursor: string,
+  expectedFingerprint: string,
+  protection: NoteProtection,
+) {
+  return transaction(pool, false, async (client) => {
+    const { rows: [role] } = await client.query<{ current_user: string }>("SELECT current_user");
+    if (role?.current_user !== "paperbridge_migrate") throw new Error("Administrative database role required");
+    const { rows: [state] } = await client.query<{ vault_epoch: string; last_change_seq: string }>(
+      "SELECT vault_epoch, last_change_seq FROM hub.hub_state WHERE singleton FOR UPDATE",
+    );
+    const vaultEpoch = epochNumber(state!.vault_epoch);
+    if (vaultEpoch !== expectedEpoch || state!.last_change_seq !== expectedCursor || vaultEpoch >= Number.MAX_SAFE_INTEGER)
+      throw new Error("Backup cannot be matched to the current source. Keep the copy isolated.");
+    const { rows: [header] } = await client.query<{ verifier: string }>("SELECT verifier FROM hub.note_protection");
+    if (!header || createHash("sha256").update(header.verifier).digest("hex") !== expectedFingerprint)
+      throw new Error("Restored vault does not match the current source identity");
+    protection.checkVerifier(header.verifier);
+    const { rows: notes } = await client.query<Pick<NoteRow, "note_id" | "revision" | "sealed_body">>(
+      "SELECT note_id, revision, sealed_body FROM hub.notes WHERE NOT deleted",
+    );
+    for (const note of notes) {
+      if (!note.sealed_body) throw new Error("Restored note is not protected");
+      protection.open(note.note_id, note.revision, note.sealed_body);
+    }
+    await client.query("DELETE FROM hub.pairing_codes");
+    await client.query("DELETE FROM hub.device_credentials");
+    await client.query("UPDATE hub.devices SET revoked_at = COALESCE(revoked_at, clock_timestamp())");
+    await client.query("DELETE FROM hub.conflicts");
+    await client.query("DELETE FROM hub.receipts");
+    await client.query("DELETE FROM hub.change_log");
+    const epoch = vaultEpoch + 1;
+    await client.query(
+      `INSERT INTO hub.change_log(change_seq, vault_epoch, note_id, note_revision, change_type)
+       SELECT row_number() OVER (ORDER BY note_id) + $2::bigint, $1::bigint,
+         note_id, revision, CASE WHEN deleted THEN 'delete' ELSE 'upsert' END FROM hub.notes`,
+      [epoch, expectedCursor],
+    );
+    await client.query(
+      `UPDATE hub.hub_state SET vault_epoch = $1,
+         last_change_seq = last_change_seq + (SELECT count(*) FROM hub.notes) WHERE singleton`,
+      [epoch],
+    );
+    return { vaultEpoch: epoch, devicesMustPairAgain: true };
+  });
+}
+
 export async function pullChanges(
   pool: Pool,
   query: SyncPullQuery,
+  protection?: NoteProtection,
 ): Promise<{ status: number; body: SyncPullResult | SyncFailure }> {
   return transaction(pool, true, async (client) => {
     const state = (
@@ -380,7 +457,7 @@ export async function pullChanges(
       return { status: 400, body: { ok: false, code: "INVALID_INPUT" } };
     const events = (
       await client.query<NoteRow & { change_seq: string }>(
-        `SELECT e.change_seq, n.note_id, n.revision, n.deleted, n.markdown, n.facts, n.updated_by, n.updated_at
+        `SELECT e.change_seq, n.note_id, n.revision, n.deleted, n.markdown, n.facts, n.sealed_body, n.updated_by, n.updated_at
        FROM hub.change_log e JOIN hub.notes n USING (note_id)
        WHERE e.vault_epoch = $1 AND e.change_seq > $2 AND e.change_seq <= $3
        ORDER BY e.change_seq LIMIT $4`,
@@ -397,7 +474,7 @@ export async function pullChanges(
       changes.delete(row.note_id);
       changes.set(row.note_id, {
         seq: row.change_seq,
-        ...noteMirror(row),
+        ...noteMirror(row, protection),
       });
     }
     return {
@@ -413,7 +490,7 @@ export async function pullChanges(
   });
 }
 
-export function registerSync(app: SyncApp, pool: Pool) {
+export function registerSync(app: SyncApp, pool: Pool, protection?: NoteProtection) {
   app.decorateRequest("syncDeviceId", "");
   const options = {
     bodyLimit: 1024 * 1024,
@@ -454,6 +531,7 @@ export function registerSync(app: SyncApp, pool: Pool) {
         request.body,
         secretDigest(request.headers.authorization!.slice(7)),
         kind,
+        protection,
       );
       return reply
         .code(result.status)
@@ -467,7 +545,7 @@ export function registerSync(app: SyncApp, pool: Pool) {
     );
     if (!query)
       return reply.code(400).send({ ok: false, code: "INVALID_INPUT" });
-    const result = await readNote(pool, query);
+    const result = await readNote(pool, query, protection);
     return reply.code(result.status).send(result.body);
   });
   app.get("/v1/sync/pull", options, async (request, reply) => {
@@ -476,7 +554,7 @@ export function registerSync(app: SyncApp, pool: Pool) {
     );
     if (!query)
       return reply.code(400).send({ ok: false, code: "INVALID_INPUT" });
-    const result = await pullChanges(pool, query);
+    const result = await pullChanges(pool, query, protection);
     return reply.code(result.status).send(result.body);
   });
 }
