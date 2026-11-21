@@ -95,7 +95,11 @@ export function suggestionDocument(html: unknown): string | undefined {
     })
   )
     return;
-  return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; connect-src 'none'; object-src 'none'; frame-src 'none'; style-src 'unsafe-inline'; img-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><base target="_blank">${html}`;
+  // Chrome injects a body font into the measurement frame only. Inherit the
+  // document font in both frames, before applying the provider's styles.
+  return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; connect-src 'none'; object-src 'none'; frame-src 'none'; style-src 'unsafe-inline'; img-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><base target="_blank"><style>
+    body { font-family: inherit; font-size: inherit; }
+  </style>${html}`;
 }
 
 /** Runs only against the inert, script-disabled measurement document. */
