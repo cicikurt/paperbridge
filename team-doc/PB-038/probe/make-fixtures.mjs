@@ -1,10 +1,11 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { argv } from "node:process";
 import { PDFDocument, PDFName, PDFString, degrees } from "pdf-lib";
 import { makeFillablePdf } from "../../../tests/fixtures/fillable-pdf.ts";
 import { makeTextPdf } from "../../../tests/fixtures/text-pdf.ts";
 
-const directory = process.argv[2];
+const directory = argv[2];
 if (!directory) throw new Error("Usage: node make-fixtures.mjs OUTPUT_DIRECTORY");
 await mkdir(directory, { recursive: true });
 

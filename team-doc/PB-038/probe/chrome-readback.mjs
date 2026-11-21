@@ -1,9 +1,10 @@
 import { mkdir } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
+import { argv } from "node:process";
 import { pathToFileURL } from "node:url";
 import { chromium } from "@playwright/test";
 
-const [chrome, output, ...files] = process.argv.slice(2);
+const [chrome, output, ...files] = argv.slice(2);
 if (!files.length) throw new Error("Usage: node chrome-readback.mjs CHROME OUTPUT PDF ...");
 await mkdir(output, { recursive: true });
 const browser = await chromium.launchPersistentContext(join(output, "profile"), {
