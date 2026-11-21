@@ -191,6 +191,16 @@ it("cancels preparation and does not infer", async () => {
   ).toBe(true);
   expect(sdk.generate).not.toHaveBeenCalled();
 });
+it("allows an on-device result after the previous 20-second deadline", async () => {
+  vi.useFakeTimers();
+  const mappings = [{ fieldId: "field", factId: "demo-name" }];
+  sdk.generate.mockImplementation(
+    () => new Promise((resolve) => setTimeout(() => resolve(answer(mappings)), 25_000)),
+  );
+  const result = expect(infer(snapshot, [demoMemory])).resolves.toEqual(mappings);
+  await vi.advanceTimersByTimeAsync(25_000);
+  await result;
+});
 it("bounds generation separately and rejects late results without claiming model cancellation", async () => {
   vi.useFakeTimers();
   let resolve: (value: unknown) => void = () => {};
@@ -202,7 +212,7 @@ it("bounds generation separately and rejects late results without claiming model
   const result = expect(infer(snapshot, [demoMemory])).rejects.toThrow(
     "Late results will be ignored",
   );
-  await vi.advanceTimersByTimeAsync(20_001);
+  await vi.advanceTimersByTimeAsync(60_001);
   await result;
   await expect(infer(snapshot, [demoMemory])).rejects.toThrow(
     "still finishing",

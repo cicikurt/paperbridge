@@ -8,6 +8,7 @@ const sdk = vi.hoisted(() => ({
   init: vi.fn(),
   check: vi.fn(),
   token: vi.fn(),
+  getAI: vi.fn(() => ({})),
   model: vi.fn(),
   generate: vi.fn(),
 }));
@@ -18,7 +19,10 @@ vi.mock("firebase/app-check", () => ({
   getToken: sdk.token,
 }));
 vi.mock("firebase/ai", () => ({
-  getAI: () => ({}),
+  AgentPlatformBackend: class {
+    constructor(readonly location: string) {}
+  },
+  getAI: sdk.getAI,
   GoogleAIBackend: class {},
   getGenerativeModel: sdk.model,
   InferenceMode: { ONLY_IN_CLOUD: "only_in_cloud" },
@@ -32,6 +36,7 @@ beforeEach(() => {
   vi.stubEnv("WXT_FIREBASE_PROJECT_ID", "public-test-project");
   vi.stubEnv("WXT_FIREBASE_API_KEY", "public-test-config");
   vi.stubEnv("WXT_FIREBASE_APP_ID", "public-test-app");
+  vi.stubEnv("WXT_FIREBASE_AI_BACKEND", "");
   sdk.init.mockReturnValue({ name: "paperbridge-public" });
   sdk.check.mockReturnValue({});
   sdk.token.mockResolvedValue({ token: "test-only" });
@@ -83,6 +88,22 @@ describe("restricted public cloud broker", () => {
     expect(sdk.model.mock.calls[0]![1].inCloudParams.tools).toEqual([
       { googleSearch: {} },
     ]);
+  });
+  it("routes the previewed prompt through global Agent Platform when configured", async () => {
+    vi.stubEnv("WXT_FIREBASE_AI_BACKEND", "agent-platform");
+    const { publicBackendLabel, publicCloudError, sendPublicQuery } =
+      await import("../apps/extension/lib/public-cloud");
+    await sendPublicQuery(admissionsQuery, false);
+    expect(sdk.getAI).toHaveBeenCalledWith(expect.anything(), {
+      backend: expect.objectContaining({ location: "global" }),
+    });
+    expect(sdk.generate.mock.calls[0]![0]).toBe(
+      preparePublicQuery(admissionsQuery)!.prompt,
+    );
+    expect(publicBackendLabel).toBe("Agent Platform Gemini API");
+    expect(publicCloudError({ code: "api-not-enabled" })).toContain(
+      publicBackendLabel,
+    );
   });
   it.each([
     [{ ...admissionsQuery, prompt: "PRIVATE_NOTE" }, false],

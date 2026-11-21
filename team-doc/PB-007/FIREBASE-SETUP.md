@@ -20,6 +20,8 @@
 | `apiKey` | `WXT_FIREBASE_API_KEY` |
 | `appId` | `WXT_FIREBASE_APP_ID` |
 
+PB-007 调试包默认使用 Gemini Developer API。开发项目启用的是 Agent Platform Gemini API 时，在同一份 `.env.local` 设置 `WXT_FIREBASE_AI_BACKEND=agent-platform`，重新构建并核对公开页显示 **Agent Platform Gemini API**（`global`）。
+
 这里的 `apiKey` 是 Firebase **Web App 客户端配置**，构建后可从客户端读取。App Check 用于验证调用，项目配额用于限流。AI Logic 引导流程负责提供方授权。`WXT_*` 只放可进入客户端包的配置。现有 `WXT_APP_CHECK_SITE_KEY` 用于项目里的 reCAPTCHA provider，本地 PB-007 调试方案由 Firebase Debug mode 交换 token，按方案无需填写 site key。单独的 Gemini API key、服务账号 JSON 与 App Check debug token 均留在私密存储中。 [Firebase API key 说明](https://firebase.google.com/docs/projects/api-keys) · [AI Logic 安全设置](https://firebase.google.com/docs/ai-logic/app-check)
 
 ## 3. 在实际扩展里登记 App Check debug token

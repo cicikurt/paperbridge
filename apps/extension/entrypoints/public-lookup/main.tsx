@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   checkPublicApp,
+  publicBackendLabel,
   publicCloudError,
   publicCloudNotice,
   publicModel,
@@ -65,7 +66,7 @@ function PublicLookup() {
   return (
     <main>
       <h1>Public lookup</h1>
-      <p>Provider: Firebase AI Logic · Gemini Developer API</p>
+      <p>Provider: Firebase AI Logic · {publicBackendLabel}</p>
       <p>
         Model: <code>{publicModel}</code>
       </p>

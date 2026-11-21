@@ -3,6 +3,11 @@ import { preparePublicQuery } from "./public-query";
 export const publicModel = "gemini-3.5-flash-lite";
 const timeout = 20_000;
 export const debugBuild = import.meta.env.MODE === "pb007-debug";
+const useAgentPlatform =
+  import.meta.env.WXT_FIREBASE_AI_BACKEND === "agent-platform";
+export const publicBackendLabel = useAgentPlatform
+  ? "Agent Platform Gemini API"
+  : "Gemini Developer API";
 const config = {
   projectId: import.meta.env.WXT_FIREBASE_PROJECT_ID,
   apiKey: import.meta.env.WXT_FIREBASE_API_KEY,
@@ -78,6 +83,7 @@ export async function sendPublicQuery(input: unknown, search: boolean) {
   return withDeadline(async (signal) => {
     const app = await requireAppCheck(signal);
     const {
+      AgentPlatformBackend,
       getAI,
       getGenerativeModel,
       GoogleAIBackend,
@@ -85,8 +91,11 @@ export async function sendPublicQuery(input: unknown, search: boolean) {
       InferenceSource,
     } = await import("firebase/ai");
     signal.throwIfAborted();
+    const backend = useAgentPlatform
+      ? new AgentPlatformBackend("global")
+      : new GoogleAIBackend();
     const model = getGenerativeModel(
-      getAI(app, { backend: new GoogleAIBackend() }),
+      getAI(app, { backend }),
       {
         mode: InferenceMode.ONLY_IN_CLOUD,
         inCloudParams: {
@@ -138,7 +147,7 @@ export function publicCloudError(error: unknown) {
         (detail) => detail?.reason === "SERVICE_DISABLED",
       ))
   )
-    return `Firebase AI Logic API is not enabled${suffix}. In Firebase Console, open AI Logic, choose Gemini Developer API, and finish setup.`;
+    return `Firebase AI Logic API is not enabled${suffix}. In Firebase Console, open AI Logic, choose ${publicBackendLabel}, and finish setup.`;
   if (status === 401 || status === 403)
     return `Firebase AI Logic rejected the request${suffix}. Check AI Logic setup, API key restrictions, and App Check enforcement.`;
   if (typeof navigator !== "undefined" && navigator.onLine === false)

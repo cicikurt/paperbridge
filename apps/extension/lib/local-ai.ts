@@ -226,7 +226,7 @@ export async function infer(
             generationPending = false;
           });
       },
-      20_000,
+      60_000,
       controller,
       "Local inference timed out. Late results will be ignored; Chrome may continue model work. No cloud fallback was attempted.",
     );
