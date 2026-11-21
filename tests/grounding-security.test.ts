@@ -8,6 +8,8 @@ import { normalizePublicResult } from "../apps/extension/lib/public-result";
 
 const link =
   '<a href="https://www.google.com/search?q=public" target="_blank" rel="noopener noreferrer">Public search</a>';
+const redirect =
+  "https://vertexaisearch.cloud.google.com/grounding-api-redirect/test_token-123=";
 describe("grounding untrusted markup boundary", () => {
   it("preserves accepted markup verbatim under a denying CSP", () => {
     const html = `<style>.chip{color:blue}</style><div class="chip">${link}</div>`;
@@ -20,6 +22,10 @@ describe("grounding untrusted markup boundary", () => {
     expect(SUGGESTIONS_SANDBOX.split(" ")).not.toContain("allow-same-origin");
     expect(SUGGESTIONS_SANDBOX.split(" ")).not.toContain("allow-scripts");
   });
+  it("preserves SVG circle geometry and a Google Grounding suggestion redirect", () => {
+    const html = `<div><svg><circle cx="-0.5" cy="0" r="2.5"/></svg><a href="${redirect}" target="_blank">Public search</a></div>`;
+    expect(suggestionDocument(html)?.endsWith(html)).toBe(true);
+  });
   it.each([
     '<style>@import url("https://evil.test/style.css");</style>',
     '<div style="background-image:url(https://evil.test/image)">Remote</div>',
@@ -27,6 +33,12 @@ describe("grounding untrusted markup boundary", () => {
     '<div onclick="alert(1)">event</div>',
     "<svg><foreignObject><div>nested</div></foreignObject></svg>",
     '<svg><animate attributeName="href" values="javascript:alert(1)"></animate></svg>',
+    '<circle cx="1" cy="1" r="1"></circle>',
+    '<svg><path cx="1"></path></svg>',
+    '<svg><circle cx="1e999" cy="1" r="1"/></svg>',
+    '<svg><circle cx="1" cy="1" r="-1"/></svg>',
+    '<svg><circle cx="1" cy="1" r="50%"/></svg>',
+    '<svg><circle cx="1" cy="1" r="1" onload="alert(1)"/></svg>',
     '<meta http-equiv="refresh" content="0;url=https://evil.test">',
     '<base href="https://evil.test">',
     '<link rel="stylesheet" href="https://evil.test/style.css">',
@@ -44,6 +56,15 @@ describe("grounding untrusted markup boundary", () => {
     "//google.com/search",
     "https://www.google.com/url?q=https://evil.test",
     "https://www.google.com:8443/search?q=public",
+    "https://vertexaisearch.cloud.google.com/search?q=public",
+    "https://vertexaisearch.cloud.google.com/grounding-api-redirect/",
+    "https://vertexaisearch.cloud.google.com/grounding-api-redirect/nested/token",
+    "https://vertexaisearch.cloud.google.com.evil.test/grounding-api-redirect/token",
+    redirect.replace("https:", "http:"),
+    redirect.replace("https://", "https://user@"),
+    redirect.replace("cloud.google.com/", "cloud.google.com:8443/"),
+    `${redirect}?url=https://evil.test`,
+    `${redirect}#fragment`,
   ])("rejects suggestion URL %s", (url) => {
     expect(
       suggestionDocument(`<a href="${url}" target="_blank">Search</a>`),
