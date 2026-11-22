@@ -2,7 +2,7 @@
 
 个人记忆驱动的表格与文件助手。先做 Chrome 单页填写闭环，再接 Android 和可选的本地 Memory Hub。
 
-当前可构建 Chrome 扩展，运行本地记忆、单页识别、预览授权、填写回读与条件撤销。默认无配置时使用确定性字段匹配；Firebase 本地模型适配器已接入，但真实模型与 App Check 尚未验收。Android 和 Hub 仍为骨架。
+当前可构建 Chrome 扩展，运行本地记忆、单页识别、预览授权、填写回读与条件撤销。默认无配置时使用确定性字段匹配。PB-034 的调试构建已取得 Chrome 端侧推理和 App Check 实测记录。Android 和 Hub 仍为骨架。
 
 ## 本地运行
 
@@ -72,6 +72,7 @@ pnpm audit --prod
 - [任务认领表](ISSUES.md)：42 项任务，依赖与独立卡片。
 - [技术依据](docs/SOURCES.md)：比赛和官方文档。
 - [验证状态](docs/VALIDATION.md)：哪些检查已做、哪些仍需实机。
+- [PB-034 比赛演示与验收](team-doc/PB-034/VALIDATION-2026-11-22.md)记录真实推理和 Devpost 对 Chrome Nano v3、Gemma 4 配置的答复。
 - [Google Docs 团队简版](https://docs.google.com/document/d/12-hbxsz3Do45xaO_vjnoVCRyFhv_AlzwlzDgaVe8Jdc/edit?tab=t.1ejx3cb0v1qh)：开发计划与待认领任务。
 
 认领方式：选 PB 编号，在卡片中填写 Owner 和 Reviewer，再开始实现。可以一人认领多项，但不按预设人数分组。PB 编号是规划编号，不是 GitHub Issue 编号。
