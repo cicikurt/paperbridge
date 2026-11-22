@@ -1,6 +1,6 @@
 # PB-034 演示视频与比赛提交清单
 
-2026-11-22 已录制 Chrome 候选使用 Gemma 4 2B IT 的真实 `ON_DEVICE`、授权、回读和撤销，以及真实 `IN_CLOUD`。本机开发配置随后恢复 Chrome 默认模型并移除 Gemma 4 组件，使用原有 Nano v3 的实测请求超时。赛事指定的 Gemini Nano 4、独立试装和公开发布仍待验收。详见[复验记录](VALIDATION-2026-11-22.md)及[首轮记录](VALIDATION-2026-11-21.md)。
+2026-11-22 已录制 Chrome 候选使用 Gemma 4 2B IT 的真实 `ON_DEVICE`、授权、回读和撤销，以及真实 `IN_CLOUD`。已核对 Devpost 的模型答疑。通过 Firebase AI Logic SDK 调用 Nano v3 可以满足 Chrome 端侧模型要求，Gemma 4 实验选项是官方演示推荐配置。本机恢复默认后，Nano v3 的实测请求超时。独立试装、评审期访问和公开发布仍待完成。详见[复验记录](VALIDATION-2026-11-22.md)及[首轮记录](VALIDATION-2026-11-21.md)。
 
 对应 [GitHub Issue #41](https://github.com/cicikurt/paperbridge/issues/41)，前置为 [PB-033 #36](https://github.com/cicikurt/paperbridge/issues/36)。2026-11-21 核对远程 `main` 为 `cad3c4c`。本清单供 coding agent 准备可试录、可复验、可交接的材料。团队指定的提交负责人审批公开材料、发布视频和仓库，并完成 Devpost 提交。 [技术方案与 PR 核对](PLAN.md) · [核对基线](https://github.com/cicikurt/paperbridge/commit/cad3c4c50c48073311d04442e7f72a2940d30851)
 
@@ -27,7 +27,8 @@ PB-033 未收尾时可先完成 M0、M2 草稿、虚构素材和试录。锁定�
 
 - [ ] 记录候选 commit、扩展构建模式、Chrome／OS、模型就绪条件、测试项目的 App Check 和配额。锁定本地 demo 网址、样例和操作顺序。候选涉及 PB-042 保护存储时，从新 profile 复核启用／解锁及读取样例的流程，再录相应画面。对比 PB-033 的支持矩阵和安装文档，核对失效项。
 - [ ] 复用 PB-033 打包及已有证据。离线包由 `pnpm package:offline` 生成，使用 `node verify-package.mjs .` 校验，`node serve-demo.mjs` 启动样站。从工具栏给当前页授权，由另一人在干净 profile 按英文说明试装。扩展资产、源码 commit、包校验和与实际下载入口一致。 [离线安装说明](https://github.com/cicikurt/paperbridge/blob/cad3c4c50c48073311d04442e7f72a2940d30851/docs/OFFLINE-QUICKSTART.md)
-- [ ] 在目标 Chrome 复核两个真实 AI 入口。端侧先核对浏览器模型及赛事要求的 Gemini Nano 4，再用 `pnpm build:extension:pb005` 取得应用验证的 `ON_DEVICE`。公开查证用 `pnpm build:extension:pb007`，Agent Platform 项目显式设置 `WXT_FIREBASE_AI_BACKEND=agent-platform`，完成目录预览、App Check 和 `IN_CLOUD` 响应。核对实际生成请求恰有一次且与预览一致，端侧云生成次数为零。将两个构建及各自结果与离线包清楚标注。 [PB-035 实测记录](../PB-035/VALIDATION-2026-11-21.md)
+- [x] 核对 [Chrome 赛道模型答疑](VALIDATION-2026-11-22.md#参赛口径)，记录 Nano v3 的适用条件及 Gemma 4 的推荐配置。
+- [ ] 在目标 Chrome 复核两个真实 AI 入口。端侧核对 Chrome 版本和实际模型，再用 `pnpm build:extension:pb005` 取得应用验证的 `ON_DEVICE`。公开查证用 `pnpm build:extension:pb007`，Agent Platform 项目显式设置 `WXT_FIREBASE_AI_BACKEND=agent-platform`，完成目录预览、App Check 和 `IN_CLOUD` 响应。核对实际生成请求恰有一次且与预览一致，端侧云生成次数为零。将两个构建及各自结果与离线包清楚标注。 [PB-035 实测记录](../PB-035/VALIDATION-2026-11-21.md)
 - [ ] 验证评委可在评审期使用同等能力。先由独立人员按英文说明复验现有路径。若需切换构建，写清入口并在成片标注，无法复现时由 PB-033 负责人确定参赛测试包方案。复验 App Check、模型、配额以及评委访问安排。四天额度仅用于准备，实际服务须覆盖整个评审期。测试凭证经约定的私密渠道提供。
 
 ## M2 — 英文稿与分镜

@@ -15,14 +15,14 @@ The package's README contains the full supported-platform and input notes. This 
 ## 2. Reproduce the on-device scene
 
 1. Have the test coordinator provide the configured PB-005 build, or follow the source build command `pnpm build:extension:pb005` with the test project's Web configuration. Load `apps/extension/.output/chrome-mv3-pb005-debug` if building from source. Keep one PaperBridge build enabled in the test profile at a time.
-2. In **Settings**, run **Check M1 App Check** and **Prepare local model**. Verify the model in the browser you use. The recorded Chrome 157 run used the **Gemma 4 for Built-in AI** option and reported **Gemma 4 2B IT**. The competition calls for Gemini Nano 4. Confirm the accepted model for the judging setup before submission. [Firebase Chrome setup requirements](https://firebase.google.com/docs/ai-logic/hybrid/web/get-started) · [Official contest rules](https://firebasehybridaihackathon.devpost.com/rules)
+2. To reproduce the recorded run on Windows Chrome 157, enable **Gemma 4 for Built-in AI** at `chrome://flags/#gemma4-for-built-in-ai` and relaunch Chrome. The installed model was `gemma4-2b-it`. Devpost relayed Firebase's answer that Chrome's default Nano v3 is acceptable when accessed through the Firebase AI Logic SDK. Our two reruns with Nano v3 timed out. In the extension's **Settings**, run **Check M1 App Check** and **Prepare local model**. [Firebase Chrome setup requirements](https://firebase.google.com/docs/ai-logic/hybrid/web/get-started) · [Contest model clarification](VALIDATION-2026-11-22.md#参赛口径)
 3. From the candidate source root, serve the [fictional fixture](fixtures/certificate.html) on loopback. Keep the command running and open **http://127.0.0.1:5174/certificate.html**.
 
    ```sh
    node --input-type=module -e "import {createDemoServer} from './scripts/serve-offline-demo.mjs'; (await createDemoServer('team-doc/PB-034/fixtures')).listen(5174,'127.0.0.1')"
    ```
 
-4. Click the toolbar action on the form. In **Memory**, add confirmed Name `Avery Example` and Email `avery@example.test`. Scan, then select **Resolve ambiguous fields with local AI**. Expect the name suggestion after a successful on-device response. The site remains empty until you approve the selected fields and click **Fill approved fields**.
+4. Click the toolbar action on the form. In **Memory**, add confirmed Name `Avery Example` and Email `avery@example.test`. Scan, then select **Resolve ambiguous fields with local AI**. Record the Chrome version, actual model and `ON_DEVICE` result. Expect the name suggestion after a successful on-device response. The site remains empty until you approve the selected fields and click **Fill approved fields**.
 
 ## 3. Reproduce the public cloud scene
 

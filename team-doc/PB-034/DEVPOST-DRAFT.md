@@ -30,6 +30,6 @@ Draft disclosure for the team to verify. The candidate repository starts with pl
 
 | Required link | Release record |
 | --- | --- |
-| Public YouTube video | The 2:03 English-captioned review export is ready. The team is confirming the model requirement and publication link. |
+| Public YouTube video | The 2:03 English-captioned review export records a successful on-device run with Chrome's Gemma 4 setting. The team will add the public link after review. |
 | Public GitHub or GitLab source and detectable license | Pending team approval and anonymous access check |
 | Free downloadable test build or hosted test entry | Pending independent installation and judging-period access check |

@@ -40,4 +40,9 @@
 
 ## 参赛口径
 
-赛事规则第 6 节要求 Chrome 赛道通过 Firebase AI Logic 使用 **Gemini Nano 4**。赛事资源链接的 Web 指南说明 Firebase 使用 Chrome Prompt API 执行端侧推理。Chromium 将录制时启用的 v4 选项标为 **Gemma 4 for Built-in AI**，当时的本机安装清单标为 `gemma4-2b-it`。Firebase 的 Android 指南将基于 Gemma 4 的 Gemini Nano 4 Full 和 Fast 分别标为 `nano-v4-full` 和 `nano-v4-fast`。截至 2026-11-22，公开赛事说明和配套指南尚未确认录制时的 Chrome 组件满足该条款。团队本机开发使用原有配置。赛事指定型号、独立队友试装、评审期访问及授权负责人发布仍待完成。 [官方赛事规则](https://firebasehybridaihackathon.devpost.com/rules) · [赛事资源](https://firebasehybridaihackathon.devpost.com/resources) · [Firebase Web 指南](https://firebase.google.com/docs/ai-logic/hybrid/web/get-started) · [Chromium v4 选项](https://chromium.googlesource.com/chromium/src/+/main/chrome/browser/about_flags.cc) · [Firebase Android 指南](https://firebase.google.com/docs/ai-logic/hybrid/android/configuration-options)
+赛事规则第 6 节的 Web（Chrome）条款写作 **Gemini Nano 4 via Firebase AI Logic**。2026-11-22 在 Devpost 官方 `#hackathon-help` 核对了两条答复。 [赛事规则](https://firebasehybridaihackathon.devpost.com/rules) · [官方答疑渠道](https://firebasehybridaihackathon.devpost.com/resources)
+
+- **2026-11-13，Nano v3。** Devpost 工作人员转述 Firebase 团队答复。Chrome 默认提供的 Gemini Nano v3 可以用于 Web 赛道的端侧推理，条件是通过 Firebase AI Logic SDK 调用模型。原帖的测试已经取得实际端侧推理结果。 [Nano v3 答复](https://discord.com/channels/861966823054639134/1561940739783524372/threads/1570510897108222113)
+- **2026-11-17，Gemma 4。** Devpost 工作人员说明 SDK 使用 Chrome 提供的端侧模型，并给出了 Firebase 团队在 Build Session 推荐的配置 `chrome://flags/#gemma4-for-built-in-ai`。PB-034 的 Chrome 157 实录使用此配置，组件清单标为 `gemma4-2b-it`，扩展取得 `ON_DEVICE`。 [Gemma 4 设置答复](https://discord.com/channels/861966823054639134/1561940739783524372/threads/1571845120829956159)
+
+团队决定采用已有答复作为 Chrome 模型参赛口径。恢复默认后的 Nano v3 实测两次超时。独立试装需按[评委试装说明](JUDGE-TESTING.md)记录浏览器、模型和实际 `ON_DEVICE` 结果，评审期访问及负责人发布也待完成。
