@@ -1,0 +1,37 @@
+# PaperBridge Chrome testing instructions
+
+Candidate source: `cad3c4c50c48073311d04442e7f72a2940d30851`. This guide is ready for a local rehearsal. The submission owner fills in the judge download and arranges test-project access after the independent rehearsal.
+
+## 1. Start with the offline package
+
+1. Extract the complete offline release folder. Open a terminal in it with Node.js 24 available. Run `node verify-package.mjs .` and then `node serve-demo.mjs`.
+2. In a fresh Chrome profile, open `chrome://extensions`, enable **Developer mode** and **Load unpacked**, and select the package's `extension/` folder.
+3. Open **http://127.0.0.1:5173/**. Use the PaperBridge icon on that tab to grant access and open the sidebar.
+4. In **Memory → Synthetic demonstration data**, click **Load synthetic demo facts**. In **Task**, click **Scan current page**. Expect five suggestions and an empty Current status.
+5. Review the values and their sources. Approve disclosure and click **Fill approved fields**. Confirm the read-back message. Change the name on the site to a different fictional value, then click **Undo last fill**. The changed name stays and fields that still contained PaperBridge's values are cleared.
+
+The package's README contains the full supported-platform and input notes. This path needs Chrome and Node.js. It can run without a Gemini download or Firebase account.
+
+## 2. Reproduce the on-device scene
+
+1. Have the test coordinator provide the configured PB-005 build, or follow the source build command `pnpm build:extension:pb005` with the test project's Web configuration. Load `apps/extension/.output/chrome-mv3-pb005-debug` if building from source. Keep one PaperBridge build enabled in the test profile at a time.
+2. In **Settings**, run **Check M1 App Check** and **Prepare local model**. Verify the model in the browser you use. The recorded Chrome 157 run used the **Gemma 4 for Built-in AI** option and reported **Gemma 4 2B IT**. The competition calls for Gemini Nano 4. Confirm the accepted model for the judging setup before submission. [Firebase Chrome setup requirements](https://firebase.google.com/docs/ai-logic/hybrid/web/get-started) · [Official contest rules](https://firebasehybridaihackathon.devpost.com/rules)
+3. From the candidate source root, serve the [fictional fixture](fixtures/certificate.html) on loopback. Keep the command running and open **http://127.0.0.1:5174/certificate.html**.
+
+   ```sh
+   node --input-type=module -e "import {createDemoServer} from './scripts/serve-offline-demo.mjs'; (await createDemoServer('team-doc/PB-034/fixtures')).listen(5174,'127.0.0.1')"
+   ```
+
+4. Click the toolbar action on the form. In **Memory**, add confirmed Name `Avery Example` and Email `avery@example.test`. Scan, then select **Resolve ambiguous fields with local AI**. Expect the name suggestion after a successful on-device response. The site remains empty until you approve the selected fields and click **Fill approved fields**.
+
+## 3. Reproduce the public cloud scene
+
+1. Load the configured PB-007 build supplied by the coordinator. For a source rebuild, configure the same test project, set `WXT_FIREBASE_AI_BACKEND=agent-platform`, and run `pnpm build:extension:pb007`. Load `apps/extension/.output/chrome-mv3-pb007-debug`.
+2. Open **Public lookup** and choose **General student enrollment status** and **English**. Read **Exact public prompt**. Click **Send public question** once. Look for the result and the `IN_CLOUD` status. The ordinary response demonstrated here needs no Google Search panel.
+3. If attestation fails, contact the coordinator through the agreed private channel. The coordinator must validate the test profile's App Check setup and confirm project quota through the end of judging before providing judge access.
+
+| Mode | Expected scope |
+| --- | --- |
+| Offline release | Local example, confirmed facts, rule-based suggestions, authorized fill, read-back and undo |
+| PB-005 debug | On-device field matching with Chrome model readiness and App Check |
+| PB-007 debug | Approved public catalog lookup with Agent Platform and App Check |
