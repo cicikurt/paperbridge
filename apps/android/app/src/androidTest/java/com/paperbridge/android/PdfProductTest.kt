@@ -1,5 +1,9 @@
 package com.paperbridge.android
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
 import android.net.Uri
 import androidx.annotation.RequiresApi
 import androidx.room.Room
@@ -31,6 +35,131 @@ import org.junit.Test
 @SdkSuppress(minSdkVersion = 35)
 class PdfProductTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @Test
+    fun narrativePdfIsSavedAutomaticallyDeduplicatedAndAvailableForFilling() = runBlocking {
+        val database = Room.inMemoryDatabaseBuilder(context, MemoryDatabase::class.java).build()
+        val input = File.createTempFile("pb-narrative-", ".pdf", context.cacheDir)
+        val form = File.createTempFile("pb-narrative-form-", ".pdf", context.cacheDir)
+        try {
+            val repository = MemoryRepository(database)
+            val model = PdfViewModel(PdfFiles(context), repository) { prompt ->
+                val (name, school) = when {
+                    "Avery Late is applying." in prompt -> {
+                        repository.erase()
+                        "Avery Late" to "First University"
+                    }
+                    "Avery Revised is applying." in prompt -> "Avery Revised" to "Second University"
+                    else -> "Avery Sample" to "First University"
+                }
+                assertTrue("$name is applying." in prompt)
+                LocalModelResponse("""[{"key":"name","value":"$name","lineId":0},
+                    {"key":"school","value":"$school","lineId":0},
+                    {"key":"school","value":"Not in the file","lineId":0}]""", ModelSource.ON_DEVICE, 1, null)
+            }
+            suspend fun importName(name: String): PdfState {
+                makeText(input, name, narrative = true)
+                withContext(Dispatchers.Main) {
+                    assertTrue(model.beginPicker(PdfMode.AUTO_IMPORT))
+                    model.picked(Uri.fromFile(input))
+                }
+                return withTimeout(15_000) { model.state.first { it.phase in setOf(PdfPhase.REVIEW, PdfPhase.IDLE) } }
+            }
+            assertEquals("已在本机新增 2 条事实。", importName("Avery Sample").message)
+            val old = repository.pdfFacts().single { it.fact.key == FactKey.NAME }
+            assertEquals("Avery Sample", old.fact.value)
+            assertTrue(old.fact.source.label.contains("Avery Sample is applying."))
+            assertEquals(1, old.fact.source.pdfLocation()?.page)
+            assertEquals("已在本机新增 0 条事实。", importName("Avery Sample").message)
+            val conflicts = importName("Avery Revised").conflicts
+            assertEquals(listOf(FactKey.NAME, FactKey.school), conflicts.map { it.key })
+            val conflict = conflicts.first()
+            assertEquals("Avery Sample", conflict.existing.single().fact.value)
+            assertEquals("Avery Revised", conflict.incoming.single().value)
+            for ((index, group) in conflicts.withIndex()) {
+                withContext(Dispatchers.Main) {
+                    model.resolveImport(ImportChoice(group, group.incoming.single().id))
+                }
+                withTimeout(15_000) {
+                    model.state.first {
+                        it.phase != PdfPhase.BUSY && it.conflicts.size == conflicts.size - index - 1
+                    }
+                }
+            }
+            assertTrue(requireNotNull(repository.get(old.noteId)).memory.facts.none { it.confirmed })
+            assertEquals("Second University", repository.pdfFacts().single { it.fact.key == FactKey.school }.fact.value)
+            assertTrue(database.memory().pending().isEmpty())
+
+            makeForm(form)
+            withContext(Dispatchers.Main) {
+                assertTrue(model.beginPicker(PdfMode.FILL))
+                model.picked(Uri.fromFile(form))
+            }
+            val preview = withTimeout(15_000) { model.state.first { it.phase == PdfPhase.REVIEW } }
+            val field = requireNotNull(preview.review?.form).fields.first()
+            val binding = preview.availableFacts.single { it.fact.key == FactKey.NAME }
+            assertEquals("Avery Revised", binding.fact.value)
+            withContext(Dispatchers.Main) { model.edit(field, binding.fact.value, binding) }
+            assertEquals("Avery Revised", model.state.value.edits[field.name]?.value)
+            assertEquals("本机记忆已清空或重置，请重新选择文件。", importName("Avery Late").message)
+            assertTrue(repository.pdfFacts().isEmpty())
+        } finally {
+            input.delete()
+            form.delete()
+            database.close()
+        }
+    }
+
+    @Test
+    fun narrativeImageUsesOcrRegionAndAcceptsOnlyOnDeviceCandidates() = runBlocking {
+        val database = Room.inMemoryDatabaseBuilder(context, MemoryDatabase::class.java).build()
+        val bitmap = Bitmap.createBitmap(1200, 250, Bitmap.Config.ARGB_8888)
+        try {
+            val sentence = "Avery Sample is studying Art."
+            Canvas(bitmap).apply {
+                drawColor(Color.WHITE)
+                drawText(sentence, 40f, 110f, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = Color.BLACK
+                    textSize = 52f
+                })
+            }
+            val repository = MemoryRepository(database)
+            var source = ModelSource.IN_CLOUD
+            val model = ImageImportViewModel(
+                read = { ImportImage("image:${"a".repeat(64)}", "PNG", bitmap) },
+                ocr = BundledImageOcr(),
+                save = { _, _ -> error("The manual save path should not run") },
+                generate = { prompt ->
+                    assertTrue(sentence in prompt)
+                    LocalModelResponse("""[{"key":"major","value":"Art","lineId":0}]""", source, 1, null)
+                },
+                repository = repository,
+            )
+            suspend fun importImage() {
+                withContext(Dispatchers.Main) {
+                    model.enterForeground()
+                    assertTrue(model.beginPicker(automatic = true))
+                    model.picked(Uri.parse("content://paperbridge.test/narrative"))
+                }
+            }
+            importImage()
+            withTimeout(15_000) { model.state.first { it.phase == ImportPhase.ERROR } }
+            assertTrue(repository.pdfFacts().isEmpty())
+            source = ModelSource.ON_DEVICE
+            importImage()
+            val result = withTimeout(15_000) { model.state.first { it.phase == ImportPhase.IDLE } }
+            assertEquals("已在本机新增 1 条事实。", result.message)
+            val fact = repository.pdfFacts().single().fact
+            assertEquals("Art", fact.value)
+            assertTrue(fact.confirmed)
+            assertTrue(fact.source.label.contains("区域 ["))
+            assertTrue(fact.source.label.contains(sentence))
+            assertTrue(database.memory().pending().isEmpty())
+        } finally {
+            bitmap.recycle()
+            database.close()
+        }
+    }
 
     @Test
     fun readSourcePagesAndRejectReplacingTheSameFile() = runBlocking {
@@ -127,9 +256,12 @@ class PdfProductTest {
         }
     }
 
-    private fun makeText(output: File, name: String) {
+    private fun makeText(output: File, name: String, narrative: Boolean = false) {
         PDDocument().use { document ->
-            for (line in listOf("Name: $name", "Email: avery@example.test", "")) {
+            val school = if (name == "Avery Revised") "Second University" else "First University"
+            val lines = if (narrative) listOf("$name is applying. Studies at $school.", "Avery can be reached at avery@example.test.", "")
+                else listOf("Name: $name", "Email: avery@example.test", "")
+            for (line in lines) {
                 val page = PDPage(PDRectangle.LETTER)
                 document.addPage(page)
                 if (line.isNotEmpty()) PDPageContentStream(document, page).use { canvas ->

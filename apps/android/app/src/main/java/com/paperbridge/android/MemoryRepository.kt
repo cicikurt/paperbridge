@@ -47,6 +47,64 @@ internal class MemoryRepository(private val database: MemoryDatabase) {
         }
     }
 
+    suspend fun extractionEpoch(): Long = storage { dao.vaultEpoch() ?: 0 }
+
+    suspend fun saveExtraction(input: List<Fact>, epoch: Long, choice: ImportChoice? = null): ImportResult = storage {
+        MemoryContract.validateFacts(input)
+        require(input.size in 1..20 && input.all { it.usablePersonalFact() })
+        database.withTransaction {
+            if (epoch != extractionEpoch()) throw DocumentExtractionFailure("本机记忆已清空或重置，请重新选择文件。")
+            val notes = dao.activeNotes().map { it.toStoredMemory() }
+            val connection = dao.connection()
+            val saves = mutableListOf<Fact>()
+            val conflicts = mutableListOf<ImportConflict>()
+            val groups = input.groupBy { it.key }
+            if (choice != null && groups.keys != setOf(choice.conflict.key)) {
+                throw MemoryFailure(ErrorCode.INVALID_INPUT)
+            }
+            for ((key, candidates) in groups) {
+                val incoming = candidates.distinctBy { it.value.trim() }
+                val existing = notes.flatMap { (note) ->
+                    val matching = note.facts.filter { it.key == key && it.usablePersonalFact() }
+                    val shared = matching.isNotEmpty() && ((connection != null && dao.mapping(connection.id, note.id) != null) ||
+                        dao.pending("", note.id).isNotEmpty())
+                    matching.map { ExistingImportFact(note.id, it, shared) }
+                }
+                if (choice == null) {
+                    val values = (incoming + existing.map { it.fact }).map { it.value.trim() }.toSet()
+                    if (values.size > 1 || existing.any { it.fact.conflict }) {
+                        conflicts += ImportConflict(key, existing, incoming)
+                    } else if (existing.isEmpty()) {
+                        saves += incoming.single()
+                    }
+                    continue
+                }
+                if (existing.toSet() != choice.conflict.existing.toSet()) {
+                    throw DocumentExtractionFailure("记忆已变化，请重新导入并核对。")
+                }
+                val selected = incoming.find { it.id == choice.factId }
+                val kept = existing.find { it.fact.id == choice.factId }
+                if (selected == null && kept == null) throw MemoryFailure(ErrorCode.INVALID_INPUT)
+                val affected = existing.filter { it.fact.id != kept?.fact?.id || it.fact.conflict }
+                if (affected.any { it.shared }) {
+                    throw DocumentExtractionFailure("请先在 Hub 设置中处理用于同步的值。")
+                }
+                val byNote = affected.groupBy { it.noteId }
+                for ((note, sources) in notes.filter { it.memory.id in byNote }) {
+                    val ids = byNote.getValue(note.id).map { it.fact.id }.toSet()
+                    val revised = note.facts.map {
+                        if (it.id in ids) it.copy(confirmed = it.id == kept?.fact?.id, conflict = false) else it
+                    }
+                    write(note.id, revised, note.revision, deleted = false, enqueue = false, sourceDevices = sources)
+                }
+                if (selected != null) saves += selected.copy(conflict = false)
+            }
+            if (saves.isNotEmpty()) write(UUID.randomUUID().toString(), saves, 0, deleted = false,
+                enqueue = false, sourceDevices = emptyMap())
+            ImportResult(saves.size, conflicts)
+        }
+    }
+
     // Confirmed candidates from an importer use the same write path as the memory editor.
     suspend fun save(
         id: String,
@@ -143,6 +201,8 @@ internal class MemoryRepository(private val database: MemoryDatabase) {
     } catch (error: CancellationException) {
         throw error
     } catch (error: MemoryFailure) {
+        throw error
+    } catch (error: DocumentExtractionFailure) {
         throw error
     } catch (_: Exception) {
         throw MemoryFailure(ErrorCode.STORAGE_FAILED)

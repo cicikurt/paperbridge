@@ -18,6 +18,8 @@ if (file("google-services.json").isFile) {
 val pb008 = providers.gradleProperty("pb008").isPresent
 val pb008TrustRes = providers.gradleProperty("pb008TrustRes")
 val pb025TrustRes = providers.gradleProperty("pb025TrustRes")
+val qwenDocuments = providers.gradleProperty("qwenDocuments").isPresent
+val firebaseDocuments = "src/firebaseDocuments/java"
 
 android {
     namespace = "com.paperbridge.android"
@@ -51,6 +53,12 @@ android {
     sourceSets.named("androidTest") {
         assets.srcDir("$projectDir/schemas")
     }
+    sourceSets.named("debug") {
+        java.srcDir(if (qwenDocuments) "src/qwenDocuments/java" else firebaseDocuments)
+    }
+    sourceSets.named("release") {
+        java.srcDir(firebaseDocuments)
+    }
     pb025TrustRes.orNull?.let { sourceSets.getByName("debug").res.srcDir(file(it)) }
 
     if (pb008) {
@@ -59,6 +67,7 @@ android {
             matchingFallbacks += "debug"
             applicationIdSuffix = ".pb008"
         }
+        sourceSets.getByName("pb008").java.srcDir(firebaseDocuments)
         pb008TrustRes.orNull?.let { sourceSets.getByName("pb008").res.setSrcDirs(listOf(file(it))) }
     }
 }
@@ -90,6 +99,9 @@ dependencies {
     implementation("net.zetetic:sqlcipher-android:4.17.0@aar")
     ksp("androidx.room:room-compiler:2.8.5")
     debugImplementation("com.google.firebase:firebase-appcheck-debug:20.1.0")
+    if (qwenDocuments) {
+        debugImplementation("com.google.ai.edge.litertlm:litertlm-android:0.19.1")
+    }
     debugImplementation("androidx.compose.ui:ui-test-manifest")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")

@@ -80,6 +80,8 @@ internal class FirebaseLocalModelAdapter(context: Context) : LocalModelAdapter {
             input,
     )
 
+    suspend fun extractDocument(prompt: String): LocalModelResponse = generate(prompt)
+
     suspend fun diagnoseImage(bitmap: Bitmap): LocalModelResponse =
         generate("What color is the circle? Return only the color.", bitmap)
 

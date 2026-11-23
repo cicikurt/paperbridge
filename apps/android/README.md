@@ -21,6 +21,18 @@ APK 位于 `apps/android/app/build/outputs/apk/debug/app-debug.apk`。先用 `ad
 
 普通 APK 的构建、模拟器验收与可选真机补验见 [PB-018 验收清单](../../team-doc/PB-018/MILESTONE.md)。诊断样例的验收见 [PB-006 验收清单](../../team-doc/PB-006/MILESTONE.md)。
 
+## 开发版文档提取用 Qwen
+
+在构建 Debug APK 的命令中加 `-PqwenDocuments`，为本人图片和文本 PDF 导入选用 LiteRT-LM Android 0.19.1 的 CPU 后端。使用 [PB-032 验收过的 Qwen3-0.6B INT4 权重](../../team-doc/PB-032/VALIDATION-2026-11-20.md#模拟器离线文本模型)。权重由开发者放入该安装的私有目录。安装 APK 后，在本机终端执行以下操作，将 `SERIAL` 和 `WEIGHTS.litertlm` 换成测试设备序列号与实际文件路径。
+
+```text
+adb -s SERIAL push WEIGHTS.litertlm /data/local/tmp/pb-qwen-document.litertlm
+adb -s SERIAL shell "cat /data/local/tmp/pb-qwen-document.litertlm | run-as com.paperbridge.android sh -c 'mkdir -p files && cat > files/document-model.litertlm'"
+adb -s SERIAL shell run-as com.paperbridge.android sha256sum files/document-model.litertlm
+```
+
+文件的 SHA-256 应为 `2df6821ec12702dafd33915e7a1a1adc7c4b053f3672fd9555dfaf3a114c4139`。进入「记忆」，使用「从本人图片提取并保存到本机」或「从本人 PDF 提取并保存到本机」。模型可离线处理已读取的正文，返回值仍须通过原文核验和冲突检查。Qwen 的加载和生成耗时可用 `adb logcat -s PaperBridgeQwen` 查看。[模拟器断网验收](../../team-doc/PB-034/VALIDATION-2026-11-23-ANDROID-QWEN.md)
+
 ## 在 Android 上处理 PDF
 
 在 Android 15（API 35）及以上打开「记忆」。选择「导入 PDF 文字」可逐页核对嵌入文字，选定事实、主体与保存范围。扫描页可改用图片识别或手动录入。已保存事实的「来源详情」可重选原件，应用按 SHA-256 核对后回到对应页。

@@ -66,7 +66,7 @@ internal data class ImageReview(
     val taskId: String? = null,
     val highlighted: Int? = null,
 ) {
-    fun confirmedFacts(): List<Fact> {
+    fun confirmedFacts(extractedLocally: Boolean = false): List<Fact> {
         val owner = subject ?: throw MemoryFailure(ErrorCode.INVALID_INPUT)
         val chosen = candidates.filter { it.selected }
         if (chosen.isEmpty() || chosen.any { it.value.isBlank() || it.value.length > 2000 }) {
@@ -76,7 +76,8 @@ internal data class ImageReview(
             val region = candidate.region
             val value = candidate.value.trim()
             val conflicts = chosen.any { it.key == candidate.key && it.value.trim() != value }
-            val corrected = if (value != candidate.recognized) " · 值经修正" else ""
+            val corrected = if (extractedLocally) " · 端侧模型提取"
+                else if (value != candidate.recognized) " · 值经修正" else ""
             val source = Source(
                 image.id,
                 "${image.format} ${image.bitmap.width}×${image.bitmap.height} · " +
@@ -98,6 +99,8 @@ internal data class ImageImportState(
     val review: ImageReview? = null,
     val retryImage: ImportImage? = null,
     val message: String? = null,
+    val conflicts: List<ImportConflict> = emptyList(),
+    val extractionEpoch: Long = 0,
 )
 
 internal class ImageImportViewModel(
@@ -105,6 +108,8 @@ internal class ImageImportViewModel(
     private val ocr: ImageOcr,
     private val save: suspend (String, List<Fact>) -> Unit,
     private val timeoutMs: Long = 30_000,
+    private val generate: (suspend (String) -> LocalModelResponse)? = null,
+    private val repository: MemoryRepository? = null,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(ImageImportState())
     val state = mutableState.asStateFlow()
@@ -112,10 +117,12 @@ internal class ImageImportViewModel(
     private var foreground = false
     private var pendingUri: Uri? = null
     private var processing: Job? = null
+    private var automatic = false
 
-    fun beginPicker(): Boolean {
+    fun beginPicker(automatic: Boolean = false): Boolean {
         if (!foreground || state.value.phase in listOf(ImportPhase.PICKER, ImportPhase.SAVING)) return false
         invalidate()
+        this.automatic = automatic
         mutableState.value = ImageImportState(ImportPhase.PICKER)
         return true
     }
@@ -184,27 +191,82 @@ internal class ImageImportViewModel(
         processing = viewModelScope.launch {
             var image: ImportImage? = null
             try {
-                val review = withTimeoutOrNull(timeoutMs) {
+                val epoch = if (automatic) extractionRepository().extractionEpoch() else 0
+                val review = withTimeoutOrNull(if (automatic) timeoutMs + 60_000 else timeoutMs) {
                     val loaded = load()
                     image = loaded
                     val started = SystemClock.elapsedRealtime()
                     val lines = ocr.recognize(loaded.bitmap)
                     val elapsed = SystemClock.elapsedRealtime() - started
-                    val candidates = imageCandidates(loaded.bitmap.width, loaded.bitmap.height, lines)
-                    if (candidates.isEmpty()) throw ImageImportFailure(ImportProblem.EMPTY)
+                    val candidates = if (automatic) {
+                        val model = generate ?: throw DocumentExtractionFailure("端侧模型不可用，可手动导入。")
+                        val located = lines.mapIndexedNotNull { index, (text, region) ->
+                            if (text.isBlank() || region?.fits(loaded.bitmap.width, loaded.bitmap.height) != true) null
+                            else DocumentLine(1, index + 1, text, region)
+                        }
+                        extractDocumentValues(located, model).map { (key, value, source) ->
+                            ImageCandidate(key, source.text, requireNotNull(source.region), value, selected = true)
+                        }
+                    } else imageCandidates(loaded.bitmap.width, loaded.bitmap.height, lines)
+                    if (!automatic && candidates.isEmpty()) throw ImageImportFailure(ImportProblem.EMPTY)
                     ImageReview(id, loaded, candidates, elapsed)
                 } ?: throw ImageImportFailure(ImportProblem.TIMEOUT)
                 currentCoroutineContext().ensureActive()
-                if (foreground && id == session) mutableState.value = ImageImportState(ImportPhase.REVIEW, review)
+                if (foreground && id == session) {
+                    if (!automatic) mutableState.value = ImageImportState(ImportPhase.REVIEW, review)
+                    else if (review.candidates.isEmpty()) finish("没有找到可从原文核对的事实。")
+                    else {
+                        val facts = review.copy(subject = Subject.self).confirmedFacts(extractedLocally = true)
+                        mutableState.value = ImageImportState(ImportPhase.SAVING)
+                        val result = extractionRepository().saveExtraction(facts, epoch)
+                        mutableState.value = ImageImportState(
+                            phase = if (result.conflicts.isEmpty()) ImportPhase.IDLE else ImportPhase.REVIEW,
+                            message = "已在本机新增 ${result.saved} 条事实。",
+                            conflicts = result.conflicts,
+                            extractionEpoch = epoch,
+                        )
+                    }
+                }
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
-                if (!foreground || id != session) return@launch
+                if (id != session || (!foreground && state.value.phase != ImportPhase.SAVING)) return@launch
                 val problem = (error as? ImageImportFailure)?.problem ?: ImportProblem.OCR
                 val retry = image.takeIf {
                     problem in listOf(ImportProblem.OCR, ImportProblem.BUSY, ImportProblem.TIMEOUT)
                 }
-                mutableState.value = ImageImportState(ImportPhase.ERROR, retryImage = retry, message = problem.message)
+                val message = when (error) {
+                    is DocumentExtractionFailure -> error.message
+                    is MemoryFailure -> "本机保存失败，请重试。"
+                    else -> if (automatic && error !is ImageImportFailure) "端侧提取失败，可重试或手动导入。" else problem.message
+                }
+                mutableState.value = ImageImportState(ImportPhase.ERROR, retryImage = retry, message = message)
+            }
+        }
+    }
+
+    private fun extractionRepository(): MemoryRepository =
+        repository ?: throw DocumentExtractionFailure("本机保存不可用。")
+
+    fun resolveImport(choice: ImportChoice) {
+        val snapshot = state.value
+        if (!foreground || snapshot.phase != ImportPhase.REVIEW || choice.conflict !in snapshot.conflicts) return
+        mutableState.value = snapshot.copy(phase = ImportPhase.SAVING)
+        viewModelScope.launch {
+            try {
+                extractionRepository().saveExtraction(choice.conflict.incoming, snapshot.extractionEpoch, choice)
+                val remaining = snapshot.conflicts - choice.conflict
+                mutableState.value = ImageImportState(
+                    phase = if (remaining.isEmpty()) ImportPhase.IDLE else ImportPhase.REVIEW,
+                    message = "已保存所选值。",
+                    conflicts = remaining,
+                    extractionEpoch = snapshot.extractionEpoch,
+                )
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                mutableState.value = snapshot.copy(message =
+                    if (error is DocumentExtractionFailure) error.message else "保存所选值失败，请重试。")
             }
         }
     }
