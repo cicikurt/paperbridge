@@ -15,8 +15,8 @@ const statusLabels = {
 };
 
 /** Local read-only comparison. Never authorizes a task or stores a derived fact. */
-export function FormKnowledge({ notes }: { notes: Memory[] }) {
-  const [selected, setSelected] = useState("");
+export function FormKnowledge({ notes, fromTask = false }: { notes: Memory[]; fromTask?: boolean }) {
+  const [selected, setSelected] = useState(fromTask ? syntheticFormKnowledge.id : "");
   const [today, setToday] = useState(utcToday);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -70,7 +70,7 @@ export function FormKnowledge({ notes }: { notes: Memory[] }) {
   }
 
   return (
-    <details>
+    <details open={fromTask || undefined}>
       <summary>Compare synthetic rules locally</summary>
       <section aria-label="Synthetic rule comparison">
         <h3>Read-only rule comparison</h3>
@@ -81,7 +81,7 @@ export function FormKnowledge({ notes }: { notes: Memory[] }) {
         <p>
           Comparison date (UTC): <time dateTime={today}>{today}</time>
         </p>
-        <label>
+        {!fromTask && <label>
           Rule set
           <select
             value={selected}
@@ -100,7 +100,7 @@ export function FormKnowledge({ notes }: { notes: Memory[] }) {
               {syntheticFormKnowledge.title}
             </option>
           </select>
-        </label>
+        </label>}
         {rule && (
           <>
             <p>

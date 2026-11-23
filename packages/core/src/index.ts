@@ -2,13 +2,16 @@ import {
   eligible,
   validDate,
   normalize,
-  withDetectedConflicts,
+  notesForPurpose,
 } from "./policy";
 export {
   eligible,
   validDate,
   normalize,
   withDetectedConflicts,
+  notesForPurpose,
+  admissionsStatus,
+  evidencedFact,
 } from "./policy";
 export * from "./form-knowledge";
 import {
@@ -48,10 +51,13 @@ const aliases: Record<Fact["key"], string[]> = {
   ],
   status: ["current status", "status", "当前身份"],
 };
-export function valueFor(field: Field, fact: Fact): string | undefined {
-  const knownKey = (Object.keys(aliases) as Fact["key"][]).find((key) =>
-    aliases[key].includes(normalize(field.label)),
+export function fieldKey(label: string) {
+  return (Object.keys(aliases) as Fact["key"][]).find((key) =>
+    aliases[key].includes(normalize(label)),
   );
+}
+export function valueFor(field: Field, fact: Fact): string | undefined {
+  const knownKey = fieldKey(field.label);
   if (knownKey && knownKey !== fact.key) return;
   if (field.type === "email" && fact.key !== "email") return;
   if (field.type === "date" && fact.key !== "enrollmentDate") return;
@@ -71,11 +77,12 @@ export function plan(
   snapshot: Snapshot,
   notes: Memory[],
   modelOutput?: unknown,
+  purpose = "general",
 ) {
-  const candidates = withDetectedConflicts(notes)
+  const candidates = notesForPurpose(notes, purpose)
     .filter((n) => !n.deleted)
     .flatMap((n) =>
-      n.facts.filter((f) => eligible(f)).map((f) => ({ note: n, fact: f })),
+      n.facts.filter((f) => eligible(f, undefined, f.context)).map((f) => ({ note: n, fact: f })),
     );
   const idCounts = new Map<string, number>();
   for (const c of candidates)
@@ -96,7 +103,7 @@ export function plan(
     const hints = mappings.filter((m) => m.fieldId === field.id);
     // A model may resolve ambiguous labels, never contradictory facts for a known key.
     if (matches.length === 0 && hints.length === 1)
-      matches = candidates.filter((c) => c.fact.id === hints[0]!.factId);
+      matches = candidates.filter((c) => c.fact.id === hints[0]!.factId && c.fact.context === "general");
     if (matches.length !== 1 || idCounts.get(matches[0]!.fact.id) !== 1) {
       missing.push(`${field.label}: missing or conflicting information`);
       continue;
@@ -126,6 +133,7 @@ export function canExecute(
   snapshot: Snapshot,
   proposal: Proposal,
   note?: Memory,
+  purpose = "general",
 ): boolean {
   const field = snapshot.fields.find((f) => f.id === proposal.fieldId);
   const fact = note?.facts.find((f) => f.id === proposal.factId);
@@ -143,7 +151,8 @@ export function canExecute(
     !note.deleted &&
     note.revision === proposal.revision &&
     !!fact &&
-    eligible(fact) &&
+    (fact.context === "general" || (fact.context === purpose && fieldKey(field.label) === "status")) &&
+    eligible(fact, undefined, fact.context) &&
     fact.source.revision === proposal.sourceRevision &&
     valueFor(field, fact) === proposal.value
   );

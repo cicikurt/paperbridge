@@ -1,8 +1,14 @@
 # PaperBridge
 
-个人记忆驱动的表格与文件助手。先做 Chrome 单页填写闭环，再接 Android 和可选的本地 Memory Hub。
+PaperBridge 用有来源的本机记忆辅助填写网页和 PDF。Chrome 负责网页任务，Android 支持在设备上导入资料和填写 PDF 副本。Memory Hub 可选，只同步逐条批准的结构化记忆。
 
-当前可构建 Chrome 扩展，运行本地记忆、单页识别、预览授权、填写回读与条件撤销。默认无配置时使用确定性字段匹配。PB-034 的调试构建已取得 Chrome 端侧推理和 App Check 实测记录。Android 和 Hub 仍为骨架。
+| 组件 | 当前可用 | 开发版可用 | 计划中或待验 |
+| --- | --- | --- | --- |
+| Chrome 扩展 | 本机记忆、手动导入 PNG/JPEG 或文本 PDF、网页扫描与填写回读、多页准备度、合成规则对照、支持的 PDF 副本 | `pnpm build:extension:pb005` 配置 Firebase 后，通过支持设备的 Chrome 端侧模型提取本人资料。`pnpm build:extension:pb007` 使用独立的 App Check 调试配置和受控公开问题目录。 | 常规包的生产 App Check、第三方表单只读覆盖和评委环境仍待验证。 [PB-035 构建与实测](team-doc/PB-035/VALIDATION-2026-11-21.md) |
+| Android | 普通 APK 有本机记忆、图片审核。Android 15 及以上支持文本 PDF 导入与受支持的单行 AcroForm 副本 | `-PqwenDocuments` 在 API 35 x86_64 模拟器上用本机 Qwen3-0.6B INT4 提取本人图片及文本 PDF。Firebase 路径需要单独配置和支持设备。 | Android Firebase 端侧模型与目标真机按构建和型号继续验收。 [Android 构建与配置](apps/android/README.md) · [Qwen 断网实测](team-doc/PB-034/VALIDATION-2026-11-23-ANDROID-QWEN.md) · [PDF 实测](team-doc/PB-038/VALIDATION-2026-11-20.md) |
+| Memory Hub | PostgreSQL、HTTPS 配对、按条授权同步、撤销设备和删除。原件留在导入设备。 | PB-042 使用独立的保护候选。Chrome 运行 `pnpm build:extension:pb042`，Android 使用 `-Ppb042`，Hub 按部署说明配置独立加密密钥。 | 真实资料内测放行及双端完整业务联调继续跟踪。 [Hub 部署](services/memory-hub/README.md) · [PB-042 虚构资料验证](team-doc/PB-042/VALIDATION-2026-11-21.md) |
+
+[PB-043 里程碑](team-doc/PB-043/MILESTONE.md)记录本次候选的实测与待测项目。历史产品设计见 Word V1.0。
 
 ## 本地运行
 
@@ -26,6 +32,12 @@ pnpm dev:demo
 3. 回到 Task，点 Scan current page。应有五项建议、一项 Current status 缺失。
 4. 查看每项值和来源，勾选网站披露授权，点 Fill approved fields。
 5. 手工修改姓名，再点 Undo last fill：保留手工姓名，恢复其他未改字段。
+
+在 Demo 的两页样表中，手动点击网页上的下一步，再用 **Continue on current page** 重扫。侧栏汇总已检查页的「已填／待补／待查」，新页面仍需单独授权。遇到待查的学生身份，可在任务内比较本机事实与合成规则。公开目录入口先显示将要发送的原文，只有已配置的调试构建可手动发送。
+
+在 Chrome 的 **Memory → Import a document or image** 中可选择人工复核或端侧提取。自动提取成功会保存有原文定位的无冲突事实。导入后回 **Task** 重扫才会生成填写建议。在 Android 的「记忆」中，导入完成后可点击本次事实查看来源，再点「填写 PDF 副本」。
+
+表单覆盖与 [PB-036 第三方公开表单只读验证](https://github.com/cicikurt/paperbridge/issues/35)单独跟踪。固定虚构样表首轮为 3/3 正确／尝试、3/5 正确／有资料目标，补充别名后的同样表复测为 4/4、4/5。第三方公开表单验证待执行。 [覆盖测量](team-doc/M4/FORM-COVERAGE.md) · [别名复测](team-doc/M4/FIELD-ADAPTATION.md)
 
 新增事实可选仅本次任务；先扫描再添加，重扫后使用。临时事实不会写入 IndexedDB，重开侧栏、worker 重启或取消后消失。浏览器保留本地普通记忆；删除使旧建议失效。编辑网页不会自动写回长期记忆。
 
@@ -77,4 +89,4 @@ pnpm audit --prod
 
 认领方式：选 PB 编号，在卡片中填写 Owner 和 Reviewer，再开始实现。可以一人认领多项，但不按预设人数分组。PB 编号是规划编号，不是 GitHub Issue 编号。
 
-比赛提交需要可运行源码、开源许可证、安装说明与英文演示；当前骨架尚不满足最终参赛交付条件。
+比赛交付及评委环境的独立验收状态见 [PB-034](team-doc/PB-034/MILESTONE.md)。

@@ -18,6 +18,8 @@ import { FormKnowledge } from "./FormKnowledge";
 import { FillablePdf } from "./FillablePdf";
 import { HubConflict, HubMemory, HubSettings } from "./HubSettings";
 import type { SyncStatus } from "../../lib/sync-types";
+import { publicCatalog } from "../../lib/public-query";
+import { admissionsStatus } from "@paperbridge/core";
 import "./style.css";
 
 declare const __PB008_HUB_ORIGIN__: string;
@@ -261,6 +263,13 @@ export function App() {
     task?.status === "preview" &&
     snapshot?.pageId === task.pageId &&
     (task.progress?.current.inspected ?? true);
+  const progress = task?.progress;
+  const readiness = progress ? [
+    ...progress.history.map((page) => ({ ...page, current: false })),
+    { pageNumber: progress.pageNumber, readiness: progress.current.readiness, current: progress.current.inspected },
+  ].sort((a, b) => a.pageNumber - b.pageNumber) : [];
+  const [statusQuestion] = publicCatalog;
+  const statusLookup = `${browser.runtime.getURL("/public-lookup.html")}?question=${encodeURIComponent(statusQuestion.id)}`;
   return (
     <main>
       <header>
@@ -380,6 +389,25 @@ export function App() {
               )}
               {task.progress && (
                 <section aria-label="Task progress">
+                  <h3>Application readiness</h3>
+                  <ul>
+                    {readiness.map((page) => (
+                      <li key={page.pageNumber}>
+                        <strong>Page {page.pageNumber}</strong> {page.current ? "· Current inspection" : "· Last recorded inspection"}
+                        {page.readiness ? (
+                          <>
+                            <div>已填 {page.readiness.filled} · 待补 {page.readiness.missing} · 待查 {page.readiness.lookup}</div>
+                            {page.readiness.lookup > 0 && (
+                              <a href={statusLookup} target="_blank" rel="noreferrer">Look up current student status</a>
+                            )}
+                          </>
+                        ) : <div>Rescan this page to see its readiness.</div>}
+                      </li>
+                    ))}
+                  </ul>
+                  {readiness.some((page) => (page.readiness?.lookup ?? 0) > 0) && (
+                    <FormKnowledge notes={usableNotes} fromTask />
+                  )}
                   <h3>Page {task.progress.pageNumber}: last inspection</h3>
                   {!task.progress.current.inspected && (
                     <p className="warning">
@@ -614,6 +642,9 @@ export function App() {
                   <small>
                     {f.subject} · {f.source.label}
                   </small>
+                  {f.key === "status" && (f.context === admissionsStatus || f.validUntil) && (
+                    <p>{f.context === admissionsStatus ? "Demo admissions application" : "General"}{f.validUntil && ` · Valid through ${f.validUntil}`}</p>
+                  )}
                   <label>
                     Edit value
                     <input
@@ -628,7 +659,9 @@ export function App() {
                                 ...n,
                                 facts: n.facts.map((x) =>
                                   x.id === f.id
-                                    ? { ...x, value: e.target.value }
+                                    ? { ...x, value: e.target.value, ...(x.key === "status" && {
+                                      source: { ...x.source, revision: x.source.revision + 1 },
+                                    }) }
                                     : x,
                                 ),
                               },

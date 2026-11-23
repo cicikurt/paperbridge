@@ -1,6 +1,9 @@
 import { browser } from "wxt/browser";
 import {
   canExecute,
+  admissionsStatus,
+  fieldKey,
+  notesForPurpose,
   plan,
   transition,
   withDetectedConflicts,
@@ -19,6 +22,7 @@ import { ManualReviewSession } from "./manual-review-store";
 import { ManualFindingsSession } from "./manual-findings-store";
 import { hubHostPattern } from "./hub-origin";
 import { ProtectedStorage, protectedBuild } from "./protected-storage";
+import { isDemoAdmissions } from "./public-query";
 export const protection = protectedBuild ? new ProtectedStorage() : undefined;
 const db = new MemoryStore("paperbridge", protection);
 const manualReview = new ManualReviewSession(db);
@@ -33,7 +37,8 @@ async function usableNotes(notes?: Memory[]) {
   return withDetectedConflicts(notes ?? await listNotes()).filter((note) => !blocked.has(note.id));
 }
 
-const getNote = async (id: string) => (await usableNotes()).find((n) => n.id === id);
+const formPurpose = (url: string) => isDemoAdmissions(url) ? admissionsStatus : "general";
+const getNote = async (id: string, purpose: string) => notesForPurpose(await usableNotes(), purpose).find((note) => note.id === id);
 
 async function checkFormTarget(url: string) {
   if (!url.startsWith("https:")) return;
@@ -98,6 +103,11 @@ function pageProgress(
   const pendingCount = proposals.filter(
     (p) => !appliedFieldIds.includes(p.fieldId),
   ).length;
+  const filled = s.fields.filter(({ value }) => value.trim()).length;
+  const lookup = isDemoAdmissions(s.url)
+    ? s.fields.filter((field) => !field.value.trim() && fieldKey(field.label) === "status" &&
+      !proposals.some(({ fieldId }) => fieldId === field.id)).length
+    : 0;
   return {
     fieldCount: s.fields.length,
     appliedFieldIds,
@@ -108,7 +118,13 @@ function pageProgress(
       s.fields.length - appliedFieldIds.length - preservedCount - pendingCount,
     ),
     inspected: true,
+    readiness: { filled, lookup, missing: s.fields.length - filled - lookup },
   };
+}
+async function pageKey(url: string) {
+  // A logical page survives reloads. Keep only its digest in the task history.
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(url));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 function invalidate(task: Task): Task {
   return {
@@ -215,6 +231,16 @@ export async function handle(action: string, payload: any = {}, syncRunning = fa
       }
       return saved;
     }
+    case "extraction-generation":
+      return db.extractionGeneration();
+    case "save-extraction": {
+      const saved = await db.saveExtraction(payload.note, payload.generation, payload.choice);
+      if (transientTask && (saved.saved || payload.choice)) {
+        transientTask = invalidate(transientTask);
+        await persist(transientTask);
+      }
+      return saved;
+    }
     case "forget": {
       manualReview.clear();
       manualFindings.clear();
@@ -255,7 +281,7 @@ export async function handle(action: string, payload: any = {}, syncRunning = fa
       transientTaskUsed = false;
       transientNotes = [];
       transientTask = undefined;
-      const planned = plan(s, await usableNotes());
+      const planned = plan(s, await usableNotes(), undefined, formPurpose(s.url));
       const task: Task = {
         schemaVersion: 1,
         id: crypto.randomUUID(),
@@ -268,6 +294,7 @@ export async function handle(action: string, payload: any = {}, syncRunning = fa
         ...planned,
         progress: {
           pageNumber: 1,
+          pageKey: await pageKey(s.url),
           history: [],
           current: pageProgress(s, planned.proposals),
         },
@@ -307,12 +334,20 @@ export async function handle(action: string, payload: any = {}, syncRunning = fa
       const changed = s.pageId !== t.pageId || s.url !== t.url;
       if (changed) await dom(t.tabId, { action: "begin", url: tab.url });
       const old = t.progress;
-      if (changed && (old?.pageNumber ?? 1) >= 20) throw new Error("REJECTED");
+      const key = await pageKey(s.url);
+      const previousKey = old?.pageKey ?? await pageKey(t.url);
       const history = [...(old?.history ?? [])];
-      if (changed && old) {
+      let number = old?.pageNumber ?? 1;
+      if (key !== previousKey && old) {
+        const index = history.findIndex((page) => page.pageKey === key);
+        if (index < 0 && history.length >= 19) throw new Error("REJECTED");
+        number = index < 0 ? Math.max(number, ...history.map((page) => page.pageNumber)) + 1
+          : history.splice(index, 1)[0]!.pageNumber;
         const c = old.current;
         history.push({
           pageNumber: old.pageNumber,
+          pageKey: previousKey,
+          ...(c.readiness && { readiness: c.readiness }),
           fieldCount: c.fieldCount,
           filledCount: c.appliedFieldIds.length,
           pendingCount: c.pendingCount,
@@ -321,7 +356,7 @@ export async function handle(action: string, payload: any = {}, syncRunning = fa
         });
       }
       // Each inspection starts a new fill pass; existing values are preserved.
-      const planned = plan(s, await usableNotes());
+      const planned = plan(s, await usableNotes(), undefined, formPurpose(s.url));
       const task: Task = {
         ...paused,
         ...planned,
@@ -330,7 +365,8 @@ export async function handle(action: string, payload: any = {}, syncRunning = fa
         status: "preview",
         authorized: false,
         progress: {
-          pageNumber: (old?.pageNumber ?? 1) + (changed ? 1 : 0),
+          pageNumber: number,
+          pageKey: key,
           history,
           current: pageProgress(s, planned.proposals),
         },
@@ -371,7 +407,7 @@ export async function handle(action: string, payload: any = {}, syncRunning = fa
         )
       )
         throw new Error("REJECTED");
-      const planned = plan(s, notes, mappings);
+      const planned = plan(s, notes, mappings, formPurpose(s.url));
       return persist({
         ...transition(t, "preview"),
         ...planned,
@@ -396,8 +432,9 @@ export async function handle(action: string, payload: any = {}, syncRunning = fa
       const s = await snapshot(t.tabId, t.url);
       if (s.pageId !== t.pageId || s.url !== t.url) throw new Error("STALE");
       const next = transition(t, "authorized");
+      const purpose = formPurpose(s.url);
       for (const p of t.proposals)
-        if (!canExecute(next, next.epoch, s, p, await getNote(p.noteId)))
+        if (!canExecute(next, next.epoch, s, p, await getNote(p.noteId, purpose), purpose))
           throw new Error("STALE");
       return persist(next);
     }
@@ -410,7 +447,8 @@ export async function handle(action: string, payload: any = {}, syncRunning = fa
       if (t.progress?.current.appliedFieldIds.includes(p.fieldId))
         throw new Error("REJECTED");
       const s = await snapshot(t.tabId, t.url);
-      if (!canExecute(t, payload.epoch, s, p, await getNote(p.noteId)))
+      const purpose = formPurpose(s.url);
+      if (!canExecute(t, payload.epoch, s, p, await getNote(p.noteId, purpose), purpose))
         throw new Error("STALE");
       const result = await dom(t.tabId, {
         action: "apply",
@@ -424,15 +462,16 @@ export async function handle(action: string, payload: any = {}, syncRunning = fa
       if (!result.ok) throw new Error("REJECTED");
       if (t.progress) {
         const c = t.progress.current;
+        // A successful apply already includes the adapter's field readback.
+        const after: Snapshot = {
+          ...s,
+          fields: s.fields.map((field) => field.id === p.fieldId ? { ...field, value: p.value } : field),
+        };
         await persist({
           ...t,
           progress: {
             ...t.progress,
-            current: {
-              ...c,
-              appliedFieldIds: [...c.appliedFieldIds, p.fieldId],
-              pendingCount: Math.max(0, c.pendingCount - 1),
-            },
+            current: pageProgress(after, t.proposals, [...c.appliedFieldIds, p.fieldId]),
           },
         });
       }
@@ -456,7 +495,13 @@ export async function handle(action: string, payload: any = {}, syncRunning = fa
         )
       )
         throw new Error("STALE");
-      return persist(transition(t, "done"));
+      return persist({
+        ...transition(t, "done"),
+        progress: {
+          ...t.progress,
+          current: pageProgress(s, t.proposals, t.progress.current.appliedFieldIds),
+        },
+      });
     }
     case "pause":
     case "cancel": {

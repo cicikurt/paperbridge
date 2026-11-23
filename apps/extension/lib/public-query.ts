@@ -16,7 +16,13 @@ export const publicCatalog = Object.freeze([
     version: 1,
     reviewedAt: "2026-11-16",
   }),
-]);
+] as const);
+
+export function isDemoAdmissions(url: string) {
+  const page = new URL(url);
+  return ["localhost", "127.0.0.1", "[::1]"].includes(page.hostname) &&
+    ["/", "/index.html", "/step-one.html", "/step-two.html"].includes(page.pathname);
+}
 
 export const admissionsQuery = Object.freeze({
   schemaVersion: 1,

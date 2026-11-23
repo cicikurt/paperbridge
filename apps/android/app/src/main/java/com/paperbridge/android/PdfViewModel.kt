@@ -37,6 +37,7 @@ internal data class PdfState(
     val message: String? = null,
     val conflicts: List<ImportConflict> = emptyList(),
     val extractionEpoch: Long = 0,
+    val savedFacts: List<Fact> = emptyList(),
 )
 
 private class PdfApprovalExpired(val affected: Set<String>) : Exception()
@@ -56,7 +57,8 @@ internal class PdfViewModel(
 
     fun beginPicker(mode: PdfMode, location: PdfLocation? = null): Boolean {
         if (state.value.phase !in setOf(PdfPhase.IDLE, PdfPhase.REVIEW)) return false
-        reset(PdfState(phase = PdfPhase.PICK, mode = mode, location = location))
+        val savedFacts = state.value.savedFacts.takeIf { mode == PdfMode.FILL || mode == PdfMode.SOURCE }.orEmpty()
+        reset(PdfState(phase = PdfPhase.PICK, mode = mode, location = location, savedFacts = savedFacts))
         noteId = UUID.randomUUID().toString()
         return true
     }
@@ -65,7 +67,7 @@ internal class PdfViewModel(
         val request = state.value
         if (request.phase != PdfPhase.PICK) return
         if (uri == null) {
-            reset(PdfState(message = "已取消选择 PDF。"))
+            reset(PdfState(message = "已取消选择 PDF。", savedFacts = request.savedFacts))
             return
         }
         val automatic = request.mode == PdfMode.AUTO_IMPORT
@@ -88,9 +90,9 @@ internal class PdfViewModel(
                 files.checkSource(review.input)
                 val result = repository.saveExtraction(facts, epoch)
                 val message = "已在本机新增 ${result.saved} 条事实。"
-                if (result.conflicts.isEmpty()) mutableState.value = PdfState(message = message)
+                if (result.conflicts.isEmpty()) mutableState.value = PdfState(message = message, savedFacts = result.savedFacts)
                 else finish(request.copy(review = review.copy(text = null), conflicts = result.conflicts,
-                    message = message, extractionEpoch = epoch))
+                    message = message, extractionEpoch = epoch, savedFacts = result.savedFacts))
                 return@runOperation
             }
             val choices = if (review.form?.blocked == null && review.form != null) repository.pdfFacts() else emptyList()
@@ -105,10 +107,11 @@ internal class PdfViewModel(
         if (choice.conflict !in snapshot.conflicts) return
         runOperation {
             files.checkSource(review.input)
-            repository.saveExtraction(choice.conflict.incoming, snapshot.extractionEpoch, choice)
+            val result = repository.saveExtraction(choice.conflict.incoming, snapshot.extractionEpoch, choice)
             val remaining = snapshot.conflicts - choice.conflict
-            if (remaining.isEmpty()) mutableState.value = PdfState(message = "已保存所选值。")
-            else finish(snapshot.copy(conflicts = remaining, message = "已保存所选值。"))
+            val savedFacts = snapshot.savedFacts + result.savedFacts
+            if (remaining.isEmpty()) mutableState.value = PdfState(message = "已保存所选值。", savedFacts = savedFacts)
+            else finish(snapshot.copy(conflicts = remaining, message = "已保存所选值。", savedFacts = savedFacts))
         }
     }
 
@@ -121,7 +124,7 @@ internal class PdfViewModel(
         }
     }
 
-    fun cancel() = reset(PdfState())
+    fun cancel() = reset(PdfState(savedFacts = state.value.savedFacts))
 
     fun leaveForeground() {
         if (state.value.phase !in setOf(PdfPhase.IDLE, PdfPhase.PICK, PdfPhase.SAVE_AS)) {
@@ -188,7 +191,8 @@ internal class PdfViewModel(
                 repository.save(id, facts, expectedRevision = 0)
             }
             currentCoroutineContext().ensureActive()
-            mutableState.value = PdfState(message = if (scope == ImageScope.TASK) "PDF 事实已加入当前任务。" else "PDF 事实已保存到本机。")
+            mutableState.value = if (scope == ImageScope.TASK) PdfState(message = "PDF 事实已加入当前任务。")
+                else PdfState(message = "PDF 事实已保存到本机。", savedFacts = facts)
         }
     }
 

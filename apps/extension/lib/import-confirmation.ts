@@ -7,11 +7,11 @@ export interface ImportSelection {
   value: string;
 }
 
-/** Only an explicit confirmation action should call this function. */
 export function confirmImportedFacts(
   document: ImportedDocument,
   selections: ImportSelection[],
   subject: Fact["subject"] | "",
+  extractedLocally = false,
 ): Memory {
   if (!subject || !["self", "other", "example"].includes(subject))
     throw new Error("Choose whose information this is before confirming.");
@@ -79,7 +79,7 @@ export function confirmImportedFacts(
       id: `${kind}:${document.digest}`,
       revision: 1,
       available: true,
-      label: `${document.fileName.slice(0, 240)} · SHA-256 ${document.digest} · ${kind === "image" ? `image OCR region (${candidate.bbox!.x0}, ${candidate.bbox!.y0})–(${candidate.bbox!.x1}, ${candidate.bbox!.y1}) in ${document.imageWidth}x${document.imageHeight} decoded pixels · OCR confidence ${candidate.confidence!.toFixed(1)}/100 (not factual accuracy)` : `page ${candidate.pageNumber}, line ${candidate.line}`} · extracted text: ${candidate.excerpt.slice(0, 1200)}${value !== candidate.value ? " · value corrected by user" : ""}`,
+      label: `${document.fileName.slice(0, 240)} · SHA-256 ${document.digest} · ${kind === "image" ? `image OCR region (${candidate.bbox!.x0}, ${candidate.bbox!.y0})–(${candidate.bbox!.x1}, ${candidate.bbox!.y1}) in ${document.imageWidth}x${document.imageHeight} decoded pixels · OCR confidence ${candidate.confidence!.toFixed(1)}/100 (not factual accuracy)` : `page ${candidate.pageNumber}, line ${candidate.line}`} · extracted text: ${candidate.excerpt.slice(0, 1200)}${extractedLocally ? " · extracted by local AI" : value !== candidate.value ? " · value corrected by user" : ""}`,
     },
   }));
   const note: Memory = {

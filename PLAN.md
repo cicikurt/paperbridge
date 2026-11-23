@@ -1,6 +1,20 @@
 # PaperBridge 开发计划
 
-2026-11-15。先让用户在 Chrome 上完成一份小表格：读懂字段、使用有来源的个人事实、预览并授权填写、检查结果、列出缺项。Android 与同步保留为独立增量。
+本文记录当前实施范围。早期排期和签收顺序保留在下文。Word V1.0 是历史产品设计。
+
+## 当前实施范围
+
+| 状态 | Chrome | Android | Memory Hub |
+| --- | --- | --- | --- |
+| 当前可用 | 常规扩展包含确定性匹配、本机记忆、人工导入、逐页授权与回读、多页准备度、合成规则对照及支持的 PDF 副本 | 普通 APK 提供本机记忆、手动图片审核。API 35 及以上支持文本 PDF 的来源核对、逐字段批准和另存副本 | 可独立部署的 PostgreSQL 服务，HTTPS 配对、按条同步、设备撤销、删除及代际检查 |
+| 开发版可用 | `pb005-debug` 复用 Firebase AI Logic `ONLY_ON_DEVICE` 提取本人资料。`pb007-debug` 是独立公开查证，仅发送目录预览中的内容。`pb042` 是保护候选 | `-PqwenDocuments` 用 API 35 模拟器验证离线 Qwen。Android Firebase 模型需要项目配置和目标设备。`-Ppb042` 打开保护候选 | PB-042 的服务端密钥配置和虚构资料恢复演练按独立环境验收 |
+| 计划中或待验 | 生产构建公开查证的 App Check、第三方表单只读覆盖 | 目标手机上的 Firebase 端侧路径及设备覆盖 | 真实资料内测放行、同一资料的完整双端业务联调 |
+
+网页任务保持一个活动标签页，按同一任务内已重扫的页面汇总。显示的页数来自已检查的页面和各自最近一次回读。网页最终提交由用户操作。公开查证的临时回答可供阅读，合成规则由独立来源与版本管理。Android 的导入结果带原件指纹、位置和摘录，PDF 写入继续使用受支持控件、来源版本检查和独立副本。
+
+学生状态先支持通用及 Demo 申请两种用途，沿用 `context` 与 `validUntil`。本机预览按当前 UTC 日期排除已过期状态。相同用途内当前都适用的不同值进入逐项选择。历史状态按明确的截止日保留，当前方案以当前日期的填写为范围。更正保留原来源并推进版本。现有通用资料仍按原方式读取。不适用的上下文由其他入口继续排除。
+
+安装、构建命令、设备与历史证据见 [README](README.md) 和 [当前验证索引](docs/VALIDATION.md)。[PB-036](https://github.com/cicikurt/paperbridge/issues/35)仍跟踪第三方表单的只读验证。虚构样表 3/5 首测与 4/5 同表复测见 [覆盖记录](team-doc/M4/FORM-COVERAGE.md)。
 
 ## 技术方案
 
@@ -42,9 +56,9 @@
 | Hub 与同步 | PB-008、021–024、026 | TLS、配对、版本、冲突、删除 | 待认领 |
 | 测试与参赛交付 | PB-030–036 | 回归、独立表格、安装、英文视频 | 待认领 |
 
-PB-037–042 是后续任务：PDF 填写、Dreaming、更多站点、远程同步和真数据内测。具体依赖和验收在 [认领表](ISSUES.md)。不把 QA 全留给某个人，每项实现都带自己的测试。
+PB-037–042 跟踪 PDF 填写、Dreaming、更多站点、远程同步和真实资料内测。[PB-043](team-doc/PB-043/MILESTONE.md)跟踪设计对齐与分环境验收。规划依赖见 [认领表](ISSUES.md)。
 
-## 开工顺序
+## 早期排期与验收顺序
 
 | 时间（美东） | 重点 | 退出条件 |
 |---|---|---|
@@ -63,7 +77,7 @@ Android 日常验收和最终视频中的 Android 段落使用 API 35 AOSP 模�
 
 ## 最小 base 与接口
 
-拟建目录：apps/extension、apps/android、apps/demo-forms、packages/contracts、packages/core、packages/test-fixtures、services/memory-hub、infra。当前这些是 PB-001 的交付目标，尚未创建应用骨架。
+实现入口分别在 `apps/extension`、`apps/android`、`apps/demo-forms` 和 `services/memory-hub`。共享合同、核心策略及样例在 `packages` 下，Hub 部署配置在 `infra`。
 
 | 接口 | 输入与输出约定 |
 |---|---|

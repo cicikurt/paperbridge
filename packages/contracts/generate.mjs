@@ -93,6 +93,8 @@ const task = object({
 });
 const fieldCount = { type: "integer", minimum: 0, maximum: 100 };
 const pageNumber = { type: "integer", minimum: 1, maximum: 20 };
+const pageKey = { type: "string", pattern: "^[a-f0-9]{64}$" };
+const readiness = object({ filled: fieldCount, missing: fieldCount, lookup: fieldCount });
 task.properties.progress = object({
   pageNumber,
   current: object({
@@ -115,6 +117,9 @@ task.properties.progress = object({
     19,
   ),
 });
+task.properties.progress.properties.pageKey = pageKey;
+task.properties.progress.properties.current.properties.readiness = readiness;
+Object.assign(task.properties.progress.properties.history.items.properties, { pageKey, readiness });
 const sync = object({
   schemaVersion: { const: 1 },
   opId: id,

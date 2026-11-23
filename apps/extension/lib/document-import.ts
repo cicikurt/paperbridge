@@ -16,6 +16,7 @@ export interface ImportedDocument {
   kind?: "pdf" | "image";
   imageWidth?: number;
   imageHeight?: number;
+  imageLines?: { bbox: NonNullable<ImportCandidate["bbox"]>; confidence: number }[];
   fileName: string;
   digest: string;
   pages: { pageNumber: number; text: string }[];
@@ -127,7 +128,7 @@ export async function cleanupDocumentResources(
   }
 }
 
-export async function parseDocument(file: File): Promise<ImportedDocument> {
+export async function parseDocument(file: File, manual = true): Promise<ImportedDocument> {
   if (!file.name.toLowerCase().endsWith(".pdf"))
     throw new Error(
       "Only text PDFs are supported here. Images and scanned PDFs need a separately verified OCR path.",
@@ -262,7 +263,7 @@ export async function parseDocument(file: File): Promise<ImportedDocument> {
           digest,
           pages,
           warnings,
-          candidates: candidatesFor(pages),
+          candidates: manual ? candidatesFor(pages) : [],
         };
       })(),
       new Promise<never>((_, reject) => {

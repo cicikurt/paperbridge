@@ -25,6 +25,23 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
+internal fun ImportedFacts(
+    title: String,
+    facts: List<Fact>,
+    verifyPdfSource: ((PdfLocation) -> Unit)? = null,
+) {
+    if (facts.isEmpty()) return
+    var selected by remember(facts) { mutableStateOf<Source?>(null) }
+    Text(title, style = MaterialTheme.typography.titleMedium)
+    for (fact in facts) {
+        TextButton(onClick = { selected = fact.source }) {
+            Text("${fact.key.label} · ${fact.value} · 查看来源")
+        }
+    }
+    selected?.let { source -> SourceDetails(source, null, verifyPdfSource) { selected = null } }
+}
+
+@Composable
 internal fun MemoryContent(
     model: MemoryViewModel,
     manualTask: ManualTask?,

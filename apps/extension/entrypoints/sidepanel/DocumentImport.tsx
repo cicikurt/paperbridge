@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Fact, Memory } from "@paperbridge/contracts";
-import { eligible } from "@paperbridge/core";
+import { admissionsStatus, eligible } from "@paperbridge/core";
 import {
   parseDocument,
   type ImportedDocument,
@@ -11,6 +11,12 @@ import {
 } from "../../lib/import-confirmation";
 import { request } from "../../lib/api";
 import { parseImage } from "../../lib/image-import";
+import { extractDocumentFacts } from "../../lib/document-extraction";
+import {
+  extractionRevision,
+  type ExtractedConflict,
+  type ExtractedSaveResult,
+} from "../../lib/extracted-memory";
 
 export function DocumentImport({
   notes,
@@ -28,10 +34,14 @@ export function DocumentImport({
   const [subject, setSubject] = useState<Fact["subject"] | "">("");
   const [storage, setStorage] = useState<"" | "task" | "permanent">("");
   const [message, setMessage] = useState(
-    "Choose a text PDF or an English printed PNG/JPEG image. Nothing is saved until you confirm selected candidates.",
+    "Choose automatic local extraction for your own document, or manually review a document or image.",
   );
   const [parsing, setParsing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [conflicts, setConflicts] = useState<ExtractedConflict[]>([]);
+  const [vaultGeneration, setVaultGeneration] = useState<number>();
+  const [statusContext, setStatusContext] = useState("general");
+  const [statusUntil, setStatusUntil] = useState("");
   const generation = useRef(0);
   const mounted = useRef(true);
   const abort = useRef<AbortController | undefined>(undefined);
@@ -49,7 +59,7 @@ export function DocumentImport({
       abort.current?.abort();
     };
   }, []);
-  async function chooseFile(file?: File) {
+  async function chooseFile(file?: File, automatic = false) {
     abort.current?.abort();
     const controller = new AbortController();
     abort.current = controller;
@@ -58,6 +68,8 @@ export function DocumentImport({
     setImageUrl(undefined);
     setRegion(undefined);
     setSelections([]);
+    setConflicts([]);
+    setVaultGeneration(undefined);
     setSubject("");
     setStorage("");
     if (!file) {
@@ -74,10 +86,42 @@ export function DocumentImport({
         : "Parsing this PDF locally. No document data is sent to a model or server.",
     );
     try {
+      const generationAtStart = await request<number>("extraction-generation");
       const parsed = image
-        ? await parseImage(file, controller.signal)
-        : await parseDocument(file);
+        ? await parseImage(file, controller.signal, !automatic)
+        : await parseDocument(file, !automatic);
       if (current !== generation.current || !mounted.current) return;
+      setVaultGeneration(generationAtStart);
+      if (automatic) {
+        setMessage("Extracting facts from the text using the on-device model…");
+        const candidates = await extractDocumentFacts(
+          parsed,
+          controller.signal,
+          statusUntil,
+        );
+        if (current !== generation.current || !mounted.current) return;
+        if (!candidates.length) {
+          setMessage("No facts supported by the document text were found.");
+          return;
+        }
+        const note = confirmImportedFacts(
+          { ...parsed, candidates },
+          candidates.map(({ id, value }) => ({
+            id,
+            value,
+            selected: true,
+          })),
+          "self",
+          true,
+        );
+        setSaving(true);
+        try {
+          await saveExtracted(note, generationAtStart);
+        } finally {
+          if (mounted.current) setSaving(false);
+        }
+        return;
+      }
       setDocument(parsed);
       if (parsed.kind === "image") setImageUrl(URL.createObjectURL(file));
       setSelections(
@@ -104,6 +148,68 @@ export function DocumentImport({
       previous.map((row) => (row.id === id ? { ...row, ...patch } : row)),
     );
   }
+  async function refreshSavedFacts() {
+    try {
+      await onSaved();
+    } catch {
+      if (mounted.current)
+        setMessage((previous) => `${previous} Reopen Memory to refresh the list.`);
+    }
+  }
+  const scopedStatus = statusContext !== "general" || !!statusUntil;
+  async function saveExtracted(note: Memory, generation: number) {
+    const result = await request<ExtractedSaveResult>("save-extraction", {
+      note: {
+        ...note,
+        facts: note.facts.map((fact) => fact.key === "status"
+          ? { ...fact, context: statusContext, validUntil: statusUntil }
+          : fact),
+      },
+      generation,
+    });
+    if (!mounted.current) return;
+    setConflicts(result.conflicts);
+    setMessage(`Saved ${result.saved} new facts locally. ${result.conflicts.length ? "Review the conflicting values below." : "Matching facts already in Memory were skipped."}`);
+    await refreshSavedFacts();
+  }
+  async function resolve(group: ExtractedConflict, factId: string) {
+    if (vaultGeneration === undefined) return;
+    setSaving(true);
+    try {
+      await request("save-extraction", {
+        generation: vaultGeneration,
+        note: {
+          schemaVersion: 1,
+          id: crypto.randomUUID(),
+          revision: 0,
+          markdown: "",
+          facts: group.incoming,
+          deleted: false,
+          updatedAt: new Date().toISOString(),
+        },
+        choice: {
+          key: group.key,
+          factId,
+          revision: extractionRevision(group.existing),
+        },
+      });
+      if (!mounted.current) return;
+      setConflicts((previous) =>
+        previous.filter((conflict) => conflict.key !== group.key),
+      );
+      setMessage(
+        "Conflict resolved. Rescan the form to use the selected value.",
+      );
+      await refreshSavedFacts();
+    } catch (error) {
+      if (mounted.current)
+        setMessage(
+          error instanceof Error ? error.message : "Could not save the choice.",
+        );
+    } finally {
+      if (mounted.current) setSaving(false);
+    }
+  }
   async function confirm() {
     if (
       !document ||
@@ -116,6 +222,18 @@ export function DocumentImport({
     setSaving(true);
     try {
       const note = confirmImportedFacts(document, selections, subject);
+      if (scopedStatus && note.facts.some((fact) => fact.key === "status")) {
+        if (storage !== "permanent" || subject !== "self" || vaultGeneration === undefined ||
+            note.facts.some((fact) => fact.key !== "status"))
+          throw new Error("To use a status scope, select only your status facts and remember them locally.");
+        await saveExtracted(note, vaultGeneration);
+        if (mounted.current) {
+          setDocument(undefined);
+          setImageUrl(undefined);
+          setSelections([]);
+        }
+        return;
+      }
       await request("save", {
         note,
         expected: 0,
@@ -156,10 +274,39 @@ export function DocumentImport({
       <p>
         Local text PDF extraction or PNG/JPEG OCR for English printed text.
         Scanned PDFs, handwriting and other languages are not supported.
-        Blurred, rotated or complex layouts may produce incorrect or missing
-        text. The original file is not retained; confirmed facts keep its
-        fingerprint, page/line or image region and a source excerpt.
+        Automatic extraction saves facts supported by the text and asks about
+        conflicts. Blurred, rotated or complex layouts may produce incorrect or
+        missing text. The original file is not retained; confirmed facts keep
+        its fingerprint, page/line or image region and a source excerpt.
       </p>
+      <details>
+        <summary>Current or historical student status</summary>
+        <p>Choose the purpose and last valid date only if you can verify them from the source. Expired status stays in Memory for reference.</p>
+        <label>
+          Student status purpose
+          <select value={statusContext} disabled={parsing || saving || !!conflicts.length} onChange={(event) => setStatusContext(event.target.value)}>
+            <option value="general">General</option>
+            <option value={admissionsStatus}>Demo admissions application</option>
+          </select>
+        </label>
+        <label>
+          Student status valid through
+          <input type="date" value={statusUntil} disabled={parsing || saving || !!conflicts.length} onChange={(event) => setStatusUntil(event.target.value)} />
+        </label>
+      </details>
+      <label>
+        Extract and save my document locally
+        <input
+          type="file"
+          accept="application/pdf,image/png,image/jpeg,.pdf,.png,.jpg,.jpeg"
+          disabled={saving}
+          onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            event.currentTarget.value = "";
+            void chooseFile(file, true);
+          }}
+        />
+      </label>
       <label>
         Document or image file
         <input
@@ -174,7 +321,7 @@ export function DocumentImport({
         />
       </label>
       <p aria-live="polite">{message}</p>
-      {parsing && (
+      {parsing && !saving && (
         <button
           onClick={() => {
             generation.current++;
@@ -188,6 +335,46 @@ export function DocumentImport({
           Cancel import
         </button>
       )}
+      {conflicts.map((group) => (
+        <fieldset key={group.key}>
+          <legend>Choose a value for {group.key}</legend>
+          {group.existing.map(({ fact, shared }) => (
+            <div key={fact.id}>
+              <button
+                disabled={
+                  saving ||
+                  group.existing.some(
+                    (item) =>
+                      item.shared &&
+                      (item.fact.id !== fact.id || fact.conflict),
+                  )
+                }
+                onClick={() => void resolve(group, fact.id)}
+              >
+                Keep {fact.value}
+              </button>
+              <p>
+                {fact.source.label}
+                {shared ? " · shared through Hub" : ""}
+              </p>
+            </div>
+          ))}
+          {group.incoming.map((fact) => (
+            <div key={fact.id}>
+              <button
+                disabled={saving || group.existing.some(({ shared }) => shared)}
+                onClick={() => void resolve(group, fact.id)}
+              >
+                Use {fact.value}
+              </button>
+              <p>{fact.source.label}</p>
+            </div>
+          ))}
+          {group.existing.some(({ shared }) => shared) && (
+            <p>Review shared values in Hub settings before replacing them.</p>
+          )}
+        </fieldset>
+      ))}
       {document && (
         <>
           <p className="origin">

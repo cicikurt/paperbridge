@@ -34,15 +34,17 @@ internal fun PdfContent(
     manualTask: ManualTask?,
     pick: (PdfMode, PdfLocation?) -> Unit,
     saveAs: () -> Unit,
+    importedFacts: List<Fact>,
     scrollToPreview: () -> Unit,
 ) {
     val focus = LocalFocusManager.current
     state.message?.let { Text(it) }
     when (state.phase) {
         PdfPhase.IDLE -> {
+            ImportedFacts("本次 PDF 导入已保存", importedFacts) { pick(PdfMode.SOURCE, it) }
+            Button(onClick = { pick(PdfMode.FILL, null) }) { Text("填写 PDF 副本") }
             Button(onClick = { pick(PdfMode.AUTO_IMPORT, null) }) { Text("从本人 PDF 提取并保存到本机") }
             TextButton(onClick = { pick(PdfMode.IMPORT, null) }) { Text("导入 PDF 文字") }
-            Button(onClick = { pick(PdfMode.FILL, null) }) { Text("填写 PDF 副本") }
         }
         PdfPhase.PICK -> Text("等待系统选择 PDF…")
         PdfPhase.SAVE_AS -> Text("等待选择副本保存位置…")
@@ -154,6 +156,7 @@ private fun PdfFormReview(form: PdfForm, state: PdfState, model: PdfViewModel) {
         return
     }
     Text("支持普通单行文本及可见 ASCII 字符。批准后生成单独的副本。")
+    if (state.availableFacts.isEmpty()) Text("没有适用于当前填写的已确认资料。你仍可手动输入。")
     val focus = LocalFocusManager.current
     for (field in form.fields) {
         key(field.name) {

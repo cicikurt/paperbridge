@@ -20,7 +20,10 @@ function PublicLookup() {
   const [result, setResult] =
     useState<Awaited<ReturnType<typeof sendPublicQuery>>>();
   const [search, setSearch] = useState(false);
-  const [selection, setSelection] = useState("");
+  const [selection, setSelection] = useState(() => {
+    const question = new URLSearchParams(location.search).get("question");
+    return publicCatalog.find(({ id }) => id === question)?.id ?? "";
+  });
   const [language, setLanguage] = useState("en");
   const entry = publicCatalog.find((item) => item.id === selection);
   const prepared = entry
