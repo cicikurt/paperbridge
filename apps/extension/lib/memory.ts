@@ -12,6 +12,13 @@ import {
   type SyncPushResult,
 } from "@paperbridge/contracts";
 import { validPushBytes } from "./hub-transport";
+import { eligible, evidencedFact } from "@paperbridge/core";
+import {
+  extractionRevision,
+  type ExtractedChoice,
+  type ExtractedExisting,
+  type ExtractedSaveResult,
+} from "./extracted-memory";
 import { type ProtectedStorage, vaultTable } from "./protected-storage";
 import type {
   FrozenOperation,
@@ -127,6 +134,129 @@ export class MemoryStore extends Dexie {
   async list() {
     return (await this.notes.toArray()).filter((n) => !n.deleted);
   }
+
+  extractionGeneration() {
+    return this.metaValue("vaultEpoch");
+  }
+
+  async saveExtraction(
+    input: Memory,
+    generation: number,
+    choice?: ExtractedChoice,
+  ): Promise<ExtractedSaveResult> {
+    if (
+      !validateMemory(input) ||
+      input.deleted ||
+      input.facts.length < 1 ||
+      input.facts.length > 20 ||
+      input.facts.some((fact) => !evidencedFact(fact)) ||
+      new Set(input.facts.map((fact) => fact.id)).size !== input.facts.length
+    )
+      throw new Error("Invalid extracted facts.");
+    return this.syncTransaction(async () => {
+      if (generation !== (await this.extractionGeneration()))
+        throw new Error("Memory was reset. Select the document again.");
+      const notes = await this.list();
+      if (await this.notes.get(input.id))
+        throw new Error("Import already saved.");
+      const sharedIds = new Set(
+        (await this.noteSync.toArray()).map((mapping) => mapping.noteId),
+      );
+      const facts: Fact[] = [];
+      const conflicts: ExtractedSaveResult["conflicts"] = [];
+      const keys = new Set(input.facts.map((fact) => fact.key));
+      const now = new Date().toISOString();
+      const today = now.slice(0, 10);
+      if (choice && (keys.size !== 1 || !keys.has(choice.key)))
+        throw new Error("Invalid conflict choice.");
+      for (const key of keys) {
+        const incoming = [
+          ...new Map(
+            input.facts
+              .filter((fact) => fact.key === key)
+              .map((fact) => [fact.value.trim(), fact]),
+          ).values(),
+        ];
+        const { context, validUntil } = incoming[0]!;
+        if (incoming.some((fact) => fact.context !== context || fact.validUntil !== validUntil))
+          throw new Error("Import one scope per field.");
+        const historical = validUntil !== "" && validUntil < today;
+        const existing: ExtractedExisting[] = notes.flatMap((note) =>
+          note.facts
+            .filter(
+              (fact) =>
+                fact.key === key && fact.context === context && (historical
+                  ? fact.validUntil === validUntil && evidencedFact(fact)
+                  : eligible({ ...fact, conflict: false }, today, context)),
+            )
+            .map((fact) => ({
+              noteId: note.id,
+              fact,
+              shared: sharedIds.has(note.id),
+            })),
+        );
+        if (!choice) {
+          const values = new Set(
+            [...incoming, ...existing.map((item) => item.fact)].map((fact) =>
+              fact.value.trim(),
+            ),
+          );
+          if (values.size > 1 || existing.some(({ fact }) => fact.conflict))
+            conflicts.push({ key, incoming, existing });
+          else if (existing.length === 0)
+            facts.push({ ...incoming[0]!, conflict: false });
+          continue;
+        }
+        if (choice.revision !== extractionRevision(existing))
+          throw new Error(
+            "Memory changed. Import the file again to review the latest values.",
+          );
+        const selected = incoming.find((fact) => fact.id === choice.factId);
+        const kept = existing.find(({ fact }) => fact.id === choice.factId);
+        if (!selected && !kept) throw new Error("Invalid conflict choice.");
+        const affected = existing.filter(
+          ({ fact }) => !kept || fact.id !== kept.fact.id || fact.conflict,
+        );
+        if (affected.some(({ shared }) => shared))
+          throw new Error(
+            "Resolve the shared memory in Hub settings before replacing it locally.",
+          );
+        for (const note of notes.filter((note) =>
+          affected.some((item) => item.noteId === note.id),
+        )) {
+          const affectedIds = new Set(affected.filter((item) => item.noteId === note.id).map(({ fact }) => fact.id));
+          const revised = note.facts.map((fact) =>
+            affectedIds.has(fact.id)
+              ? {
+                  ...fact,
+                  confirmed: fact.id === kept?.fact.id,
+                  conflict: false,
+                }
+              : fact,
+          );
+          await this.putNote({
+            ...note,
+            revision: note.revision + 1,
+            facts: revised,
+            markdown: markdownFor(revised),
+            updatedAt: now,
+          });
+        }
+        if (selected) facts.push({ ...selected, conflict: false });
+      }
+      if (facts.length)
+        await this.putNote({
+          ...input,
+          revision: 1,
+          facts,
+          markdown: markdownFor(facts),
+          updatedAt: now,
+        });
+      if (facts.length || choice) await this.invalidateTasks();
+      return { saved: facts.length, conflicts };
+    });
+  }
+
   async save(input: Memory, expectedRevision: number): Promise<Memory> {
     if (
       !validateMemory(input) ||

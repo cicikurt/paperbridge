@@ -148,6 +148,16 @@ test("manual same-origin continuation retains task identity, rechecks fields and
     expect(rescanned.progress?.history).toHaveLength(1);
     expect(rescanned.progress?.current.fieldCount).toBe(3);
     expect(rescanned.progress?.current.pendingCount).toBe(2);
+    expect(rescanned.progress?.current.readiness).toEqual({ filled: 0, missing: 2, lookup: 1 });
+    const popup = panel.waitForEvent("popup");
+    await panel.getByRole("link", { name: "Look up current student status" }).click();
+    const publicLookup = await popup;
+    await expect(publicLookup.getByRole("blockquote", { name: "Exact public prompt" })).toContainText("current student enrollment status");
+    await expect(publicLookup.getByRole("button", { name: "Send public question" })).toBeDisabled();
+    await publicLookup.close();
+    await form.bringToFront();
+    await panel.getByRole("button", { name: "Compare local facts" }).click();
+    await expect(panel.getByRole("region", { name: "Local comparison results" })).toBeVisible();
     await expect(
       panel.getByText(
         "Not inspected: later pages and any newly revealed fields",
@@ -221,6 +231,16 @@ test("manual same-origin continuation retains task identity, rechecks fields and
     expect(retry.progress?.current.preservedCount).toBe(1);
     expect(retry.progress?.current.pendingCount).toBe(1);
     expect(retry.progress?.current.missingCount).toBe(1);
+    expect(retry.progress?.current.readiness).toEqual({ filled: 1, missing: 1, lookup: 1 });
+    await expect(consent).not.toBeChecked();
+    await form.getByRole("link", { name: "Return to step 1" }).click();
+    await form.getByLabel("Full name", { exact: true }).fill("User corrected name");
+    await form.bringToFront();
+    await next.click();
+    await expect(panel.getByRole("heading", { name: "Page 1: last inspection" })).toBeVisible();
+    const returned = await currentTask(panel);
+    expect(returned.progress?.history.map(({ pageNumber }) => pageNumber)).toEqual([2]);
+    expect(returned.progress?.current.readiness?.filled).toBeGreaterThan(0);
     await expect(consent).not.toBeChecked();
     expect(errors).toEqual([]);
     expect(external).toEqual([]);

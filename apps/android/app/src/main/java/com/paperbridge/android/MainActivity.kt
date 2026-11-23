@@ -258,8 +258,9 @@ internal fun PaperBridgeScreen(
                                             pdfModel.pickerUnavailable()
                                         }
                                     }
-                                }) { scope.launch { scroll.animateScrollTo(0) } }
+                                }, imageFacts = importState?.savedFacts.orEmpty()) { scope.launch { scroll.animateScrollTo(0) } }
                             } else if (Build.VERSION.SDK_INT < 35 && imageIdle) {
+                                ImportedFacts("本次图片导入已保存", importState?.savedFacts.orEmpty())
                                 Text("PDF 文字和填写需要 Android 15 或更高版本。")
                             }
                             if (imageModel != null && importState != null && pdfIdle) {

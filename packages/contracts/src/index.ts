@@ -76,11 +76,18 @@ export interface Task {
 /** Historical counts only: never store prior URLs, labels, values or sources. */
 export interface PageProgress {
   pageNumber: number;
+  pageKey?: string;
+  readiness?: PageReadiness;
   fieldCount: number;
   filledCount: number;
   pendingCount: number;
   missingCount: number;
   preservedCount: number;
+}
+export interface PageReadiness {
+  filled: number;
+  missing: number;
+  lookup: number;
 }
 export interface CurrentPageProgress {
   fieldCount: number;
@@ -89,9 +96,11 @@ export interface CurrentPageProgress {
   missingCount: number;
   preservedCount: number;
   inspected: boolean;
+  readiness?: PageReadiness;
 }
 export interface TaskProgress {
   pageNumber: number;
+  pageKey?: string;
   current: CurrentPageProgress;
   history: PageProgress[];
 }

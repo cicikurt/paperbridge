@@ -64,4 +64,6 @@ internal suspend fun extractDocumentValues(
 internal data class ExistingImportFact(val noteId: String, val fact: Fact, val shared: Boolean)
 internal data class ImportConflict(val key: FactKey, val existing: List<ExistingImportFact>, val incoming: List<Fact>)
 internal data class ImportChoice(val conflict: ImportConflict, val factId: String)
-internal data class ImportResult(val saved: Int, val conflicts: List<ImportConflict>)
+internal data class ImportResult(val savedFacts: List<Fact>, val conflicts: List<ImportConflict>) {
+    val saved get() = savedFacts.size
+}

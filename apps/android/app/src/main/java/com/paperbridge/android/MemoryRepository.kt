@@ -101,7 +101,7 @@ internal class MemoryRepository(private val database: MemoryDatabase) {
             }
             if (saves.isNotEmpty()) write(UUID.randomUUID().toString(), saves, 0, deleted = false,
                 enqueue = false, sourceDevices = emptyMap())
-            ImportResult(saves.size, conflicts)
+            ImportResult(saves, conflicts)
         }
     }
 

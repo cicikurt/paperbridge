@@ -1,5 +1,7 @@
 # 验证状态
 
+设计对齐候选的 Chrome、Android、规则和文档验收见 [PB-043](../team-doc/PB-043/MILESTONE.md)。
+
 Web CI、Lint、模块边界和历史密钥扫描的实测及失败反例见 [PB-004 验收记录](../team-doc/PB-004/MILESTONE.md#5-复查与交接)。
 
 最新实现与测试见 [Chrome M1 验证记录](../team-doc/M1/VALIDATION.md)。下文为 2026-11-15 的规划阶段记录，不能代表当前实现状态。

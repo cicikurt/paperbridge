@@ -101,6 +101,7 @@ internal data class ImageImportState(
     val message: String? = null,
     val conflicts: List<ImportConflict> = emptyList(),
     val extractionEpoch: Long = 0,
+    val savedFacts: List<Fact> = emptyList(),
 )
 
 internal class ImageImportViewModel(
@@ -158,7 +159,7 @@ internal class ImageImportViewModel(
     fun leaveForeground() {
         foreground = false
         when (state.value.phase) {
-            ImportPhase.PICKER, ImportPhase.SAVING -> Unit
+            ImportPhase.IDLE, ImportPhase.PICKER, ImportPhase.SAVING -> Unit
             ImportPhase.PROCESSING -> {
                 invalidate()
                 mutableState.value = ImageImportState(ImportPhase.ERROR, message = "导入已中断，请重新选图或手动录入。")
@@ -224,6 +225,7 @@ internal class ImageImportViewModel(
                             message = "已在本机新增 ${result.saved} 条事实。",
                             conflicts = result.conflicts,
                             extractionEpoch = epoch,
+                            savedFacts = result.savedFacts,
                         )
                     }
                 }
@@ -254,13 +256,14 @@ internal class ImageImportViewModel(
         mutableState.value = snapshot.copy(phase = ImportPhase.SAVING)
         viewModelScope.launch {
             try {
-                extractionRepository().saveExtraction(choice.conflict.incoming, snapshot.extractionEpoch, choice)
+                val result = extractionRepository().saveExtraction(choice.conflict.incoming, snapshot.extractionEpoch, choice)
                 val remaining = snapshot.conflicts - choice.conflict
                 mutableState.value = ImageImportState(
                     phase = if (remaining.isEmpty()) ImportPhase.IDLE else ImportPhase.REVIEW,
                     message = "已保存所选值。",
                     conflicts = remaining,
                     extractionEpoch = snapshot.extractionEpoch,
+                    savedFacts = snapshot.savedFacts + result.savedFacts,
                 )
             } catch (error: CancellationException) {
                 throw error
@@ -299,7 +302,7 @@ internal class ImageImportViewModel(
         viewModelScope.launch {
             try {
                 save(review.noteId, facts)
-                finish("图片事实已保存到本机")
+                finish("图片事实已保存到本机", facts)
             } catch (_: MemoryFailure) {
                 mutableState.value = ImageImportState(ImportPhase.REVIEW, review, message = "本机保存失败，请重试。")
             }
@@ -309,9 +312,9 @@ internal class ImageImportViewModel(
     private fun activeReview(id: Long): ImageReview? =
         state.value.review?.takeIf { foreground && state.value.phase == ImportPhase.REVIEW && it.session == id }
 
-    private fun finish(message: String) {
+    private fun finish(message: String, facts: List<Fact> = emptyList()) {
         invalidate()
-        mutableState.value = ImageImportState(message = message)
+        mutableState.value = ImageImportState(message = message, savedFacts = facts)
     }
 
     private fun errorMessage(message: String) {

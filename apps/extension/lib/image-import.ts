@@ -144,6 +144,7 @@ type OcrLine = {
 export async function parseImage(
   file: File,
   signal?: AbortSignal,
+  manual = true,
 ): Promise<ImportedDocument> {
   if (running) throw new Error("Another local image OCR is still running.");
   if (!file.size || file.size > imageLimits.bytes) throw invalid();
@@ -275,10 +276,11 @@ export async function parseImage(
           fileName: file.name,
           digest,
           pages,
+          imageLines: lines.map(({ bbox, confidence }) => ({ bbox, confidence })),
           warnings: [
             "Local Tesseract OCR of printed English only. Recognition can be wrong; inspect the image and edit every candidate before confirming. Confidence is an OCR score, not proof of correctness.",
           ],
-          candidates: candidatesFor(pages).map((candidate) => ({
+          candidates: (manual ? candidatesFor(pages) : []).map((candidate) => ({
             ...candidate,
             bbox: lines[candidate.line - 1]!.bbox,
             confidence: lines[candidate.line - 1]!.confidence,

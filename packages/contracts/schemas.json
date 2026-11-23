@@ -567,6 +567,32 @@
               },
               "inspected": {
                 "type": "boolean"
+              },
+              "readiness": {
+                "type": "object",
+                "properties": {
+                  "filled": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "missing": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100
+                  },
+                  "lookup": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 100
+                  }
+                },
+                "required": [
+                  "filled",
+                  "missing",
+                  "lookup"
+                ],
+                "additionalProperties": false
               }
             },
             "required": [
@@ -613,6 +639,36 @@
                   "type": "integer",
                   "minimum": 0,
                   "maximum": 100
+                },
+                "pageKey": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "readiness": {
+                  "type": "object",
+                  "properties": {
+                    "filled": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "missing": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "lookup": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 100
+                    }
+                  },
+                  "required": [
+                    "filled",
+                    "missing",
+                    "lookup"
+                  ],
+                  "additionalProperties": false
                 }
               },
               "required": [
@@ -626,6 +682,10 @@
               "additionalProperties": false
             },
             "maxItems": 19
+          },
+          "pageKey": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
           }
         },
         "required": [

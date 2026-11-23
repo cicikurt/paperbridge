@@ -380,9 +380,11 @@ describe("same-task continuation", () => {
     let t = await scan();
     for (let i = 2; i <= 20; i++) {
       snapshot.pageId = `page-${i}`;
+      active.url = snapshot.url = `https://example.test/step-${i}`;
       t = await continueTask(t);
     }
     snapshot.pageId = "page-21";
+    active.url = snapshot.url = "https://example.test/step-21";
     await expect(continueTask(t)).rejects.toThrow("REJECTED");
     const cancelled: Task = await handle("cancel");
     await expect(continueTask(cancelled)).rejects.toThrow("STALE");
