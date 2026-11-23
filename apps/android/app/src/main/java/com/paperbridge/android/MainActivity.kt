@@ -50,6 +50,7 @@ import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     private val repository by lazy { MemoryRepository(MemoryDatabase.open(applicationContext)) }
+    private val generateDocument by lazy { documentGenerator(applicationContext) }
     private val syncModel by viewModels<SyncViewModel> {
         viewModelFactory {
             initializer {
@@ -79,6 +80,8 @@ class MainActivity : ComponentActivity() {
                     read = { readImportImage(applicationContext.contentResolver, it) },
                     ocr = BundledImageOcr(),
                     save = { id, facts -> repository.save(id, facts, expectedRevision = 0) },
+                    generate = generateDocument,
+                    repository = repository,
                 )
             }
         }
@@ -87,7 +90,7 @@ class MainActivity : ComponentActivity() {
         viewModelFactory {
             initializer {
                 check(Build.VERSION.SDK_INT >= 35)
-                PdfViewModel(PdfFiles(applicationContext), repository)
+                PdfViewModel(PdfFiles(applicationContext), repository, generateDocument)
             }
         }
     }

@@ -43,8 +43,8 @@ internal fun ImageImportContent(
     showPreview: () -> Unit,
 ) {
     val picker = rememberLauncherForActivityResult(PickVisualMedia(), model::picked)
-    val pick = {
-        if (model.beginPicker()) {
+    val pick = { automatic: Boolean ->
+        if (model.beginPicker(automatic)) {
             try {
                 picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
             } catch (_: ActivityNotFoundException) {
@@ -58,8 +58,16 @@ internal fun ImageImportContent(
     state.message?.let {
         Text(it, color = if (state.phase == ImportPhase.IDLE) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error)
     }
+    if (state.conflicts.isNotEmpty()) {
+        ImportConflictReview(state.conflicts, !saving, model::resolveImport)
+        TextButton(onClick = model::cancel, enabled = !saving) { Text("关闭冲突审阅") }
+        return
+    }
     when (state.phase) {
-        ImportPhase.IDLE -> Button(onClick = pick) { Text("导入单张图片") }
+        ImportPhase.IDLE -> {
+            Button(onClick = { pick(true) }) { Text("从本人图片提取并保存到本机") }
+            TextButton(onClick = { pick(false) }) { Text("导入单张图片") }
+        }
         ImportPhase.PICKER -> Text("等待系统选图…")
         ImportPhase.PROCESSING -> {
             Text("正在设备上读取并识别图片…")
@@ -67,7 +75,7 @@ internal fun ImageImportContent(
         }
         ImportPhase.ERROR -> {
             if (state.retryImage != null) Button(onClick = model::retry) { Text("重试识别") }
-            Button(onClick = pick) { Text("重新选图") }
+            Button(onClick = { pick(false) }) { Text("重新选图") }
             TextButton(onClick = model::cancel) { Text("返回手动录入") }
         }
         ImportPhase.REVIEW, ImportPhase.SAVING -> state.review?.let { review ->
@@ -136,7 +144,7 @@ internal fun ImageImportContent(
                     enabled = !saving && review.candidates.any { it.selected } && review.subject != null &&
                         review.scope != null && (review.scope != ImageScope.TASK || review.taskId != null),
                 ) { Text(if (saving) "正在保存…" else "确认图片事实") }
-                Button(onClick = pick, enabled = !saving) { Text("重新选图") }
+                Button(onClick = { pick(false) }, enabled = !saving) { Text("重新选图") }
                 TextButton(onClick = model::cancel, enabled = !saving) { Text("返回手动录入") }
             }
         }

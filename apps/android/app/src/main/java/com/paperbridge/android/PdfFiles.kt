@@ -52,7 +52,12 @@ internal fun Source.pdfLocation(): PdfLocation? {
 }
 
 internal data class PdfInput(val uri: Uri, val name: String, val digest: String)
-internal data class PdfText(val pageCount: Int, val emptyPages: List<Int>, val candidates: List<PdfCandidate>)
+internal data class PdfText(
+    val pageCount: Int,
+    val emptyPages: List<Int>,
+    val candidates: List<PdfCandidate>,
+    val lines: List<DocumentLine> = emptyList(),
+)
 internal data class PdfReview(
     val input: PdfInput,
     val text: PdfText? = null,
@@ -67,7 +72,7 @@ internal class PdfFiles(private val context: Context) {
         PDFBoxResourceLoader.init(context)
     }
 
-    suspend fun open(uri: Uri, filling: Boolean, location: PdfLocation?): PdfReview =
+    suspend fun open(uri: Uri, filling: Boolean, location: PdfLocation?, automatic: Boolean = false): PdfReview =
         access(uri, location?.digest) { file, digest ->
             val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
                 ?.use { if (it.moveToFirst()) it.getString(0) else null }
@@ -77,7 +82,7 @@ internal class PdfFiles(private val context: Context) {
             if (filling) {
                 PdfReview(input, form = load(file).use(::inspectPdfForm))
             } else {
-                PdfReview(input, text = renderer(file).use { extract(it) })
+                PdfReview(input, text = renderer(file).use { extract(it, automatic) })
             }
         }
 
@@ -137,10 +142,11 @@ internal class PdfFiles(private val context: Context) {
         }
     }
 
-    private suspend fun extract(renderer: PdfRenderer): PdfText {
+    private suspend fun extract(renderer: PdfRenderer, automatic: Boolean): PdfText {
         checkPages(renderer.pageCount)
         val empty = mutableListOf<Int>()
         val files = mutableListOf<PdfCandidate>()
+        val lines = mutableListOf<DocumentLine>()
         for (index in 0 until renderer.pageCount) {
             currentCoroutineContext().ensureActive()
             renderer.openPage(index).use { page ->
@@ -148,13 +154,17 @@ internal class PdfFiles(private val context: Context) {
                 if (content.isBlank()) empty += index + 1
                 if (content.length > 40_000) throw PdfFailure("单页文字超过处理限制。")
                 content.lineSequence().forEachIndexed { line, text ->
+                    if (automatic) {
+                        if (text.isNotBlank()) lines += DocumentLine(index + 1, line + 1, text)
+                        return@forEachIndexed
+                    }
                     val (key, value) = labeledFact(text) ?: return@forEachIndexed
                     if (files.size >= 50) throw PdfFailure("PDF 事实候选超过 50 条。")
                     files += PdfCandidate(key, index + 1, line + 1, text.trim().take(256), value)
                 }
             }
         }
-        return PdfText(renderer.pageCount, empty, files)
+        return PdfText(renderer.pageCount, empty, files, lines)
     }
 
     private suspend fun <T> access(

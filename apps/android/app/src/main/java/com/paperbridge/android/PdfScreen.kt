@@ -40,7 +40,8 @@ internal fun PdfContent(
     state.message?.let { Text(it) }
     when (state.phase) {
         PdfPhase.IDLE -> {
-            Button(onClick = { pick(PdfMode.IMPORT, null) }) { Text("导入 PDF 文字") }
+            Button(onClick = { pick(PdfMode.AUTO_IMPORT, null) }) { Text("从本人 PDF 提取并保存到本机") }
+            TextButton(onClick = { pick(PdfMode.IMPORT, null) }) { Text("导入 PDF 文字") }
             Button(onClick = { pick(PdfMode.FILL, null) }) { Text("填写 PDF 副本") }
         }
         PdfPhase.PICK -> Text("等待系统选择 PDF…")
@@ -62,6 +63,11 @@ internal fun PdfContent(
                 return
             }
             BackHandler(onBack = model::cancel)
+            if (state.conflicts.isNotEmpty()) {
+                ImportConflictReview(state.conflicts, true, model::resolveImport)
+                TextButton(onClick = model::cancel) { Text("关闭冲突审阅") }
+                return
+            }
             key(review.input.digest) {
                 Text(review.input.name, style = MaterialTheme.typography.titleLarge)
                 Text("SHA-256 ${review.input.digest}")
