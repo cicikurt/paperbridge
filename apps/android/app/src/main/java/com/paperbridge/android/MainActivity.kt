@@ -249,6 +249,10 @@ internal fun PaperBridgeScreen(
                         TaskPage.MEMORY -> {
                             val pdfIdle = pdfState == null || pdfState.phase == PdfPhase.IDLE
                             val imageIdle = importState == null || importState.phase == ImportPhase.IDLE
+                            val currentFacts = memoryModel.state.collectAsStateWithLifecycle().value.entries.map { it.fact }.toSet()
+                            if (imageIdle && pdfIdle) {
+                                ImportedFacts("本次图片导入已保存", importState?.savedFacts.orEmpty().filter { it in currentFacts })
+                            }
                             if (Build.VERSION.SDK_INT >= 35 && pdfModel != null && pdfState != null && imageIdle) {
                                 PdfContent(pdfModel, pdfState, model, state.manualTask, pickPdf, saveAs = {
                                     pdfModel.beginSaveAs()?.let { filename ->
@@ -258,9 +262,8 @@ internal fun PaperBridgeScreen(
                                             pdfModel.pickerUnavailable()
                                         }
                                     }
-                                }, imageFacts = importState?.savedFacts.orEmpty()) { scope.launch { scroll.animateScrollTo(0) } }
+                                }, importedFacts = pdfState.savedFacts.filter { it in currentFacts }) { scope.launch { scroll.animateScrollTo(0) } }
                             } else if (Build.VERSION.SDK_INT < 35 && imageIdle) {
-                                ImportedFacts("本次图片导入已保存", importState?.savedFacts.orEmpty())
                                 Text("PDF 文字和填写需要 Android 15 或更高版本。")
                             }
                             if (imageModel != null && importState != null && pdfIdle) {

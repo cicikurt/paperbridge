@@ -462,7 +462,11 @@ export async function handle(action: string, payload: any = {}, syncRunning = fa
       if (!result.ok) throw new Error("REJECTED");
       if (t.progress) {
         const c = t.progress.current;
-        const after = await snapshot(t.tabId, t.url);
+        // A successful apply already includes the adapter's field readback.
+        const after: Snapshot = {
+          ...s,
+          fields: s.fields.map((field) => field.id === p.fieldId ? { ...field, value: p.value } : field),
+        };
         await persist({
           ...t,
           progress: {
@@ -491,7 +495,13 @@ export async function handle(action: string, payload: any = {}, syncRunning = fa
         )
       )
         throw new Error("STALE");
-      return persist(transition(t, "done"));
+      return persist({
+        ...transition(t, "done"),
+        progress: {
+          ...t.progress,
+          current: pageProgress(s, t.proposals, t.progress.current.appliedFieldIds),
+        },
+      });
     }
     case "pause":
     case "cancel": {

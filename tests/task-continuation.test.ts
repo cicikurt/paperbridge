@@ -78,6 +78,30 @@ const nextPage = () => {
   active.url = snapshot.url;
 };
 describe("same-task continuation", () => {
+  it("records a verified write before the final scan and refreshes readiness when that scan returns", async () => {
+    const t = await scan();
+    const authorized: Task = await handle("authorize", { taskId: t.id, epoch: t.epoch });
+    const approval = { taskId: authorized.id, epoch: authorized.epoch };
+    const send = mocks.send.getMockImplementation()!;
+    let temporarilyUnavailable = false;
+    mocks.send.mockImplementation(async (tab, message) => {
+      if (temporarilyUnavailable && message.action === "scan") throw new Error("Unavailable");
+      const result = await send(tab, message);
+      if (message.action === "apply") temporarilyUnavailable = true;
+      return result;
+    });
+
+    await expect(handle("apply", { ...approval, fieldId: "name" })).resolves.toEqual({ ok: true });
+    expect((await handle("state")).task.progress.current).toMatchObject({
+      appliedFieldIds: ["name"], readiness: { filled: 1, missing: 1, lookup: 0 },
+    });
+    await expect(handle("finish", approval)).rejects.toThrow("Unavailable");
+    snapshot.fields[1]!.value = "User entered separately";
+    temporarilyUnavailable = false;
+    const finished: Task = await handle("finish", approval);
+    expect(finished.progress?.current.readiness).toEqual({ filled: 2, missing: 0, lookup: 0 });
+  });
+
   it("memory review invalidation does not revive a completed task-only session", async () => {
     await scan();
     await handle("save", { note: { ...demoMemory, id: "temporary-copy" }, expected: 0, temporary: true });

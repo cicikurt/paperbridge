@@ -80,6 +80,8 @@ class ImageReviewScreenTest {
         assertEquals(1, stored.note.memory.revision)
         assertEquals("Alex Example Reviewed", stored.fact.value)
         assertEquals(image.id, stored.fact.source.id)
+        val imported = node("姓名 · Alex Example Reviewed · 查看来源")
+        imported.performScrollTo().assertIsDisplayed()
         press("来源详情")
         compose.onNodeWithText("Name: Alex Example · 值经修正", substring = true).assertIsDisplayed()
         runBlocking {
@@ -90,6 +92,10 @@ class ImageReviewScreenTest {
             assertEquals(1, database.memory().projections().size)
             assertTrue(database.memory().pending().isEmpty())
         }
+        press("关闭", scroll = false)
+        compose.runOnIdle { memory.delete(stored) }
+        compose.waitUntil(5_000) { memory.state.value.entries.isEmpty() }
+        imported.assertDoesNotExist()
     }
 
     @Test

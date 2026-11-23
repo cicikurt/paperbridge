@@ -1,6 +1,6 @@
 # PB-043 验收记录
 
-2026-11-23（北京时间）· [Issue #89](https://github.com/cicikurt/paperbridge/issues/89) · 候选源码 `fd55a4bbeebc7ae9cad1e5c7cde4b57ab953b222`，基于远程 `main` 的 `5219705`。测试只使用虚构资料、隔离 Chrome profile 和现有 API 35 模拟器上的独立 `PB043` 用户。下面的构建与结果均对应此候选。
+2026-11-23（北京时间）· [Issue #89](https://github.com/cicikurt/paperbridge/issues/89) · 集中验收候选 `fd55a4bbeebc7ae9cad1e5c7cde4b57ab953b222`，基于远程 `main` 的 `5219705`。测试只使用虚构资料、隔离 Chrome profile 和现有 API 35 模拟器上的独立 `PB043` 用户。交付复审的定向结果见文末。
 
 | 交付项 | 验收结果 |
 | --- | --- |
@@ -43,3 +43,9 @@ Android API 35 模拟器 `emulator-5580`，LiteRT-LM Android `0.19.1` CPU 后端
 | Qwen Debug 仪器测试包 | `2251711da2a6a2d79fa427ccf7566ffe1f366365f171b800697c07543525069a` |
 
 本机证据集中在检出的 `tmp/pb043-validation/`。`chrome-results.json` 是两份真实端侧样例，`chrome-extraction-boundaries*.json` 记录冲突与清库复验，`public-extension-result.json` 和 `lookup-failure-and-expiry.json` 记录实际发送、断网及过期，`status-result.json` 为状态范围复验。Android 的 `android-source.xml`、`android-image-source.xml`、`android-approval.xml`、`android-saved.xml` 和 `android-field-readback.json` 分别记录来源、批准、保存状态和字段回读。证据使用的模型、App Check 调试配置和 APK 产物都留在本机。
+
+## 交付复审
+
+- Chrome 在表单适配器回读成功后立即记录已写字段，最终扫描再更新整页准备度。扫描暂时失效时保留已确认的进度，页面失效后将原计数标为上次检查。`pnpm typecheck`、受影响文件的 ESLint 和任务继续、控制器、提取、记忆及同步的 95 项 Vitest 定向检查均通过。
+- Android 的本次导入结果与当前本机事实核对。删除或更正后，旧值和旧来源入口会从结果中消失。`-PqwenDocuments :app:assembleDebug :app:assembleDebugAndroidTest` 构建通过。在同一 API 35 模拟器的独立 `PB043` 用户运行 `ImageReviewScreenTest`，3 项通过，覆盖删除后隐藏导入结果。
+- 收尾范围为 PB-043 的六项交付。生产 App Check、Android Firebase 真机与跨设备整链实测的状态为 `not run`。

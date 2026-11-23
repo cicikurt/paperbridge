@@ -266,7 +266,7 @@ export function App() {
   const progress = task?.progress;
   const readiness = progress ? [
     ...progress.history.map((page) => ({ ...page, current: false })),
-    { pageNumber: progress.pageNumber, readiness: progress.current.readiness, current: true },
+    { pageNumber: progress.pageNumber, readiness: progress.current.readiness, current: progress.current.inspected },
   ].sort((a, b) => a.pageNumber - b.pageNumber) : [];
   const [statusQuestion] = publicCatalog;
   const statusLookup = `${browser.runtime.getURL("/public-lookup.html")}?question=${encodeURIComponent(statusQuestion.id)}`;

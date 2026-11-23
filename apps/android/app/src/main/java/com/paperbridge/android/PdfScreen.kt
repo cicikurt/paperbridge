@@ -34,15 +34,14 @@ internal fun PdfContent(
     manualTask: ManualTask?,
     pick: (PdfMode, PdfLocation?) -> Unit,
     saveAs: () -> Unit,
-    imageFacts: List<Fact>,
+    importedFacts: List<Fact>,
     scrollToPreview: () -> Unit,
 ) {
     val focus = LocalFocusManager.current
     state.message?.let { Text(it) }
     when (state.phase) {
         PdfPhase.IDLE -> {
-            ImportedFacts("本次图片导入已保存", imageFacts)
-            ImportedFacts("本次 PDF 导入已保存", state.savedFacts) { pick(PdfMode.SOURCE, it) }
+            ImportedFacts("本次 PDF 导入已保存", importedFacts) { pick(PdfMode.SOURCE, it) }
             Button(onClick = { pick(PdfMode.FILL, null) }) { Text("填写 PDF 副本") }
             Button(onClick = { pick(PdfMode.AUTO_IMPORT, null) }) { Text("从本人 PDF 提取并保存到本机") }
             TextButton(onClick = { pick(PdfMode.IMPORT, null) }) { Text("导入 PDF 文字") }
