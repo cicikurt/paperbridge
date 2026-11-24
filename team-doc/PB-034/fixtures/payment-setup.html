@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PaperBridge · Practice campus payment setup</title>
+    <style>
+      :root {
+        color: #182c3a;
+        background: #f3f6f8;
+        font: 17px/1.5 system-ui, sans-serif;
+      }
+      body { margin: 0; }
+      main {
+        box-sizing: border-box;
+        width: min(43rem, calc(100% - 2rem));
+        margin: 2rem auto;
+        padding: clamp(1rem, 4vw, 2rem);
+        border: 1px solid #ced8de;
+        border-radius: 1rem;
+        background: white;
+      }
+      h1 { margin: 0; font-size: clamp(1.5rem, 4vw, 2rem); }
+      h2 { margin: 1.35rem 0 0.25rem; font-size: 1.15rem; }
+      p { margin: 0.5rem 0 0; color: #435967; }
+      label { display: block; margin-top: 0.85rem; font-weight: 600; }
+      input {
+        display: block;
+        box-sizing: border-box;
+        width: 100%;
+        margin-top: 0.3rem;
+        padding: 0.45rem 0.65rem;
+        border: 1px solid #6c818e;
+        border-radius: 0.4rem;
+        font: inherit;
+      }
+      input:focus-visible { outline: 3px solid #1e6d90; outline-offset: 2px; }
+      .review { border-top: 1px solid #ced8de; margin-top: 1.25rem; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Practice campus payment setup</h1>
+      <p>Fictional information for a local demo.</p>
+      <section aria-labelledby="details">
+        <h2 id="details">Contact and school details</h2>
+        <label for="payment-name">Name to put on the payment record</label>
+        <input id="payment-name" name="payment-name" type="text" autocomplete="off">
+        <label for="email">Email address</label>
+        <input id="email" name="email" type="email" autocomplete="off">
+        <label for="school">University</label>
+        <input id="school" name="school" type="text" autocomplete="off">
+      </section>
+      <section class="review" aria-labelledby="questions">
+        <h2 id="questions">Fields to review</h2>
+        <label for="enrollment-status">Current student enrollment status</label>
+        <input id="enrollment-status" name="enrollment-status" type="text" autocomplete="off">
+        <label for="tax-classification">Federal tax classification (Form W-9)</label>
+        <input id="tax-classification" name="tax-classification" type="text" autocomplete="off">
+      </section>
+    </main>
+  </body>
+</html>
