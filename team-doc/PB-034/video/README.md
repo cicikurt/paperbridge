@@ -1,0 +1,27 @@
+# PaperBridge demo review cut
+
+The [87-second review cut](PaperBridge-review.mp4) includes original title animation, captured product UI, local English neural narration and [English subtitles](PaperBridge-review.en.srt). The [full submission script](../DEMO-SCRIPT.md) remains the plan for the final footage.
+
+## Footage and evidence
+
+| Source | What the footage shows |
+| --- | --- |
+| `media/chrome.mp4` | The practice payment form and actual extension views captured in an isolated Chromium profile. The source clip places two real UI views side by side and cuts between observed states. With fictional records, rules suggest the university and email. The form remains blank until consent. The extension reads both values back, and conditional undo keeps the manually edited university and clears the email. |
+| `media/w9.webm` | Actual PB-007 recording. The W-9 question is selected around 1.8s and sent around 6.2s. App Check returns HTTP 403 around 7.1s. The model generation endpoint receives zero requests. The review cut shows this outcome. |
+| `media/ipad-desktop.mp4` | Desktop Chromium preview of the experimental iPad Web App at a tablet viewport. The observed sample is saved, edited and moved to Trash. The capture label identifies the desktop preview. |
+| `media/01.wav` through `media/08.wav` | Independent English narration stems, synthesized locally at 24 kHz with the Luna voice at 0.98 nominal speed. Only the generated audio is included. [KittenTTS Nano 0.8 INT8 model and license](https://huggingface.co/KittenML/kitten-tts-nano-0.8-int8) |
+
+This cut is ready for editorial review. The final competition cut needs verified local inference and a real cloud response. Use the enrollment alternate in the [full script](../DEMO-SCRIPT.md) if it is easier to reproduce on the judge candidate. Add Android or physical iPad clips when their source, operation and result are available. Keep each companion build labeled. [Competition rules](https://firebasehybridaihackathon.devpost.com/rules)
+
+## Edit and render
+
+Edit the scene text, duration, crop and source offset in `timeline.json`. Replace a voice take by saving it as `media/<scene ID>.wav` and updating that scene's `voice` text. Timing is derived from the WAV length. Replace a capture via the scene's `file`, `clipStart` and `clipSeconds`. Each scene can be reordered as a unit.
+
+From the repository root:
+
+```powershell
+python -m pip install Pillow==11.3.0 imageio-ffmpeg==0.6.0
+python team-doc/PB-034/video/render.py
+```
+
+The renderer outputs H.264/AAC MP4 with burned-in captions and a separate SRT. To use the FFmpeg and fonts of another editing machine, set `IMAGEIO_FFMPEG_EXE`, `PB_VIDEO_FONT` or `PB_VIDEO_BOLD_FONT` as needed. The Python renderer uses independently replaceable scene, media, narration and caption layers. [Remotion video and audio workflow reference](https://www.remotion.dev/docs/video-and-audio)

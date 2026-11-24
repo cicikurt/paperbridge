@@ -1,0 +1,94 @@
+{
+  "width": 1280,
+  "height": 720,
+  "fps": 24,
+  "scenes": [
+    {
+      "id": "01",
+      "seconds": 7,
+      "motion": "opening",
+      "title": "The same details.\nAnother form.",
+      "voice": "The same details. Another form."
+    },
+    {
+      "id": "02",
+      "seconds": 13,
+      "title": "Review the facts",
+      "label": "CHROME · RULE-BASED MATCHING",
+      "file": "media/chrome.mp4",
+      "voice": "PaperBridge keeps confirmed facts and where they came from. I scan this practice form and check the university and email.",
+      "clipStart": 8,
+      "clipSeconds": 10
+    },
+    {
+      "id": "03",
+      "seconds": 12,
+      "title": "Approve, then fill",
+      "label": "CHROME · RULE-BASED MATCHING",
+      "file": "media/chrome.mp4",
+      "voice": "The page stays empty until I approve. Then PaperBridge fills the two fields and checks what the page kept.",
+      "clipStart": 17,
+      "clipSeconds": 12
+    },
+    {
+      "id": "04",
+      "seconds": 12,
+      "title": "Keep your edits",
+      "label": "CHROME · RULE-BASED MATCHING",
+      "file": "media/chrome.mp4",
+      "voice": "I change the university myself. Undo keeps my edit and clears the email PaperBridge entered.",
+      "clipStart": 29,
+      "clipSeconds": 10
+    },
+    {
+      "id": "05",
+      "seconds": 12,
+      "title": "Review the public question",
+      "label": "PB-007 · W-9",
+      "file": "media/w9.webm",
+      "voice": "For an unfamiliar tax term, I can preview the exact public question and open the official IRS reference.",
+      "clipStart": 1.9,
+      "clipSeconds": 4.15,
+      "crop": [
+        836,
+        620,
+        222,
+        18
+      ]
+    },
+    {
+      "id": "06",
+      "seconds": 12,
+      "motion": "status",
+      "title": "Cloud verification pending",
+      "voice": "This recording reaches the public question preview. The cloud response is still awaiting verification.",
+      "file": "media/w9.webm",
+      "clipStart": 7.2,
+      "clipSeconds": 4.4,
+      "crop": [
+        836,
+        620,
+        222,
+        18
+      ],
+      "label": "PB-007 · APP CHECK 403"
+    },
+    {
+      "id": "08",
+      "seconds": 12,
+      "title": "Keep records up to date",
+      "label": "iPad WEB APP · DESKTOP PREVIEW",
+      "file": "media/ipad-desktop.mp4",
+      "clipStart": 4,
+      "clipSeconds": 12,
+      "voice": "This desktop preview of the iPad web app shows a saved record, a correction, and the recycle bin."
+    },
+    {
+      "id": "07",
+      "seconds": 7,
+      "motion": "closing",
+      "title": "PaperBridge",
+      "voice": "PaperBridge. Reuse facts you’ve checked."
+    }
+  ]
+}

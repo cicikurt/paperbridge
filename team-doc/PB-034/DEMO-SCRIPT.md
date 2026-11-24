@@ -1,5 +1,7 @@
 # PaperBridge demo script
 
+The [editable review cut](video/README.md) records the Chrome flow and the real W-9 preview and App Check outcome. Use this script for the fuller submission cut.
+
 Use English captions and fictional records. Target **2:50**, including the end card. A student worker collects details on mobile, reuses them for a fictional campus payment setup in Chrome, and looks up an unfamiliar field. The competition submission targets **Web (Chrome)**. The full cut includes an Android emulator clip and a physical iPad Web App clip. Use the alternate takes below when a specific clip has yet to be verified. The two Firebase AI Logic scenes use separate test builds of the same Chrome candidate.
 
 | Time | Screen action | English captions | Evidence to check |
