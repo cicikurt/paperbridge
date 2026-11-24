@@ -14,7 +14,7 @@ The PB-005 test build asks the browser's on-device model to match ambiguous form
 
 ## How to try it
 
-Start with the offline package and the fictional example in the [Chrome test instructions](JUDGE-TESTING.md). For the AI scenes, follow the separate PB-005 and PB-007 setup steps. The existing review video uses a two-field practice form. The campus payment cut is a rehearsal draft. Update this description and the test entry to match the published recording once the candidate passes rehearsal. Model availability depends on Chrome and the device. Cloud lookup requires a test project configured by the team.
+Start with the offline package and the fictional example in the [Chrome test instructions](JUDGE-TESTING.md). For the AI scenes, follow the separate PB-005 and PB-007 setup steps. The campus payment review cut and [video handoff](VIDEO-HANDOFF.md) track the publication work. Update this description and the test entry to match the published recording once the candidate passes rehearsal. Model availability depends on Chrome and the device. Cloud lookup requires a test project configured by the team.
 
 ## Scope
 
@@ -30,6 +30,6 @@ Draft disclosure for the team to verify. The candidate repository starts with pl
 
 | Required link | Release record |
 | --- | --- |
-| Public YouTube video | The 2:03 English-captioned review export records a successful on-device run with Chrome's Gemma 4 setting. The team will add the public link after review. |
-| Public GitHub or GitLab source and detectable license | Pending team approval and anonymous access check |
-| Free downloadable test build or hosted test entry | Pending independent installation and judging-period access check |
+| Public YouTube video | Pending. Recover the successful Chrome footage, cut the final video and verify that it plays while signed out. |
+| Public GitHub or GitLab source and detectable license | The candidate contains a top-level license. Repository access still needs to work without sign-in. |
+| Free downloadable test build or hosted test entry | The local offline package passed automated verification. A distributable link, independent Chrome installation and judging-period AI access are pending. |
