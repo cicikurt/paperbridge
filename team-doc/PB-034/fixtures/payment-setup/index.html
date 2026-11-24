@@ -35,6 +35,8 @@
         font: inherit;
       }
       input:focus-visible { outline: 3px solid #1e6d90; outline-offset: 2px; }
+      input[readonly] { background: #f3f6f8; }
+      a { color: #165776; }
       .review { border-top: 1px solid #ced8de; margin-top: 1.25rem; }
     </style>
   </head>
@@ -56,7 +58,8 @@
         <label for="enrollment-status">Current status</label>
         <input id="enrollment-status" name="enrollment-status" type="text" autocomplete="off">
         <label for="tax-classification">Federal tax classification (Form W-9)</label>
-        <input id="tax-classification" name="tax-classification" type="text" autocomplete="off">
+        <input id="tax-classification" name="tax-classification" type="text" readonly aria-describedby="tax-help">
+        <p id="tax-help">Review this field manually. <a href="https://www.irs.gov/forms-pubs/about-form-w-9">IRS Form W-9 reference</a></p>
       </section>
     </main>
   </body>

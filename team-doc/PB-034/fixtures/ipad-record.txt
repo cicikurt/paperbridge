@@ -1,0 +1,3 @@
+Name: Alex Example
+School: Example University
+Major: Computer Science

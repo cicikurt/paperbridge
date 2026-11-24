@@ -18,7 +18,7 @@ Start with the offline package and the fictional example in the [Chrome test ins
 
 ## Scope
 
-The submission targets Chrome. The offline package supports rule-based suggestions and the review, fill and undo flow. The AI test builds demonstrate on-device matching and a catalogued public question. Each AI claim should stay in the final submission only after the final judge setup reproduces it. Additional site coverage and cross-device setup belong in future work for this submission.
+The submission targets Chrome. The offline package supports rule-based suggestions and the review, fill and undo flow. The AI test builds demonstrate on-device matching and a catalogued public question. Each AI claim should stay in the final submission only after the final judge setup reproduces it. The rehearsal script also plans labeled companion clips from an Android emulator developer build and an experimental iPad Web App. Any shared-record claim requires a successful same-record transfer in the submitted take.
 
 ## Team and prior work
 
