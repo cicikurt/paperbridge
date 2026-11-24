@@ -1,6 +1,6 @@
 # PaperBridge Chrome testing instructions
 
-Candidate source: `cad3c4c50c48073311d04442e7f72a2940d30851`. This guide is ready for a local rehearsal. The submission owner fills in the judge download and arranges test-project access after the independent rehearsal.
+The original Chrome recording used `cad3c4c50c48073311d04442e7f72a2940d30851`. The campus payment draft uses the newer readiness UI from PB-043. Record the final candidate SHA, judge download and test-project access after independent rehearsal.
 
 ## 1. Start with the offline package
 
@@ -29,6 +29,10 @@ The package's README contains the full supported-platform and input notes. This 
 1. Load the configured PB-007 build supplied by the coordinator. For a source rebuild, configure the same test project, set `WXT_FIREBASE_AI_BACKEND=agent-platform`, and run `pnpm build:extension:pb007`. Load `apps/extension/.output/chrome-mv3-pb007-debug`.
 2. Open **Public lookup** and choose **General student enrollment status** and **English**. Read **Exact public prompt**. Click **Send public question** once. Look for the result and the `IN_CLOUD` status. The ordinary response demonstrated here needs no Google Search panel.
 3. If attestation fails, contact the coordinator through the agreed private channel. The coordinator must validate the test profile's App Check setup and confirm project quota through the end of judging before providing judge access.
+
+## 4. Rehearse the campus payment recording
+
+Use the [campus payment script](DEMO-SCRIPT.md#recording-setup-and-alternate-takes) for the fixture server command and synthetic inputs. Open the server root in separate profiles for PB-005 and PB-007. With the three confirmed facts, the first scan should suggest the university and email. Local matching must add exactly the expected name before approving the three values. The PB-007 profile starts its own scan. Leave **Current status** unanswered and use **Application readiness → Look up current student status** to open the approved public question.
 
 | Mode | Expected scope |
 | --- | --- |

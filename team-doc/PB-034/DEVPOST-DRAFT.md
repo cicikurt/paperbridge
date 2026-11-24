@@ -14,7 +14,7 @@ The PB-005 test build asks the browser's on-device model to match ambiguous form
 
 ## How to try it
 
-Start with the offline package and the fictional example in the [Chrome test instructions](JUDGE-TESTING.md). For the AI scenes, follow the separate PB-005 and PB-007 setup steps. The example in the video is a two-field practice form. Model availability depends on Chrome and the device. Cloud lookup requires a test project configured by the team.
+Start with the offline package and the fictional example in the [Chrome test instructions](JUDGE-TESTING.md). For the AI scenes, follow the separate PB-005 and PB-007 setup steps. The existing review video uses a two-field practice form. The campus payment cut is a rehearsal draft. Update this description and the test entry to match the published recording once the candidate passes rehearsal. Model availability depends on Chrome and the device. Cloud lookup requires a test project configured by the team.
 
 ## Scope
 
