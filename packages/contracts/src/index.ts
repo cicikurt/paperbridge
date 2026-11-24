@@ -158,12 +158,13 @@ export {
   validateSyncNoteResult,
   validateRestoreOperation,
 } from "./sync.js";
-export interface PublicQuery {
+export type PublicQuery = {
   schemaVersion: 1;
-  formRef: "demo-admissions";
-  questionRef: "status-definition";
   language: "en" | "zh";
-}
+} & (
+  | { formRef: "demo-admissions"; questionRef: "status-definition" }
+  | { formRef: "irs-w9"; questionRef: "federal-tax-classification" }
+);
 export interface FormCriterion {
   id: string;
   label: string;

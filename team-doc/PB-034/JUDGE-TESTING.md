@@ -32,7 +32,7 @@ The package's README contains the full supported-platform and input notes. This 
 
 ## 4. Rehearse the campus payment recording
 
-Use the [campus payment script](DEMO-SCRIPT.md#recording-setup-and-alternate-takes) for the fixture server command and synthetic inputs. Open the server root in separate profiles for PB-005 and PB-007. With the three confirmed facts, the first scan should suggest the university and email. Local matching must add exactly the expected name before approving the three values. The PB-007 profile starts its own scan. Leave **Current status** unanswered and use **Application readiness → Look up current student status** to open the approved public question.
+Use the [campus payment script](DEMO-SCRIPT.md#recording-setup-and-alternate-takes) for the fixture server command and synthetic inputs. Open the server root in separate profiles for PB-005 and PB-007. With the three confirmed facts, the first scan should suggest the university and email. Local matching must add exactly the expected name before approving the three values. In the updated PB-007 build, open **Public lookup**, pick **Form W-9: Federal tax classification**, preview the fixed text and send once. Await **IN_CLOUD** before using the take. To rehearse the enrollment alternate, scan in the PB-007 profile and use **Application readiness → Look up current student status**.
 
 Use the Chrome-only take as the judging baseline. The Android PDF preview and the [iPad sample](fixtures/ipad-record.txt) are recording assets for companion clips. The new payment fixture keeps the W-9 field read-only and links to the IRS reference. The manifest and App Check setup for the actual judge build still require independent verification.
 

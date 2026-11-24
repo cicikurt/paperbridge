@@ -146,12 +146,18 @@ Object.assign(syncFailure.properties, {
   currentRevision: integer,
   vaultEpoch: integer,
 });
-const publicQuery = object({
+const publicQuestion = (formRef, questionRef) => object({
   schemaVersion: { const: 1 },
-  formRef: enumeration("demo-admissions"),
-  questionRef: enumeration("status-definition"),
+  formRef: { const: formRef },
+  questionRef: { const: questionRef },
   language: enumeration("en", "zh"),
 });
+const publicQuery = {
+  oneOf: [
+    publicQuestion("demo-admissions", "status-definition"),
+    publicQuestion("irs-w9", "federal-tax-classification"),
+  ],
+};
 const schemas = {
   FormKnowledge: object({
     schemaVersion: { const: 1 },

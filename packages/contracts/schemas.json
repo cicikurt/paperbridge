@@ -1379,38 +1379,64 @@
     "additionalProperties": false
   },
   "PublicQuery": {
-    "type": "object",
-    "properties": {
-      "schemaVersion": {
-        "const": 1
+    "oneOf": [
+      {
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "const": 1
+          },
+          "formRef": {
+            "const": "demo-admissions"
+          },
+          "questionRef": {
+            "const": "status-definition"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "zh"
+            ]
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "formRef",
+          "questionRef",
+          "language"
+        ],
+        "additionalProperties": false
       },
-      "formRef": {
-        "type": "string",
-        "enum": [
-          "demo-admissions"
-        ]
-      },
-      "questionRef": {
-        "type": "string",
-        "enum": [
-          "status-definition"
-        ]
-      },
-      "language": {
-        "type": "string",
-        "enum": [
-          "en",
-          "zh"
-        ]
+      {
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "const": 1
+          },
+          "formRef": {
+            "const": "irs-w9"
+          },
+          "questionRef": {
+            "const": "federal-tax-classification"
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "zh"
+            ]
+          }
+        },
+        "required": [
+          "schemaVersion",
+          "formRef",
+          "questionRef",
+          "language"
+        ],
+        "additionalProperties": false
       }
-    },
-    "required": [
-      "schemaVersion",
-      "formRef",
-      "questionRef",
-      "language"
-    ],
-    "additionalProperties": false
+    ]
   },
   "Mappings": {
     "type": "array",

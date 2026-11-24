@@ -6,6 +6,7 @@ import {
   preparePublicQuery,
   publicCatalog,
 } from "../apps/extension/lib/public-query";
+import { validatePublicQuery } from "@paperbridge/contracts";
 
 describe("PB-007 public query boundary", () => {
   it.each([
@@ -21,19 +22,37 @@ describe("PB-007 public query boundary", () => {
       );
     },
   );
-  it("exposes one reviewed immutable intent and canonical copies for both languages", () => {
-    expect(publicCatalog).toHaveLength(1);
+  it("exposes the two reviewed intents and canonical copies for both languages", () => {
+    expect(publicCatalog.map(({ id }) => id)).toEqual([
+      "demo-admissions:status-definition",
+      "irs-w9:federal-tax-classification",
+    ]);
     expect(Object.isFrozen(publicCatalog)).toBe(true);
-    expect(Object.isFrozen(publicCatalog[0])).toBe(true);
-    for (const language of ["en", "zh"] as const) {
-      const input = { ...admissionsQuery, language };
-      const prepared = preparePublicQuery(input)!;
-      expect(prepared.query).toEqual(input);
-      expect(prepared.query).not.toBe(input);
-      expect(prepared.prompt).toBe(publicPrompt(input));
-      expect(Object.isFrozen(prepared.query)).toBe(true);
-      expect(Object.isFrozen(prepared)).toBe(true);
+    for (const entry of publicCatalog) {
+      expect(Object.isFrozen(entry)).toBe(true);
+      expect(Object.isFrozen(entry.prompts)).toBe(true);
+      for (const language of ["en", "zh"] as const) {
+        const input = {
+          schemaVersion: 1,
+          formRef: entry.formRef,
+          questionRef: entry.questionRef,
+          language,
+        };
+        const prepared = preparePublicQuery(input)!;
+        expect(prepared.query).toEqual(input);
+        expect(prepared.query).not.toBe(input);
+        expect(prepared.prompt).toBe(entry.prompts[language]);
+        expect(Object.isFrozen(prepared.query)).toBe(true);
+        expect(Object.isFrozen(prepared)).toBe(true);
+      }
     }
+  });
+  it.each([
+    { ...admissionsQuery, formRef: "irs-w9" },
+    { ...admissionsQuery, questionRef: "federal-tax-classification" },
+  ])("rejects mixed form and question pairs", (input) => {
+    expect(validatePublicQuery(input)).toBe(false);
+    expect(preparePublicQuery(input)).toBeUndefined();
   });
   it("rejects inherited, accessor and symbol properties without invoking getters", () => {
     expect(preparePublicQuery(Object.create(admissionsQuery))).toBeUndefined();

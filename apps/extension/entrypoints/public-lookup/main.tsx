@@ -130,6 +130,13 @@ function PublicLookup() {
           Catalog version {entry.version} · Reviewed {entry.reviewedAt}
         </p>
       )}
+      {entry && "reference" in entry && (
+        <p>
+          <a href={entry.reference} target="_blank" rel="noreferrer">
+            IRS Form W-9 instructions
+          </a>
+        </p>
+      )}
       <p>
         Only the reviewed catalog text is sent. This page does not use your
         memory, form values, page URL or browsing history. Even a public

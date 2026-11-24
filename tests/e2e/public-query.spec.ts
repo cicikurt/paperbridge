@@ -55,6 +55,14 @@ test("public catalog previews exact localized text and refuses unsupported queri
     await expect(page.getByRole("status")).toContainText(
       "unavailable in this build",
     );
+    await catalog.selectOption("irs-w9:federal-tax-classification");
+    await expect(prompt).toContainText("W-9 表第 3a 行");
+    await language.selectOption("en");
+    await expect(prompt).toContainText("line 3a of IRS Form W-9");
+    await expect(page.getByRole("link", { name: "IRS Form W-9 instructions" })).toHaveAttribute(
+      "href", "https://www.irs.gov/forms-pubs/about-form-w-9",
+    );
+    await expect(send).toBeDisabled();
     await catalog.selectOption("unsupported");
     await expect(
       page.getByText("Unsupported question. Nothing will be sent."),

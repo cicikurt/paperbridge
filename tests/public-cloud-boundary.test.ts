@@ -56,12 +56,16 @@ afterEach(() => {
 });
 
 describe("restricted public cloud broker", () => {
-  it.each(["en", "zh"] as const)(
-    "sends exactly the previewed %s template after App Check",
-    async (language) => {
+  it.each([
+    { ...admissionsQuery, language: "en" },
+    { ...admissionsQuery, language: "zh" },
+    { schemaVersion: 1, formRef: "irs-w9", questionRef: "federal-tax-classification", language: "en" },
+    { schemaVersion: 1, formRef: "irs-w9", questionRef: "federal-tax-classification", language: "zh" },
+  ])(
+    "sends exactly the previewed $formRef template in $language after App Check",
+    async (query) => {
       const { sendPublicQuery } =
         await import("../apps/extension/lib/public-cloud");
-      const query = { ...admissionsQuery, language };
       await expect(sendPublicQuery(query, false)).resolves.toMatchObject({
         text: "Public response",
       });
