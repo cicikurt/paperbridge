@@ -1,63 +1,52 @@
 1
-00:00:00,450 --> 00:00:05,673
-The same details. Another form.
+00:00:00,450 --> 00:00:03,373
+New campus job? Here come the forms.
 
 2
-00:00:07,450 --> 00:00:14,593
-PaperBridge keeps confirmed facts and
-where they came from. I scan this
+00:00:04,700 --> 00:00:09,301
+PaperBridge brings the details you've
+already checked into Chrome. Here, it
 
 3
-00:00:14,593 --> 00:00:19,523
-practice form and check the university
-and email.
+00:00:09,301 --> 00:00:10,896
+finds my school and email.
 
 4
-00:00:20,450 --> 00:00:27,681
-The page stays empty until I approve.
-Then PaperBridge fills the two fields
+00:00:15,200 --> 00:00:20,282
+I can check where each answer came
+from. When I'm ready, I approve the two
 
 5
-00:00:27,681 --> 00:00:30,573
-and checks what the page kept.
+00:00:20,282 --> 00:00:21,930
+fields and fill them in.
 
 6
-00:00:32,450 --> 00:00:40,758
-I change the university myself. Undo
-keeps my edit and clears the email
+00:00:27,200 --> 00:00:32,499
+I fix the school name right on the
+form. Undo clears the email and leaves
 
 7
-00:00:40,758 --> 00:00:43,098
-PaperBridge entered.
+00:00:32,499 --> 00:00:33,733
+my edit in place.
 
 8
-00:00:44,450 --> 00:00:51,382
-For an unfamiliar tax term, I can
-preview the exact public question and
+00:00:37,200 --> 00:00:42,693
+Federal tax classification. What does
+that mean? I can see the exact question
 
 9
-00:00:51,382 --> 00:00:54,507
-open the official IRS reference.
+00:00:42,693 --> 00:00:43,905
+before I send it.
 
 10
-00:00:56,450 --> 00:01:04,038
-This recording reaches the public
-question preview. The cloud response is
+00:00:46,200 --> 00:00:50,299
+Only that public question goes to the
+cloud. This take stopped at the
 
 11
-00:01:04,038 --> 00:01:06,948
-still awaiting verification.
+00:00:50,299 --> 00:00:52,497
+connection check, before it was sent.
 
 12
-00:01:08,450 --> 00:01:16,313
-This desktop preview of the iPad web
-app shows a saved record, a correction,
-
-13
-00:01:16,313 --> 00:01:18,382
-and the recycle bin.
-
-14
-00:01:20,450 --> 00:01:25,698
-PaperBridge. Reuse facts you’ve
-checked.
+00:00:55,200 --> 00:00:57,778
+Your details, ready for the next form.

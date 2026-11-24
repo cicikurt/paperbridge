@@ -5,20 +5,20 @@
   "scenes": [
     {
       "id": "01",
-      "seconds": 7,
+      "seconds": 4.25,
       "motion": "opening",
-      "title": "The same details.\nAnother form.",
-      "voice": "The same details. Another form."
+      "title": "A new job.\nAnother form.",
+      "voice": "New campus job? Here come the forms."
     },
     {
       "id": "02",
-      "seconds": 13,
-      "title": "Review the facts",
+      "seconds": 10.5,
+      "title": "Start with what you know",
       "label": "CHROME · RULE-BASED MATCHING",
       "file": "media/chrome.mp4",
-      "voice": "PaperBridge keeps confirmed facts and where they came from. I scan this practice form and check the university and email.",
+      "voice": "PaperBridge brings the details you've already checked into Chrome. Here, it finds my school and email.",
       "clipStart": 8,
-      "clipSeconds": 10
+      "clipSeconds": 9
     },
     {
       "id": "03",
@@ -26,29 +26,29 @@
       "title": "Approve, then fill",
       "label": "CHROME · RULE-BASED MATCHING",
       "file": "media/chrome.mp4",
-      "voice": "The page stays empty until I approve. Then PaperBridge fills the two fields and checks what the page kept.",
+      "voice": "I can check where each answer came from. When I'm ready, I approve the two fields and fill them in.",
       "clipStart": 17,
       "clipSeconds": 12
     },
     {
       "id": "04",
-      "seconds": 12,
+      "seconds": 10,
       "title": "Keep your edits",
       "label": "CHROME · RULE-BASED MATCHING",
       "file": "media/chrome.mp4",
-      "voice": "I change the university myself. Undo keeps my edit and clears the email PaperBridge entered.",
+      "voice": "I fix the school name right on the form. Undo clears the email and leaves my edit in place.",
       "clipStart": 29,
       "clipSeconds": 10
     },
     {
       "id": "05",
-      "seconds": 12,
-      "title": "Review the public question",
+      "seconds": 9,
+      "title": "Stuck on a term?",
       "label": "PB-007 · W-9",
       "file": "media/w9.webm",
-      "voice": "For an unfamiliar tax term, I can preview the exact public question and open the official IRS reference.",
+      "voice": "Federal tax classification. What does that mean? I can see the exact question before I send it.",
       "clipStart": 1.9,
-      "clipSeconds": 4.15,
+      "clipSeconds": 4.1,
       "crop": [
         836,
         620,
@@ -58,12 +58,11 @@
     },
     {
       "id": "06",
-      "seconds": 12,
-      "motion": "status",
-      "title": "Cloud verification pending",
-      "voice": "This recording reaches the public question preview. The cloud response is still awaiting verification.",
+      "seconds": 9,
+      "title": "The public question",
+      "voice": "Only that public question goes to the cloud. This take stopped at the connection check, before it was sent.",
       "file": "media/w9.webm",
-      "clipStart": 7.2,
+      "clipStart": 6,
       "clipSeconds": 4.4,
       "crop": [
         836,
@@ -74,21 +73,11 @@
       "label": "PB-007 · APP CHECK 403"
     },
     {
-      "id": "08",
-      "seconds": 12,
-      "title": "Keep records up to date",
-      "label": "iPad WEB APP · DESKTOP PREVIEW",
-      "file": "media/ipad-desktop.mp4",
-      "clipStart": 4,
-      "clipSeconds": 12,
-      "voice": "This desktop preview of the iPad web app shows a saved record, a correction, and the recycle bin."
-    },
-    {
       "id": "07",
-      "seconds": 7,
+      "seconds": 4.25,
       "motion": "closing",
       "title": "PaperBridge",
-      "voice": "PaperBridge. Reuse facts you’ve checked."
+      "voice": "Your details, ready for the next form."
     }
   ]
 }

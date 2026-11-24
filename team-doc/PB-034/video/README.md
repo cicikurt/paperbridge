@@ -1,6 +1,6 @@
 # PaperBridge demo review cut
 
-The [87-second review cut](PaperBridge-review.mp4) includes original title animation, captured product UI, local English neural narration and [English subtitles](PaperBridge-review.en.srt). The [full submission script](../DEMO-SCRIPT.md) remains the plan for the final footage.
+The [59-second Chrome review cut](PaperBridge-review.mp4) follows a campus job form from reuse and approval to an unfamiliar field. It includes original title animation, captured product UI, local English neural narration and [English subtitles](PaperBridge-review.en.srt). The [video handoff](../VIDEO-HANDOFF.md) identifies the missing footage and release checks. The [full submission script](../DEMO-SCRIPT.md) covers the longer cut.
 
 ## Footage and evidence
 
@@ -8,8 +8,8 @@ The [87-second review cut](PaperBridge-review.mp4) includes original title anima
 | --- | --- |
 | `media/chrome.mp4` | The practice payment form and actual extension views captured in an isolated Chromium profile. The source clip places two real UI views side by side and cuts between observed states. With fictional records, rules suggest the university and email. The form remains blank until consent. The extension reads both values back, and conditional undo keeps the manually edited university and clears the email. |
 | `media/w9.webm` | Actual PB-007 recording. The W-9 question is selected around 1.8s and sent around 6.2s. App Check returns HTTP 403 around 7.1s. The model generation endpoint receives zero requests. The review cut shows this outcome. |
-| `media/ipad-desktop.mp4` | Desktop Chromium preview of the experimental iPad Web App at a tablet viewport. The observed sample is saved, edited and moved to Trash. The capture label identifies the desktop preview. |
-| `media/01.wav` through `media/08.wav` | Independent English narration stems, synthesized locally at 24 kHz with the Luna voice at 0.98 nominal speed. Only the generated audio is included. [KittenTTS Nano 0.8 INT8 model and license](https://huggingface.co/KittenML/kitten-tts-nano-0.8-int8) |
+| `media/ipad-desktop.mp4` and `media/08.wav` | Optional archive from the earlier review. Desktop Chromium shows the experimental iPad Web App saving, editing and moving a record to Trash. |
+| `media/01.wav` through `media/07.wav` | Independent English narration stems, synthesized locally at 24 kHz with the Luna voice at 1.13 nominal speed. Approval and undo delivery were eased for clarity. Speech averages about 170 words per minute across the seven stems. [KittenTTS Nano 0.8 INT8 model and license](https://huggingface.co/KittenML/kitten-tts-nano-0.8-int8) |
 
 This cut is ready for editorial review. The final competition cut needs verified local inference and a real cloud response. Use the enrollment alternate in the [full script](../DEMO-SCRIPT.md) if it is easier to reproduce on the judge candidate. Add Android or physical iPad clips when their source, operation and result are available. Keep each companion build labeled. [Competition rules](https://firebasehybridaihackathon.devpost.com/rules)
 
