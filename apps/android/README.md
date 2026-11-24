@@ -2,6 +2,8 @@
 
 独立的 Gradle 工程。设置 `JAVA_HOME` 指向 JDK 17，`ANDROID_HOME` 指向装有 Android SDK Platform 35、Build Tools 35.0.0 和 Platform Tools 的 SDK 目录。Gradle Wrapper 固定为 8.10.2，首次运行会下载并校验 Gradle。
 
+在新 Windows 11 电脑上重建 SDK、模拟器和 Qwen 离线环境，见 [模拟器复现手册](EMULATOR-WINDOWS.md)。
+
 从仓库根目录执行：
 
 | 平台 | 命令 |
