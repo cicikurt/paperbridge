@@ -1,20 +1,46 @@
 # PaperBridge demo script
 
-English captions are the primary narration. Film a fresh Chrome profile with fictional records. The timecodes are targets for a cut of 2:50, with ten seconds available before the three-minute limit.
+English captions are the primary narration. Use fictional records throughout. Target 2:50 including the end card, leaving ten seconds before the three-minute limit. The Chrome scenes show the Web submission. The Android emulator scenes show a separate offline developer build.
 
 | Time | Screen action | English captions | Evidence to check |
 | --- | --- | --- | --- |
-| 0:00–0:15 | Show the empty practice certificate form with the PaperBridge sidebar. | PaperBridge helps you reuse facts you have confirmed when filling out forms. Each suggestion gives you a value to review and a source to check. | Local practice page and visible sidebar. Both form inputs start empty. |
-| 0:15–0:34 | In Memory, confirm a fictional name and email, then switch to Task and scan. | I saved a fictional name and email in this browser. PaperBridge recognizes the email field. The certificate name still needs a match. | Confirmed fact records. Deterministic email only on the first scan. |
-| 0:34–1:10 | In the PB-005 build, select **Resolve ambiguous fields with local AI**. Preserve real frames before and after inference. | Firebase AI Logic runs the match on this device. PaperBridge found a possible match for the certificate name. I can check the saved fact before filling it. | Candidate-generated local result. Show the on-device status and an opened source while the name input remains empty. If shortened, caption the elapsed time. |
-| 1:10–1:32 | Review the values, select disclosure consent and click **Fill approved fields**. Show the two values and read-back status. | I review both values and approve sharing them with this page. PaperBridge fills the selected fields and reads them back. | Compare the visible values with both reviewed suggestions. Show read-back status. |
-| 1:32–1:50 | Edit the certificate name manually. Select **Undo last fill** and show the form again. | I changed the name myself. Undo keeps my edit and restores the email field. | The edited name stays and the email is empty. |
-| 1:50–2:30 | Label the switch to the PB-007 build. Open Public lookup, choose **General student enrollment status**, and show **Exact public prompt** before clicking **Send public question** once. | Public lookup uses a separate build in this demo. I can read the exact catalogue question before I send it. Firebase AI Logic returns the public answer independently of my saved facts. | English preview, one matching generation request, real cloud result and visible `IN_CLOUD`. Show Search citations only if the recorded build actually returns and displays them. |
-| 2:30–2:50 | Show the Chrome testing instructions and explain package modes. | The offline package shows the basic form flow. The two AI test builds use the same candidate source and have separate setup steps. See the testing instructions for the model and cloud requirements. | Version and test entry agree with the final submission. |
+| 0:00–0:12 | Show the empty practice certificate form with the Chrome sidebar. | PaperBridge helps you reuse confirmed facts in forms. You can review each suggestion and check its source. | Local practice page and visible sidebar. Both form inputs start empty. |
+| 0:12–0:26 | In Memory, confirm a fictional name and email, then switch to Task and scan. | I saved a fictional name and email. PaperBridge recognizes the email field. The certificate name still needs a match. | Confirmed fact records. Only the rule-based email suggestion appears on the first scan. |
+| 0:26–0:56 | In the PB-005 build, select **Resolve ambiguous fields with local AI**. Preserve real frames before and after inference. | Firebase AI Logic runs the match on this device. I can check the suggested name and its source before filling the form. | Show the on-device status and an opened source while the name input remains empty. If the wait is shortened, caption the actual elapsed time. |
+| 0:56–1:13 | Review the values, select disclosure consent and click **Fill approved fields**. | I approve both values. PaperBridge fills the selected fields and reads them back. | Show both entries and the read-back status. |
+| 1:13–1:24 | Edit the certificate name manually and select **Undo last fill**. | Undo keeps the name I edited and clears the email PaperBridge filled. | The edited name stays and the email is empty. |
+| 1:24–1:53 | Label the switch to the PB-007 build. Open Public lookup, choose **General student enrollment status**, and show **Exact public prompt** before clicking **Send public question** once. | I review the exact public question before sending it. Firebase AI Logic returns the answer without sending my saved facts. | Keep the English prompt readable and show the real result with `IN_CLOUD`. Verify the one generation request matches the preview. |
+| 1:53–2:08 | Cut directly to Memory in the Android app. Choose **从本人 PDF 提取并保存到本机** and open the [fictional text PDF](fixtures/android/narrative.pdf). | PaperBridge finds the name and school in this PDF and saves them to Memory. | Show the two saved facts in Memory, `Alex Example` and `Example University`. |
+| 2:08–2:22 | Choose **从本人图片提取并保存到本机** and select the [fictional image](fixtures/android/android-narrative.png). | PaperBridge reads the image locally and saves the major. | Show `Computer Science` in Memory. Add the English label **Major** if the interface is in Chinese. |
+| 2:22–2:40 | Open **填写 PDF 副本**, choose the [practice AcroForm](fixtures/android/preview-form.pdf) and select the three saved facts for its fields. End on the populated preview. | I select the saved facts for the name, school and major fields. Here they are in the PDF preview. | Hold on `Name`, `School` and `Major` with all three values readable. Cut before approval or export. |
+| 2:40–2:50 | Show the [Chrome testing instructions](JUDGE-TESTING.md) and identify PB-005 and PB-007 as separate test builds. | Use the Chrome test instructions to try the form workflow and the two Firebase AI Logic paths. | The test entry and versions agree with the Web submission. |
+
+## Recording files and paths
+
+All paths shown below start at the repository root.
+
+| Item | Repository-relative path | How to get it |
+| --- | --- | --- |
+| Chrome certificate form | [`team-doc/PB-034/fixtures/certificate.html`](fixtures/certificate.html) | In the repository. Serve it using the Chrome testing instructions. |
+| Demo server | [`scripts/serve-offline-demo.mjs`](../../scripts/serve-offline-demo.mjs) | In the repository. |
+| Chrome testing instructions | [`team-doc/PB-034/JUDGE-TESTING.md`](JUDGE-TESTING.md) | In the repository. |
+| Chrome Firebase configuration template | [`apps/extension/.env.example`](../../apps/extension/.env.example) | In the repository. Arrange actual test-project access with the coordinator. |
+| Chrome PB-005 extension | `apps/extension/.output/chrome-mv3-pb005-debug/` | Generated by `pnpm build:extension:pb005`. |
+| Chrome PB-007 extension | `apps/extension/.output/chrome-mv3-pb007-debug/` | Generated by `pnpm build:extension:pb007`. |
+| Android input PDF | [`team-doc/PB-034/fixtures/android/narrative.pdf`](fixtures/android/narrative.pdf) | In the repository. |
+| Android input image | [`team-doc/PB-034/fixtures/android/android-narrative.png`](fixtures/android/android-narrative.png) | In the repository. |
+| Android blank PDF form | [`team-doc/PB-034/fixtures/android/preview-form.pdf`](fixtures/android/preview-form.pdf) | In the repository. |
+| Android build and model install instructions | [`apps/android/README.md`](../../apps/android/README.md) | In the repository. Build with `-PqwenDocuments`. |
+| Android Debug APK | `apps/android/app/build/outputs/apk/debug/app-debug.apk` | Generated by the Android build. |
+| Android model weights | `tmp/pb032-acceptance/models/qwen3_0.6b_nothink_q4_block32_ekv1280.litertlm` | Suggested download location. Download the named file and check its SHA-256 against the Android README. [Model files](https://huggingface.co/litert-community/Qwen3-0.6B-int4/tree/main) |
+| Previous Chrome review video and subtitles | `tmp/pb034-media/PaperBridge-Chrome-v4-demo.mp4` and `tmp/pb034-media/PaperBridge-Chrome-v4-demo.en.srt` | Optional reuse. These files are on the recording workstation. Ask the recording owner for a copy. |
+| Chrome recording record | [`team-doc/PB-034/VALIDATION-2026-11-22.md`](VALIDATION-2026-11-22.md#英文演示成片) | In the repository. Lists the edit's duration and file hashes. |
+| Android emulator test record | [`team-doc/PB-034/VALIDATION-2026-11-23-ANDROID-QWEN.md`](VALIDATION-2026-11-23-ANDROID-QWEN.md) | In the repository. Lists the tested inputs and the preview results. |
 
 ## Recording checklist
 
-- Use [the certificate fixture](fixtures/certificate.html) for both the before and after shots. Suggested values are `Avery Example`, `avery@example.test` and the manual edit `Avery Edited`.
-- Capture the browser window with only the fictional form, the sidebar and the product lookup page. Keep browser accounts, developer consoles, project settings, local profile paths and App Check material outside the recording.
-- Log the source commit, Chrome version, extension mode and exact result for every take. Preserve and label any genuine failure shown in a rehearsal.
+- Use a fresh Chrome profile with the certificate form. Suggested values are `Avery Example`, `avery@example.test` and the manual edit `Avery Edited`.
+- Use a clean local memory store on the offline API 35 emulator. If the edit shortens an import wait, label the cut and retain the real input and result frames.
+- Keep accounts, notifications, developer consoles, project settings, local profile paths and App Check material outside the recording.
+- Log the source commit, Chrome version and extension mode or Android API level, APK and model, along with the exact result for each take. Preserve and label any genuine failure shown in a rehearsal.
 - During playback, verify that each caption fits, the labels and values remain legible, and the published claims agree with the verified candidate. Record the final duration and SHA-256.
