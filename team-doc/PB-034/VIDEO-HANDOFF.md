@@ -2,6 +2,14 @@
 
 主线按 **Web（Chrome）** 提交。仓库中的 `video/PaperBridge-review.mp4` 是较早的审阅版，展示 Chrome 界面的授权、写入回读和撤销。正式投稿仍需完整的 Chrome 实录和两段成功的 Firebase AI Logic 画面。
 
+## iPad 下一步
+
+优先把 iPad 做成文件里的资料进入 PaperBridge 的入口。用户在 iPad 选中需要的字段，核对原文并保存，之后可以在资料库重开并纠正。第一轮先用现有 Web App 的内置虚构样例验收。正式试玩应使用受信任的 HTTPS 入口，便于从 Safari 添加到主屏幕。 [Apple 主屏幕 Web App 操作](https://support.apple.com/en-gb/guide/ipad/ipad8f1f7a29/27/ipados/27)
+
+- **真机试录。** 在主屏幕启动 Web App，等离线界面缓存完成。选内置样例的 Name 和 School，核对来源后保存到虚构人物。断网、关闭并重开 App，找到资料并修改学校值，验证原文仍在。录下勾选和保存、重开后查到记录这两个结果。记录设备、iPadOS 版本和是否从主屏幕启动。现有 2:59 审阅版的 iPad 镜头来自桌面预览。
+- **下一轮界面。** 空库优先显示「导入文件」和「试用样例」。让字段的建议值、原文和勾选操作靠在一起。横屏可并排显示原文和待确认字段，窄窗口保留单列。选中数量、保存结果和离线状态用文字说明。
+- **后续验收。** 用同一条虚构记录验证用户明确分享、Hub 收到、Chrome 查收和批准填入。原生端单独在兼容设备上验收。Firebase 端侧模型要求启用 Apple Intelligence，并在本项目中使用 iPadOS 26 或更新版本的原生构建。保存和整理流程应在模型不可用时仍然可用。 [Firebase Apple 端侧模型说明](https://firebase.google.com/docs/ai-logic/hybrid/ios/get-started)
+
 ## 11 月 25 日交接
 
 - **剪辑。** 本地 2:32 审阅版已完成全片解码验证。开场先介绍 PaperBridge 如何复用已核对的个人资料，再用付款样表展示授权填写。工程保留独立配音、配乐、英文字幕和时间线标记。W‑9 主片仅保留发送前预览，403 原素材留在本地工程中。

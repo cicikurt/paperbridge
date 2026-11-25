@@ -27,9 +27,9 @@ Before submission, record the current build in a full Chrome window and verify b
 | 1:38–1:58 | Highlight the visible-field scan, optional on-device model and validation in sequence. | When you check a page, a Chrome content script reads its visible form fields. I can ask Firebase AI Logic to suggest more matches on this device. The extension checks the field and the saved record before it lets you approve the fill. |
 | 1:58–2:05 | Show the exact public question in the current build’s preview. | This preview shows the exact question a configured build can send. |
 | 2:05–2:21 | Explain user approval, App Check and the separate Gemini request. | I review the question and choose to send it. Firebase App Check runs before the model request. The lookup sends only the approved public question to Gemini. |
-| 2:21–2:30 | Show an earlier Chrome success and the notice that Search was off. | This earlier Chrome run received a Gemini answer with Search turned off. The answer is unverified. |
+| 2:21–2:30 | Show the earlier Chrome success message and the notice that Search was off. Mask the internal result code in the historical image. | This earlier Chrome run received a Gemini answer with Search turned off. The answer is unverified. |
 | 2:30–2:44 | Show current English Android emulator footage. Highlight offline save and the source dialog. | On Android, I can save a detail by hand while offline. I can see its source. |
-| 2:44–2:53 | Show the desktop preview of document review and the saved record in the iPad web app. | The iPad web app also lets me review details from a document before saving. |
+| 2:44–2:53 | Highlight the fields and their excerpts in the iPad web app desktop preview. Switch the highlight to the saved record when Library appears. | I review the details from a document. I can find the saved record in Library. |
 | 2:53–2:59 | Close on the product and its benefit. | PaperBridge. Reuse the details you’ve checked. |
 
 ## Earlier multi-platform rehearsal plan
