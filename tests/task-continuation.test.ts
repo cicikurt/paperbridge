@@ -78,6 +78,123 @@ const nextPage = () => {
   active.url = snapshot.url;
 };
 describe("same-task continuation", () => {
+  it.each([
+    { fieldIds: [] },
+    { fieldIds: ["name", "name"] },
+    { fieldIds: ["custom"] },
+    { fieldIds: ["name", 7] },
+    { fieldIds: "name" },
+    { fieldIds: null },
+  ])("rejects an invalid field selection without authorizing the task: $fieldIds", async ({ fieldIds }) => {
+    snapshot.fields.push(field("email", "Email address"));
+    const task = await scan();
+    expect(task.proposals.map((proposal) => proposal.fieldId)).toEqual(["name", "email"]);
+    await expect(
+      handle("authorize", { taskId: task.id, epoch: task.epoch, fieldIds }),
+    ).rejects.toThrow("INVALID_INPUT");
+    expect((await handle("state")).task).toEqual(task);
+  });
+
+  it("writes only approved fields and offers skipped fields for a fresh review", async () => {
+    mocks.send.mockClear();
+    snapshot.fields.push(field("email", "Email address"));
+    const task = await scan();
+    const authorized: Task = await handle("authorize", {
+      taskId: task.id,
+      epoch: task.epoch,
+      fieldIds: ["name"],
+    });
+    const grant = { taskId: authorized.id, epoch: authorized.epoch };
+    expect(authorized.proposals.map((proposal) => proposal.fieldId)).toEqual(["name"]);
+    expect(authorized.missing).toContain("Email address: skipped in this fill");
+    expect(authorized.progress?.current).toMatchObject({ pendingCount: 1, missingCount: 2 });
+    expect((await handle("state")).task).toEqual(authorized);
+    await expect(handle("apply", { ...grant, fieldId: "email" })).rejects.toThrow("REJECTED");
+    await expect(handle("finish", grant)).rejects.toThrow("STALE");
+    await handle("apply", { ...grant, fieldId: "name" });
+    const done: Task = await handle("finish", grant);
+    expect(done.progress?.current).toMatchObject({
+      appliedFieldIds: ["name"],
+      pendingCount: 0,
+      missingCount: 2,
+    });
+    expect(snapshot.fields.map((f) => [f.id, f.value])).toEqual([
+      ["name", "Alex Example"],
+      ["custom", ""],
+      ["email", ""],
+    ]);
+
+    const next = await continueTask(done);
+    expect(next.proposals.map((proposal) => proposal.fieldId)).toEqual(["email"]);
+    expect(next).toMatchObject({ status: "preview", authorized: false });
+    expect(next.progress?.current).toMatchObject({ preservedCount: 1, pendingCount: 1 });
+    await expect(handle("apply", { ...grant, fieldId: "email" })).rejects.toThrow("STALE");
+
+    const second: Task = await handle("authorize", {
+      taskId: next.id, epoch: next.epoch, fieldIds: ["email"],
+    });
+    await handle("apply", { taskId: second.id, epoch: second.epoch, fieldId: "email" });
+    const writes = mocks.send.mock.calls
+      .map(([, message]) => message)
+      .filter((message) => message.action === "apply");
+    expect(writes.map(({ fieldId, passId }) => [fieldId, passId])).toEqual([
+      ["name", `${authorized.id}:${authorized.epoch}`],
+      ["email", `${second.id}:${second.epoch}`],
+    ]);
+  });
+
+  it.each(["tab", "URL"])("requires the original active %s before authorizing", async (change) => {
+    const task = await scan();
+    const target = active;
+    active = change === "tab"
+      ? { ...target, id: target.id + 1 }
+      : { ...target, url: `${target.url}/other` };
+    mocks.send.mockClear();
+
+    await expect(handle("authorize", { taskId: task.id, epoch: task.epoch })).rejects.toThrow("STALE");
+    expect(mocks.send).not.toHaveBeenCalled();
+    expect((await handle("state")).task).toEqual(task);
+
+    active = target;
+    expect(await continueTask(task)).toMatchObject({ id: task.id, authorized: false, status: "preview" });
+  });
+
+  it.each(["before", "during"])("revokes approval if the target loses focus %s checking the next field", async (when) => {
+    snapshot.fields.push(field("email", "Email address"));
+    const task = await scan();
+    const authorized: Task = await handle("authorize", { taskId: task.id, epoch: task.epoch });
+    const grant = { taskId: authorized.id, epoch: authorized.epoch };
+    await handle("apply", { ...grant, fieldId: "name" });
+    const target = active;
+    const other = { ...target, id: target.id + 1 };
+    mocks.send.mockClear();
+    if (when === "before") active = other;
+    else {
+      const send = mocks.send.getMockImplementation()!;
+      mocks.send.mockImplementationOnce(async (tab, message) => {
+        const result = await send(tab, message);
+        active = other;
+        return result;
+      });
+    }
+
+    await expect(handle("apply", { ...grant, fieldId: "email" })).rejects.toThrow("STALE");
+    expect(mocks.send.mock.calls.map(([, message]) => message.action)).toEqual(when === "before" ? [] : ["scan"]);
+    expect(snapshot.fields[0].value).toBe("Alex Example");
+    expect(snapshot.fields[2].value).toBe("");
+    const paused: Task = (await handle("state")).task;
+    expect(paused).toMatchObject({ authorized: false, status: "paused", epoch: grant.epoch + 1 });
+
+    active = target;
+    await expect(handle("apply", { ...grant, fieldId: "email" })).rejects.toThrow("STALE");
+    const retry = await continueTask(paused);
+    expect(retry.proposals.map((proposal) => proposal.fieldId)).toEqual(["email"]);
+    expect(retry.progress?.current).toMatchObject({ preservedCount: 1, pendingCount: 1 });
+    const reapproved: Task = await handle("authorize", { taskId: retry.id, epoch: retry.epoch });
+    await handle("apply", { taskId: reapproved.id, epoch: reapproved.epoch, fieldId: "email" });
+    expect(snapshot.fields[2].value).toBe("alex@example.invalid");
+  });
+
   it("records a verified write before the final scan and refreshes readiness when that scan returns", async () => {
     const t = await scan();
     const authorized: Task = await handle("authorize", { taskId: t.id, epoch: t.epoch });

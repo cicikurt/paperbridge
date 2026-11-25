@@ -119,7 +119,16 @@ function WithSuggestions({ result }: { result: Grounded }) {
       active.current.key === key &&
       !active.current.expired;
     try {
-      await frame.contentDocument?.fonts.ready;
+      const measurementDocument = frame.contentDocument;
+      if (!measurementDocument) return;
+      // Chrome applies extension-specific body fonts to the same-origin
+      // measurement frame. The opaque display frame inherits the root font.
+      // Match that inheritance only in the hidden frame; provider CSS wins.
+      const defaults = measurementDocument.createElement("style");
+      defaults.textContent =
+        "body { font-family: inherit; font-size: inherit; }";
+      measurementDocument.head.prepend(defaults);
+      await measurementDocument.fonts.ready;
       for (let attempt = 0; attempt < 4; attempt++) {
         await new Promise<void>((resolve) =>
           requestAnimationFrame(() => resolve()),

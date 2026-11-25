@@ -141,7 +141,7 @@ test("independent form reports actual coverage, accuracy, cold/warm timing and c
       await expect(
         panel.getByText("Custom controls are not supported."),
       ).toBeVisible();
-      await panel.getByRole("checkbox").check();
+      await panel.getByRole("checkbox", { name: /I authorize these values/ }).check();
       const fillStart = performance.now();
       await panel
         .getByRole("button", { name: "Fill approved fields", exact: true })

@@ -84,7 +84,7 @@ test("distributed offline package runs its own demo and extension with no extern
     await expect(
       panel.getByText("5 suggestions", { exact: true }),
     ).toBeVisible();
-    await panel.getByRole("checkbox").check();
+    await panel.getByRole("checkbox", { name: /I authorize these values/ }).check();
     await panel.getByRole("button", { name: "Fill approved fields" }).click();
     await expect(panel.getByRole("status")).toContainText(
       "5 fields filled and read back",

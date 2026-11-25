@@ -82,7 +82,7 @@ test("exact label variants fill with review; different meanings and ambiguous op
     await expect(
       panel.getByRole("button", { name: "Fill approved fields" }),
     ).toBeDisabled();
-    await panel.getByRole("checkbox").check();
+    await panel.getByRole("checkbox", { name: /I authorize these values/ }).check();
     await panel.getByRole("button", { name: "Fill approved fields" }).click();
     await expect(panel.getByRole("status")).toContainText(
       "6 fields filled and read back",

@@ -105,9 +105,7 @@ test("packaged synthetic rules compare locally and invalidate results when memor
     await page
       .getByRole("textbox", { name: "Edit major", exact: true })
       .fill("Art");
-    await comparison
-      .getByRole("heading", { name: "Read-only rule comparison" })
-      .click();
+    await page.getByRole("button", { name: "Save changes to field of study" }).click();
     await expect(results).toHaveCount(0);
     await compare.click();
     await expect(results.getByText("Not matched", { exact: true })).toHaveCount(
@@ -117,6 +115,7 @@ test("packaged synthetic rules compare locally and invalidate results when memor
     await page
       .getByRole("button", { name: "Forget this note", exact: true })
       .click();
+    await page.getByRole("button", { name: "Delete note", exact: true }).click();
     await expect(results).toHaveCount(0);
     await compare.click();
     await expect(results.getByText("Unknown", { exact: true })).toHaveCount(2);

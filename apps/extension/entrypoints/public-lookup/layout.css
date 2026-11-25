@@ -1,0 +1,194 @@
+:root {
+  --paper: #f6f7f3;
+  --surface: #fff;
+  --ink: #20332d;
+  --muted: #51635a;
+  --border: #a8bbb0;
+  --accent: #245e4b;
+  --on-accent: #fff;
+  --inset: #edf3ee;
+  --focus: #965915;
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+  color-scheme: light dark;
+  color: var(--ink);
+  background: var(--paper);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #151f1a;
+    --surface: #1e2b24;
+    --ink: #edf4ef;
+    --muted: #bdcdc3;
+    --border: #6c897b;
+    --accent: #acd6bf;
+    --on-accent: #192c23;
+    --inset: #273b30;
+    --focus: #f2bb78;
+  }
+}
+
+:where(.lookup, .lookup *) {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+.lookup {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: clamp(1rem, 4vw, 2.5rem) clamp(1rem, 4vw, 1.5rem);
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(1.75rem, 5vw, 2.25rem);
+  line-height: 1.15;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+header p,
+.catalog-detail {
+  color: var(--muted);
+}
+
+.question-picker {
+  min-inline-size: 0;
+  margin: 1.5rem 0 1rem;
+  padding: 0;
+  border: 0;
+}
+
+.question-picker legend {
+  padding: 0;
+  margin-bottom: 0.5rem;
+  font-size: 1.125rem;
+  font-weight: 650;
+}
+
+.question-fields {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 10rem);
+}
+
+@media (max-width: 36rem) {
+  .question-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+button,
+select {
+  font: inherit;
+  min-block-size: 2.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  color: var(--ink);
+  background: var(--surface);
+  padding: 0.45rem 0.75rem;
+}
+
+select {
+  display: block;
+  inline-size: 100%;
+  margin-block-start: 0.25rem;
+}
+
+button,
+summary {
+  cursor: pointer;
+}
+
+button:disabled,
+select:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+button:not(:disabled):hover {
+  border-color: var(--accent);
+}
+
+a {
+  color: var(--accent);
+}
+
+:is(a, button, select, summary, input):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.prompt-review,
+.result {
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.625rem;
+  background: var(--surface);
+}
+
+.prompt-review p:last-child,
+.result > :last-child {
+  margin-block-end: 0;
+}
+
+blockquote {
+  border-inline-start: 3px solid var(--accent);
+  margin-inline: 0;
+  padding: 0.625rem 0.875rem;
+  background: var(--inset);
+}
+
+#cloud-disclosure {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+details {
+  margin-block: 0.75rem;
+}
+
+summary {
+  min-block-size: 2.75rem;
+  padding-block: 0.625rem;
+  font-weight: 600;
+}
+
+details[open] {
+  padding-block-end: 0.75rem;
+}
+
+.search-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.75rem;
+}
+
+.send {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 650;
+}
+
+.send:not(:disabled):hover {
+  text-decoration: underline;
+}
+
+.diagnostics {
+  border-block-start: 1px solid var(--border);
+}
+
+.diagnostics p:empty {
+  margin: 0;
+}

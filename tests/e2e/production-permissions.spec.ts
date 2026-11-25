@@ -60,7 +60,7 @@ test("production manifest refuses page access without a browser action grant", a
     );
     await expect(
       lookup.getByRole("button", { name: "Check App Check" }),
-    ).toBeDisabled();
+    ).toHaveCount(0);
     await expect(
       lookup.getByRole("button", { name: "Send public question" }),
     ).toBeDisabled();

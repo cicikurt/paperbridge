@@ -53,14 +53,22 @@ test("packaged PDF worker: preview, explicit confirmation, source provenance and
       .getByRole("button", { name: "Scan current page", exact: true })
       .click();
     await panel.getByRole("button", { name: "Memory", exact: true }).click();
+    const reviewFile = panel.getByLabel("Document or image file", { exact: true });
+    const autoSave = panel.getByText("Automatic saving with local AI", { exact: true });
+    const autoFile = panel.getByLabel("Extract and save my document locally", { exact: true });
+    await expect(reviewFile).toBeVisible();
+    await expect(autoFile).toBeHidden();
+    await autoSave.press("Enter");
+    await expect(autoFile).toBeVisible();
+    await expect(autoFile).toHaveAccessibleDescription(/Selecting a file here saves new details/);
+    await autoSave.press("Enter");
+    await expect(autoFile).toBeHidden();
     const file = {
       name: "synthetic.pdf",
       mimeType: "application/pdf",
       buffer: Buffer.from(makeTextPdf([["Current status: Student"], []])),
     };
-    await panel
-      .getByLabel("Document or image file", { exact: true })
-      .setInputFiles(file);
+    await reviewFile.setInputFiles(file);
     await expect(
       panel.getByText("2 pages inspected.", { exact: true }),
     ).toBeVisible();
@@ -89,7 +97,7 @@ test("packaged PDF worker: preview, explicit confirmation, source provenance and
       .getByRole("button", { name: "Continue on current page", exact: true })
       .click();
     await expect(
-      panel.getByText("1 suggestions", { exact: true }),
+      panel.getByText("1 suggestion", { exact: true }),
     ).toBeVisible();
     // Only the confirmed source excerpt exists in worker memory; the file and
     // temporary proposal are absent from durable IndexedDB.

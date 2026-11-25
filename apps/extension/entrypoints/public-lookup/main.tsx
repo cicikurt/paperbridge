@@ -2,6 +2,7 @@ import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   checkPublicApp,
+  debugBuild,
   publicBackendLabel,
   publicCloudError,
   publicCloudNotice,
@@ -11,12 +12,14 @@ import {
 import { preparePublicQuery, publicCatalog } from "../../lib/public-query";
 import { GroundedAnswer } from "./grounding";
 import "./style.css";
+import "./layout.css";
 
 function PublicLookup() {
   const [status, setStatus] = useState(
     publicCloudNotice ?? "Review the public question before sending.",
   );
   const [busy, setBusy] = useState(false);
+  const [diagnosticStatus, setDiagnosticStatus] = useState("");
   const [result, setResult] =
     useState<Awaited<ReturnType<typeof sendPublicQuery>>>();
   const [search, setSearch] = useState(false);
@@ -42,23 +45,28 @@ function PublicLookup() {
     );
   }
 
-  async function run(send: boolean) {
+  async function checkApp() {
+    if (busy || publicCloudNotice) return;
+    setBusy(true);
+    setDiagnosticStatus("Checking App Check…");
+    try {
+      await checkPublicApp();
+      setDiagnosticStatus("App Check token obtained. No public question sent.");
+    } catch (error) {
+      setDiagnosticStatus(publicCloudError(error));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function send() {
     if (busy || publicCloudNotice || !prepared) return;
     setBusy(true);
     setResult(undefined);
-    setStatus(
-      send
-        ? "Checking App Check and waiting for the cloud response…"
-        : "Checking App Check…",
-    );
+    setStatus("Waiting for the cloud response…");
     try {
-      if (send) {
-        setResult(await sendPublicQuery(prepared.query, search));
-        setStatus("Cloud response received · IN_CLOUD");
-      } else {
-        await checkPublicApp();
-        setStatus("App Check token obtained. No public question sent.");
-      }
+      setResult(await sendPublicQuery(prepared.query, search));
+      setStatus("Cloud response received · IN_CLOUD");
     } catch (error) {
       setStatus(publicCloudError(error));
     } finally {
@@ -67,17 +75,16 @@ function PublicLookup() {
   }
 
   return (
-    <main>
-      <h1>Public lookup</h1>
-      <p>Provider: Firebase AI Logic · {publicBackendLabel}</p>
-      <p>
-        Model: <code>{publicModel}</code>
-      </p>
-      <fieldset disabled={busy}>
+    <main className="lookup">
+      <header>
+        <h1>Public lookup</h1>
+        <p>Get general explanations for common form questions.</p>
+      </header>
+      <fieldset className="question-picker" disabled={busy}>
         <legend>Choose a public question</legend>
-        <p>
+        <div className="question-fields">
           <label>
-            Public question catalog{" "}
+            Public question catalog
             <select
               value={selection}
               onChange={(event) => {
@@ -96,10 +103,8 @@ function PublicLookup() {
               </option>
             </select>
           </label>
-        </p>
-        <p>
           <label>
-            Question language{" "}
+            Question language
             <select
               value={language}
               onChange={(event) => {
@@ -111,60 +116,78 @@ function PublicLookup() {
               <option value="zh">中文</option>
             </select>
           </label>
-        </p>
+        </div>
       </fieldset>
-      <h2>Exact text to send</h2>
-      {prepared ? (
-        <blockquote aria-label="Exact public prompt">
-          {prepared.prompt}
-        </blockquote>
-      ) : (
-        <p>
-          {selection
-            ? "Unsupported question. Nothing will be sent."
-            : "Choose a catalog question to preview its exact text."}
+      <section className="prompt-review" aria-labelledby="prompt-heading">
+        <h2 id="prompt-heading">Exact text to send</h2>
+        {prepared ? (
+          <blockquote
+            aria-label="Exact public prompt"
+            lang={language === "zh" ? "zh" : "en"}
+          >
+            {prepared.prompt}
+          </blockquote>
+        ) : (
+          <p>
+            {selection
+              ? "Unsupported question. Nothing will be sent."
+              : "Choose a catalog question to preview its exact text."}
+          </p>
+        )}
+        {entry && prepared && (
+          <p className="catalog-detail">
+            Catalog version {entry.version} · Reviewed{" "}
+            <time dateTime={entry.reviewedAt}>{entry.reviewedAt}</time>
+          </p>
+        )}
+        {entry && "reference" in entry && (
+          <p>
+            <a href={entry.reference} target="_blank" rel="noreferrer">
+              IRS Form W-9 instructions
+            </a>
+          </p>
+        )}
+        <p id="cloud-disclosure">
+          Only the catalog text above goes to Firebase AI Logic. This lookup
+          leaves your saved information, form values, page address and browsing
+          history on your device. Even a public question reveals your topic and
+          intent to the cloud provider.
         </p>
-      )}
-      {entry && prepared && (
-        <p>
-          Catalog version {entry.version} · Reviewed {entry.reviewedAt}
-        </p>
-      )}
-      {entry && "reference" in entry && (
-        <p>
-          <a href={entry.reference} target="_blank" rel="noreferrer">
-            IRS Form W-9 instructions
-          </a>
-        </p>
-      )}
-      <p>
-        Only the reviewed catalog text is sent. This page does not use your
-        memory, form values, page URL or browsing history. Even a public
-        question reveals your topic and intent to the cloud provider. Review the
-        text before sending; close this tab to cancel before sending.
-      </p>
-      <fieldset disabled={busy || !!publicCloudNotice || !prepared}>
-        <legend>Public cloud diagnostic</legend>
-        <label>
+      </section>
+      <details>
+        <summary>Google Search · {search ? "On" : "Off"}</summary>
+        <label className="search-option">
           <input
             type="checkbox"
             checked={search}
+            disabled={busy || !!publicCloudNotice}
+            aria-describedby="search-description"
             onChange={(event) => {
               setSearch(event.target.checked);
               clearAnswer();
             }}
-          />{" "}
-          Enable Google Search Grounding (verify project billing and quota
-          first)
+          />
+          Enable Google Search Grounding
         </label>
-        <div className="actions">
-          <button onClick={() => void run(false)}>Check App Check</button>
-          <button onClick={() => void run(true)}>Send public question</button>
-        </div>
-      </fieldset>
-      <p role="status">{status}</p>
+        <p id="search-description">
+          Search is optional. Confirm your Firebase billing and quota before
+          enabling it.
+        </p>
+      </details>
+      <button
+        className="send"
+        type="button"
+        disabled={busy || !!publicCloudNotice || !prepared}
+        aria-describedby="cloud-disclosure lookup-status"
+        onClick={() => void send()}
+      >
+        Send public question
+      </button>
+      <p id="lookup-status" role="status">
+        {status}
+      </p>
       {result && (
-        <section aria-labelledby="answer">
+        <section className="result" aria-labelledby="answer">
           <h2 id="answer">Result</h2>
           <p>
             Received:{" "}
@@ -177,6 +200,24 @@ function PublicLookup() {
             searchRequested={search}
           />
         </section>
+      )}
+      {debugBuild && (
+        <details className="diagnostics">
+          <summary>Developer diagnostics</summary>
+          <p>Verify App Check without sending a public question.</p>
+          <p>
+            Firebase AI Logic · {publicBackendLabel} ·{" "}
+            <code>{publicModel}</code>
+          </p>
+          <button
+            type="button"
+            disabled={busy || !!publicCloudNotice}
+            onClick={() => void checkApp()}
+          >
+            Check App Check
+          </button>
+          <p role="status">{diagnosticStatus}</p>
+        </details>
       )}
     </main>
   );

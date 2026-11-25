@@ -190,6 +190,7 @@ test("upgrades an existing Chrome profile, locks and recovers protected data", a
     expect(rows).not.toContain(discarded);
     expect(rows).not.toContain("synthetic-pb042.pdf");
     await panel.getByLabel("Edit name").fill(updated);
+    await panel.getByRole("button", { name: "Save changes to full name" }).click();
     await panel.getByLabel("Search facts or sources").fill(updated);
     await expect(panel.getByText(updated, { exact: true })).toBeVisible();
     await panel.getByRole("button", { name: "Lock protected storage" }).click();
@@ -221,6 +222,7 @@ test("upgrades an existing Chrome profile, locks and recovers protected data", a
     await panel.getByText("Encrypted backup", { exact: true }).click();
     await downloadBackup(panel, beforeDelete);
     await panel.getByRole("button", { name: "Forget this note" }).click();
+    await panel.getByRole("button", { name: "Delete note", exact: true }).click();
     await expect(
       panel.getByText("Deleted locally.", { exact: true }),
     ).toBeVisible();

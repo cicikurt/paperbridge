@@ -143,9 +143,9 @@ test("packaged PDF editor exports only explicit edits, preserves source and work
     await second.goto(page.url());
     await second.getByRole("button", { name: "Memory", exact: true }).click();
     await second.getByLabel("Edit name").fill("Newer source");
-    await second.getByLabel("Edit name").press("Tab");
+    await second.getByRole("button", { name: "Save changes to full name" }).click();
     await expect(second.getByRole("status")).toContainText(
-      "Updated. Previous plans invalidated.",
+      "Updated on this device.",
     );
     await page.getByRole("button", { name: "Create filled PDF copy" }).click();
     await expect(

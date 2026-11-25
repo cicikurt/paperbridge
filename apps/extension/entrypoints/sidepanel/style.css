@@ -15,13 +15,13 @@ body {
 main {
   max-width: 580px;
   margin: auto;
-  padding: 22px;
+  padding: 18px clamp(14px, 5vw, 22px) 22px;
 }
 header {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 24px;
+  margin-bottom: 16px;
 }
 .mark {
   background: #245e4b;
@@ -54,7 +54,7 @@ nav {
   display: flex;
   border-bottom: 1px solid #cdd7d0;
   gap: 5px;
-  margin-bottom: 20px;
+  margin-bottom: 14px;
 }
 nav button {
   flex: 1;
@@ -103,6 +103,10 @@ button.primary {
   width: 100%;
   border-color: #245e4b;
 }
+button.primary:not(:disabled):hover {
+  background: #1b4c3b;
+}
+a:focus-visible,
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
@@ -115,6 +119,11 @@ summary:focus-visible {
   padding: 12px;
   border-left: 3px solid #245e4b;
   border-radius: 4px;
+}
+.notice:empty {
+  padding: 0;
+  border: 0;
+  margin: 0;
 }
 .muted,
 small,
@@ -151,6 +160,36 @@ article {
   display: block;
   margin-top: 5px;
 }
+.proposal-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+}
+.proposal-choice input {
+  flex-shrink: 0;
+  margin-top: 5px;
+}
+.proposal-choice > span {
+  min-width: 0;
+}
+.proposal-choice:has(input) {
+  cursor: pointer;
+}
+.proposal-value {
+  display: block;
+}
+.fact-source {
+  color: #465e53;
+  font-size: 13px;
+}
+.fact-entry {
+  padding: 0 12px 10px;
+  border: 1px solid #cdd7d0;
+  border-radius: 8px;
+  background: white;
+  margin: 12px 0;
+}
 label {
   display: block;
   margin: 12px 0;
@@ -179,6 +218,14 @@ select {
   gap: 6px;
   flex-wrap: wrap;
 }
+.task-tools {
+  align-items: center;
+  column-gap: 10px;
+}
+.task-tools a {
+  color: #245e4b;
+  padding: 7px 2px;
+}
 details {
   margin: 15px 0;
   border-top: 1px solid #dce3dd;
@@ -199,12 +246,6 @@ footer {
 }
 li {
   overflow-wrap: anywhere;
-}
-.workflow {
-  padding-left: 22px;
-}
-.workflow li {
-  margin: 9px 0;
 }
 .next-step {
   padding: 10px 12px;

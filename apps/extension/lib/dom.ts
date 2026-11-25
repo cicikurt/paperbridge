@@ -6,6 +6,7 @@ export class FormAdapter {
   private controls = new Map<string, Control[]>();
   private touched = new WeakSet<Element>();
   private writing = false;
+  private editPass?: string;
   private edits = new Map<
     string,
     { before: string; after: string; signature: string }
@@ -23,6 +24,7 @@ export class FormAdapter {
     this.doc.removeEventListener("change", this.changed, true);
   }
   begin() {
+    this.editPass = undefined;
     this.edits.clear();
   }
   private visible(el: Control) {
@@ -178,7 +180,7 @@ export class FormAdapter {
       this.writing = false;
     }
   }
-  async apply(id: string, expected: string, value: string, signature: string) {
+  async apply(id: string, expected: string, value: string, signature: string, passId?: string) {
     const field = this.scan().fields.find((f) => f.id === id);
     const els = this.controls.get(id);
     if (
@@ -242,6 +244,11 @@ export class FormAdapter {
         this.set(els, expected);
       throw new Error("REJECTED");
     }
+    // Replace the previous undo batch only after this pass has a verified write.
+    if (this.editPass !== passId) {
+      this.begin();
+      this.editPass = passId;
+    }
     this.edits.set(id, { before: expected, after: value, signature });
     return true;
   }
@@ -266,7 +273,7 @@ export class FormAdapter {
       if (this.value(els) === edit.before) restored++;
       else skipped++;
     }
-    this.edits.clear();
+    this.begin();
     return { restored, skipped };
   }
 }

@@ -8,6 +8,7 @@ import {
 import { cp, mkdtemp, readFile, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import type { Memory } from "@paperbridge/contracts";
 let context: BrowserContext, panel: Page, form: Page, folder: string;
 const errors: string[] = [];
 const remoteRequests: string[] = [];
@@ -64,6 +65,7 @@ test.afterAll(async () => {
 });
 test("first use offers an accessible path to add facts without AI setup", async () => {
   await panel.setViewportSize({ width: 390, height: 844 });
+  await panel.screenshot({ path: "tmp/first-use-entry.png", fullPage: false });
   await expect(
     panel.getByText("No facts saved yet.", { exact: false }),
   ).toBeVisible();
@@ -74,17 +76,29 @@ test("first use offers an accessible path to add facts without AI setup", async 
   await expect(
     panel.getByRole("heading", { name: "Your local memory" }),
   ).toBeVisible();
-  await panel.getByRole("button", { name: "Add a fact", exact: true }).click();
   await expect(panel.getByLabel("Value", { exact: true })).toBeFocused();
+  await panel.getByLabel("Value", { exact: true }).fill("First-time User");
+  await panel.screenshot({ path: "tmp/first-use-entry-form.png", fullPage: false });
+  await panel.keyboard.press("Enter");
+  await expect(panel.getByText("First-time User", { exact: true })).toBeVisible();
+  await expect(panel.getByText(/Entered and confirmed by you/)).toBeVisible();
+  await panel.getByRole("article").filter({ hasText: "First-time User" }).screenshot({ path: "tmp/first-use-memory.png" });
+  await panel.getByRole("button", { name: "Forget this note" }).click();
+  await panel.getByRole("button", { name: "Keep note" }).click();
+  await expect(panel.getByText("First-time User", { exact: true })).toBeVisible();
+  await panel.getByRole("button", { name: "Forget this note" }).click();
+  await panel.getByRole("button", { name: "Delete note" }).click();
+  await expect(panel.getByText("First-time User", { exact: true })).toHaveCount(0);
   await panel
     .getByRole("button", { name: "Back to task", exact: true })
     .click();
   await expect(
     panel.getByRole("heading", { name: "Work on this page" }),
-  ).toBeVisible();
+  ).toBeFocused();
   await expect(
     panel.getByRole("button", { name: "Scan current page", exact: true }),
   ).toBeEnabled();
+  await panel.getByText("Page access and finishing your form", { exact: true }).click();
   await expect(
     panel.getByText("You can still add information, review matches and fill.", {
       exact: false,
@@ -121,7 +135,8 @@ test("real packaged extension: memory → scan → disclosure → fill → condi
       name: "Continue on current page",
       exact: true,
     }),
-  ).toHaveClass("primary");
+  ).not.toHaveClass("primary");
+  await expect(panel.getByRole("heading", { name: "Review suggested details" })).toBeFocused();
   await expect(
     panel.getByRole("button", { name: "Scan current page", exact: true }),
   ).not.toHaveClass("primary");
@@ -131,7 +146,7 @@ test("real packaged extension: memory → scan → disclosure → fill → condi
   await expect(
     panel.getByRole("button", { name: "Fill approved fields" }),
   ).toBeDisabled();
-  await panel.getByRole("checkbox").check();
+  await panel.getByRole("checkbox", { name: /I authorize these values/ }).check();
   await panel.getByRole("button", { name: "Fill approved fields" }).click();
   await expect(panel.getByRole("status")).toContainText(
     "5 fields filled and read back",
@@ -150,6 +165,59 @@ test("real packaged extension: memory → scan → disclosure → fill → condi
   await panel.screenshot({ path: "tmp/m1-verified.png", fullPage: true });
   expect(errors).toEqual([]);
 });
+test("review can skip one field and undo only a later fill batch", async () => {
+  await form.reload();
+  await form.bringToFront();
+  await panel.getByRole("button", { name: "Scan current page", exact: true }).click();
+  const major = panel.getByRole("checkbox", { name: "Include Major", exact: true });
+  const disclosure = panel.getByRole("checkbox", { name: /I authorize these values/ });
+  const fill = panel.getByRole("button", { name: "Fill approved fields" });
+  await disclosure.check();
+  await major.uncheck();
+  await expect(disclosure).not.toBeChecked();
+  await expect(fill).toBeDisabled();
+  await expect(panel.getByText(/4 of 5 fields selected/)).toBeVisible();
+  await expect(panel.getByText("Computer Science", { exact: true })).toBeVisible();
+  await expect(panel.getByText("cs", { exact: true })).toHaveCount(0);
+  await panel.screenshot({ path: "tmp/first-use-selection.png", fullPage: false });
+  await disclosure.check();
+  await form.bringToFront();
+  await fill.click();
+  await expect(panel.getByRole("status")).toContainText("4 fields filled and read back");
+  await expect(form.locator("[name=major]")).toHaveValue("");
+  await expect(form.locator("[name=email]")).toHaveValue("alex@example.invalid");
+
+  await panel.getByRole("button", { name: "Continue on current page" }).click();
+  await expect(panel.getByText("1 suggestion", { exact: true })).toBeVisible();
+  await disclosure.check();
+  await form.bringToFront();
+  await fill.click();
+  await expect(panel.getByRole("status")).toContainText("1 field filled and read back");
+  await expect(form.locator("[name=major]")).toHaveValue("cs");
+  await panel.getByRole("button", { name: "Undo last fill" }).click();
+  await expect(form.locator("[name=major]")).toHaveValue("");
+  await expect(form.locator("[name=email]")).toHaveValue("alex@example.invalid");
+});
+
+test("a different active tab cannot trigger a fill on the original form", async () => {
+  await form.reload();
+  await form.bringToFront();
+  await panel.getByRole("button", { name: "Scan current page", exact: true }).click();
+  await panel.getByRole("checkbox", { name: /I authorize these values/ }).check();
+  const other = await context.newPage();
+  try {
+    await other.goto(form.url());
+    await other.bringToFront();
+    await panel.getByRole("button", { name: "Fill approved fields" }).click();
+    await expect(panel.getByRole("status")).toContainText("stale");
+    await expect(other.locator("[name=email]")).toHaveValue("");
+    await expect(form.locator("[name=email]")).toHaveValue("");
+  } finally {
+    await other.close();
+    await form.bringToFront();
+  }
+});
+
 test("independent form excludes private controls and invalidates stale page / edits", async () => {
   await form.goto("http://127.0.0.1:5173/independent.html");
   await form.bringToFront();
@@ -162,7 +230,7 @@ test("independent form excludes private controls and invalidates stale page / ed
     panel.getByText("Custom controls are not supported."),
   ).toBeVisible();
   await form.locator("#mail").fill("user@example.invalid");
-  await panel.getByRole("checkbox").check();
+  await panel.getByRole("checkbox", { name: /I authorize these values/ }).check();
   await panel.getByRole("button", { name: "Fill approved fields" }).click();
   await expect(panel.getByRole("status")).toContainText("stale");
   await expect(form.locator("#mail")).toHaveValue("user@example.invalid");
@@ -180,7 +248,10 @@ test("memory survives panel reload; editing invalidates persisted plans; unavail
     .getByRole("textbox", { name: "Edit name", exact: true })
     .fill("Changed memory");
   await panel.getByRole("heading", { name: "Your local memory" }).click();
+  await expect(panel.getByText("Alex Example", { exact: true })).toBeVisible();
+  await panel.getByRole("button", { name: "Save changes to full name" }).click();
   await expect(panel.getByRole("status")).toContainText("Updated");
+  await expect(panel.getByText(/Edited by you/)).toBeVisible();
   await panel.getByRole("button", { name: "Task", exact: true }).click();
   await expect(panel.getByText("0 suggestions", { exact: true })).toBeVisible();
   await expect(
@@ -242,7 +313,7 @@ test("React controlled values are read back; rejected input is not reported as s
     .getByRole("button", { name: "Scan current page", exact: true })
     .click();
   await expect(panel.getByText("2 suggestions", { exact: true })).toBeVisible();
-  await panel.getByRole("checkbox").check();
+  await panel.getByRole("checkbox", { name: /I authorize these values/ }).check();
   await panel.getByRole("button", { name: "Fill approved fields" }).click();
   await expect(panel.getByRole("status")).toContainText("unavailable or stale");
   await expect(form.locator("[name=name]")).toHaveValue("Changed memory");
@@ -259,4 +330,42 @@ test("React controlled values are read back; rejected input is not reported as s
   ).toBe(true);
   expect(remoteRequests).toEqual([]);
   expect(errors).toEqual([]);
+});
+
+test("editing one memory does not affect another note with the same fact ID", async () => {
+  const notes: Memory[] = ["First record", "Second record"].map((value, index) => ({
+    schemaVersion: 1,
+    id: `duplicate-id-note-${index}`,
+    revision: 0,
+    markdown: "",
+    deleted: false,
+    updatedAt: "2026-11-25T00:00:00Z",
+    facts: [{
+      id: "x".repeat(128), key: "name", value, subject: "self", confirmed: true,
+      conflict: false, sensitive: false, context: "general", validUntil: "",
+      source: { id: `sample-document-${index}`, label: "Example document", revision: 1, available: true },
+    }],
+  }));
+  for (const note of notes) {
+    const result = await panel.evaluate((value) => {
+      const runtime = (globalThis as typeof globalThis & {
+        chrome: { runtime: { sendMessage(message: unknown): Promise<{ value?: Memory; error?: string }> } };
+      }).chrome.runtime;
+      return runtime.sendMessage({
+        channel: "paperbridge-ui", action: "save", payload: { note: value, expected: 0 },
+      });
+    }, note);
+    expect(result.error).toBeUndefined();
+  }
+  await panel.reload();
+  await panel.getByRole("button", { name: "Memory", exact: true }).click();
+  const first = panel.getByRole("article").filter({ hasText: "First record" });
+  const second = panel.getByRole("article").filter({ hasText: "Second record" });
+  await first.getByLabel("Edit name").fill("Changed first record");
+  await expect(second.getByLabel("Edit name")).toHaveValue("Second record");
+  await expect(second.getByRole("button", { name: /Save changes/ })).toHaveCount(0);
+  await first.getByRole("button", { name: "Save changes to full name" }).click();
+  await expect(panel.getByText("Changed first record", { exact: true })).toBeVisible();
+  await expect(panel.getByText("Second record", { exact: true })).toBeVisible();
+  await expect(errors).toEqual([]);
 });

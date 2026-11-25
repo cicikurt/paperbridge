@@ -37,6 +37,11 @@ async function usableNotes(notes?: Memory[]) {
   return withDetectedConflicts(notes ?? await listNotes()).filter((note) => !blocked.has(note.id));
 }
 
+async function activeTarget() {
+  const [tab] = await browser.tabs.query({ active: true, lastFocusedWindow: true });
+  return tab;
+}
+
 const formPurpose = (url: string) => isDemoAdmissions(url) ? admissionsStatus : "general";
 const getNote = async (id: string, purpose: string) => notesForPurpose(await usableNotes(), purpose).find((note) => note.id === id);
 
@@ -143,6 +148,13 @@ function invalidate(task: Task): Task {
         }
       : {}),
   };
+}
+
+async function requireActiveTarget(task: Task) {
+  const tab = await activeTarget();
+  if (tab?.id === task.tabId && tab.url === task.url) return;
+  if (task.authorized) await persist(invalidate(task));
+  throw new Error("STALE");
 }
 export function invalidateLiveTask() {
   if (transientTask) transientTask = invalidate(transientTask);
@@ -264,10 +276,7 @@ export async function handle(action: string, payload: any = {}, syncRunning = fa
       clearLiveSession();
       return { ok: true };
     case "scan": {
-      const [tab] = await browser.tabs.query({
-        active: true,
-        lastFocusedWindow: true,
-      });
+      const tab = await activeTarget();
       if (!tab?.id || !tab.url || !/^https?:/.test(tab.url))
         throw new Error("UNAVAILABLE");
       await checkFormTarget(tab.url);
@@ -312,10 +321,7 @@ export async function handle(action: string, payload: any = {}, syncRunning = fa
         throw new Error("STALE");
       // Revoke the previous page's grant even when a subsequent preflight fails.
       const paused = await persist(invalidate(t));
-      const [tab] = await browser.tabs.query({
-        active: true,
-        lastFocusedWindow: true,
-      });
+      const tab = await activeTarget();
       if (
         tab?.id !== t.tabId ||
         !tab.url ||
@@ -429,13 +435,46 @@ export async function handle(action: string, payload: any = {}, syncRunning = fa
         t.status !== "preview"
       )
         throw new Error("STALE");
+      const requested: unknown = payload.fieldIds;
+      let proposals = t.proposals;
+      if (requested !== undefined) {
+        if (
+          !Array.isArray(requested) ||
+          requested.length === 0 ||
+          requested.length > proposals.length ||
+          requested.some((id) => typeof id !== "string")
+        )
+          throw new Error("INVALID_INPUT");
+        const ids = new Set(requested);
+        proposals = proposals.filter(({ fieldId }) => ids.has(fieldId));
+        if (ids.size !== requested.length || proposals.length !== ids.size)
+          throw new Error("INVALID_INPUT");
+      }
+      await requireActiveTarget(t);
       const s = await snapshot(t.tabId, t.url);
       if (s.pageId !== t.pageId || s.url !== t.url) throw new Error("STALE");
-      const next = transition(t, "authorized");
+      const next = { ...transition(t, "authorized"), proposals };
       const purpose = formPurpose(s.url);
-      for (const p of t.proposals)
+      for (const p of proposals)
         if (!canExecute(next, next.epoch, s, p, await getNote(p.noteId, purpose), purpose))
           throw new Error("STALE");
+      if (proposals.length < t.proposals.length) {
+        const skipped = new Set(
+          t.proposals.filter((p) => !proposals.includes(p)).map((p) => p.fieldId),
+        );
+        next.missing = [
+          ...t.missing,
+          ...s.fields
+            .filter((f) => skipped.has(f.id) && !f.value && !f.touched)
+            .map((f) => `${f.label}: skipped in this fill`),
+        ];
+        if (next.progress)
+          next.progress = {
+            ...next.progress,
+            current: pageProgress(s, proposals),
+          };
+      }
+      await requireActiveTarget(t);
       return persist(next);
     }
     case "apply": {
@@ -446,10 +485,12 @@ export async function handle(action: string, payload: any = {}, syncRunning = fa
       if (!p) throw new Error("REJECTED");
       if (t.progress?.current.appliedFieldIds.includes(p.fieldId))
         throw new Error("REJECTED");
+      await requireActiveTarget(t);
       const s = await snapshot(t.tabId, t.url);
       const purpose = formPurpose(s.url);
       if (!canExecute(t, payload.epoch, s, p, await getNote(p.noteId, purpose), purpose))
         throw new Error("STALE");
+      await requireActiveTarget(t);
       const result = await dom(t.tabId, {
         action: "apply",
         pageId: t.pageId,
@@ -458,6 +499,7 @@ export async function handle(action: string, payload: any = {}, syncRunning = fa
         expected: p.expectedValue,
         value: p.value,
         signature: p.signature,
+        passId: `${t.id}:${t.epoch}`,
       });
       if (!result.ok) throw new Error("REJECTED");
       if (t.progress) {

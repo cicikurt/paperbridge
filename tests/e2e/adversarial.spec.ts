@@ -122,7 +122,7 @@ test("packaged extension refuses webpage instructions, forged messages and repla
       document.querySelector("input")!.outerHTML = '<input id="name">';
     });
     await expect(form.locator("#name")).toHaveValue("");
-    await panel.getByRole("checkbox").check();
+    await panel.getByRole("checkbox", { name: /I authorize these values/ }).check();
     await panel.getByRole("button", { name: "Fill approved fields" }).click();
     await expect(panel.getByRole("status")).toContainText("stale");
     await expect(form.locator("#name")).toHaveValue("");
@@ -130,7 +130,7 @@ test("packaged extension refuses webpage instructions, forged messages and repla
     await panel
       .getByRole("button", { name: "Continue on current page", exact: true })
       .click();
-    await panel.getByRole("checkbox").check();
+    await panel.getByRole("checkbox", { name: /I authorize these values/ }).check();
     await panel.getByRole("button", { name: "Fill approved fields" }).click();
     await expect(form.locator("#name")).toHaveValue("Alex Example");
     await form.evaluate(() => {

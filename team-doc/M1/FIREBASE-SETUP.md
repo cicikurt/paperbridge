@@ -14,7 +14,7 @@
    这是 Firebase Web 客户端配置，不是 Gemini API 密钥或服务账号。该本地文件已被 Git 忽略。M1 开发包不需要 `WXT_APP_CHECK_SITE_KEY`。
 3. 运行 `pnpm build:extension:pb005`。Chrome → `chrome://extensions` → 开发者模式 → 加载已解压扩展，选择 `apps/extension/.output/chrome-mv3-pb005-debug`。不要加载正式包或 PB-007 的不同目录。以后重建需重新加载扩展。
 4. 在测试表单页面点扩展工具栏图标打开侧栏。右键侧栏 → 检查，在 Console 保持打开；Settings → **Check M1 App Check**。SDK 输出当前 profile 的 debug token。Firebase Console → App Check → 应用 → 对应 Web App 三点菜单 → 管理调试令牌，登记该 token。再次点击按钮应显示 `App Check token obtained`。token 不要粘贴到聊天、Issue、Git 或截图。
-5. Chrome 更新到支持设备端 Prompt API 的版本（官方要求 139+）。重新加载最新调试包，侧栏 Settings → **Prepare local model**；该按钮经 Firebase SDK 初始化模型，并显示首次下载进度。下载单独等待最多 5 分钟，推理另限 20 秒；停止等待会丢弃结果，不能保证 Chrome 底层推理已中止。保持同一 Chrome profile 与扩展目录。随后在样表进入 Memory 加载虚构资料 → Task 扫描 → **Resolve ambiguous fields with local AI**。初始化成功不等于推理成功，出现 `On-device suggestions ready for review` 后才有真实 `ON_DEVICE` 结果。
+5. Chrome 更新到支持设备端 Prompt API 的版本（官方要求 139+）。重新加载最新调试包，侧栏 Settings → **Prepare local model**；该按钮经 Firebase SDK 初始化模型，并显示首次下载进度。下载单独等待最多 5 分钟，推理另限 20 秒；停止等待会丢弃结果，不能保证 Chrome 底层推理已中止。保持同一 Chrome profile 与扩展目录。随后在样表进入 Memory 加载虚构资料 → Task 扫描 → **Resolve ambiguous fields with local AI**。初始化成功不等于推理成功，出现新增 on-device suggestions 的提示并核对候选后，才有真实 `ON_DEVICE` 结果。
 
 ## 已自动处理 / 验收边界
 

@@ -12,6 +12,7 @@ import {
 import { request } from "../../lib/api";
 import { parseImage } from "../../lib/image-import";
 import { extractDocumentFacts } from "../../lib/document-extraction";
+import { hasConfig } from "../../lib/local-app";
 import {
   extractionRevision,
   type ExtractedConflict,
@@ -33,9 +34,7 @@ export function DocumentImport({
   const [selections, setSelections] = useState<ImportSelection[]>([]);
   const [subject, setSubject] = useState<Fact["subject"] | "">("");
   const [storage, setStorage] = useState<"" | "task" | "permanent">("");
-  const [message, setMessage] = useState(
-    "Choose automatic local extraction for your own document, or manually review a document or image.",
-  );
+  const [message, setMessage] = useState("");
   const [parsing, setParsing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [conflicts, setConflicts] = useState<ExtractedConflict[]>([]);
@@ -157,6 +156,7 @@ export function DocumentImport({
     }
   }
   const scopedStatus = statusContext !== "general" || !!statusUntil;
+  const automaticAvailable = hasConfig();
   async function saveExtracted(note: Memory, generation: number) {
     const result = await request<ExtractedSaveResult>("save-extraction", {
       note: {
@@ -271,14 +271,60 @@ export function DocumentImport({
   return (
     <section aria-labelledby="document-import-heading">
       <h3 id="document-import-heading">Import a document or image</h3>
-      <p>
-        Local text PDF extraction or PNG/JPEG OCR for English printed text.
-        Scanned PDFs, handwriting and other languages are not supported.
-        Automatic extraction saves facts supported by the text and asks about
-        conflicts. Blurred, rotated or complex layouts may produce incorrect or
-        missing text. The original file is not retained; confirmed facts keep
-        its fingerprint, page/line or image region and a source excerpt.
+      <p id="review-document-help">
+        Review a text PDF or a PNG/JPEG with English printed text. Check the
+        source, then choose which details to save. You can keep them just for the
+        current form or remember them on this device.
       </p>
+      <label>
+        Document or image file
+        <input
+          type="file"
+          accept="application/pdf,image/png,image/jpeg,.pdf,.png,.jpg,.jpeg"
+          aria-describedby="review-document-help"
+          disabled={saving}
+          onChange={(event) => {
+            const file = event.currentTarget.files?.[0];
+            event.currentTarget.value = "";
+            void chooseFile(file);
+          }}
+        />
+      </label>
+      <details>
+        <summary>Automatic saving with local AI</summary>
+        <p id="automatic-document-help">
+          Choose a document about you. Selecting a file here saves new details
+          supported by its text to Memory on this device. Conflicting details
+          wait for your choice. Use the file picker above to check each detail
+          before saving.
+        </p>
+        {!automaticAvailable && (
+          <p>Local AI is unavailable in this build. You can still review a file above.</p>
+        )}
+        <label>
+          Extract and save my document locally
+          <input
+            type="file"
+            accept="application/pdf,image/png,image/jpeg,.pdf,.png,.jpg,.jpeg"
+            aria-describedby="automatic-document-help"
+            disabled={saving || !automaticAvailable}
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = "";
+              void chooseFile(file, true);
+            }}
+          />
+        </label>
+      </details>
+      <details>
+        <summary>Supported files and retained sources</summary>
+        <p>
+          Scanned PDFs, handwriting and non-English images are unsupported.
+          Blurred or rotated images can produce incorrect or missing text. Saved
+          details retain a source excerpt, a fingerprint and the page and line or
+          image region. The original file stays where you opened it.
+        </p>
+      </details>
       <details>
         <summary>Current or historical student status</summary>
         <p>Choose the purpose and last valid date only if you can verify them from the source. Expired status stays in Memory for reference.</p>
@@ -294,32 +340,6 @@ export function DocumentImport({
           <input type="date" value={statusUntil} disabled={parsing || saving || !!conflicts.length} onChange={(event) => setStatusUntil(event.target.value)} />
         </label>
       </details>
-      <label>
-        Extract and save my document locally
-        <input
-          type="file"
-          accept="application/pdf,image/png,image/jpeg,.pdf,.png,.jpg,.jpeg"
-          disabled={saving}
-          onChange={(event) => {
-            const file = event.currentTarget.files?.[0];
-            event.currentTarget.value = "";
-            void chooseFile(file, true);
-          }}
-        />
-      </label>
-      <label>
-        Document or image file
-        <input
-          type="file"
-          accept="application/pdf,image/png,image/jpeg,.pdf,.png,.jpg,.jpeg"
-          disabled={saving}
-          onChange={(event) => {
-            const file = event.currentTarget.files?.[0];
-            event.currentTarget.value = "";
-            void chooseFile(file);
-          }}
-        />
-      </label>
       <p aria-live="polite">{message}</p>
       {parsing && !saving && (
         <button

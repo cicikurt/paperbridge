@@ -28,7 +28,8 @@ export default defineUnlistedScript(() => {
       typeof message.fieldId === "string" &&
       typeof message.expected === "string" &&
       typeof message.value === "string" &&
-      typeof message.signature === "string"
+      typeof message.signature === "string" &&
+      typeof message.passId === "string"
     ) {
       return adapter
         .apply(
@@ -36,6 +37,7 @@ export default defineUnlistedScript(() => {
           message.expected,
           message.value,
           message.signature,
+          message.passId,
         )
         .then(() => ({ ok: true }))
         .catch(() => ({ error: "REJECTED" }));

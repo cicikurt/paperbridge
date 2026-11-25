@@ -24,6 +24,15 @@ import "./style.css";
 
 declare const __PB008_HUB_ORIGIN__: string;
 
+const factLabels: Record<Fact["key"], string> = {
+  name: "Full name",
+  email: "Email address",
+  school: "School or university",
+  major: "Field of study",
+  enrollmentDate: "Enrollment date",
+  status: "Enrollment status",
+};
+
 export function App() {
   const [view, setView] = useState("Task");
   const [notes, setNotes] = useState<Memory[]>([]);
@@ -33,15 +42,22 @@ export function App() {
   const hubBuild = browser.runtime.getManifest().optional_host_permissions?.includes("https://*/*");
   const [task, setTask] = useState<Task>();
   const [snapshot, setSnapshot] = useState<Snapshot>();
-  const [message, setMessage] = useState("Start on a form when you are ready.");
+  const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [consent, setConsent] = useState(false);
+  const [selection, setSelection] = useState<{ taskId: string; epoch: number; skipped: string[] }>();
   const [search, setSearch] = useState("");
   const [key, setKey] = useState<Fact["key"]>("name");
   const [value, setValue] = useState("");
   const [subject, setSubject] = useState<Fact["subject"]>("self");
   const [temporary, setTemporary] = useState(false);
+  const [edits, setEdits] = useState<Record<string, { value: string; revision: number }>>({});
+  const [forgettingId, setForgettingId] = useState<string>();
+  const [confirmErase, setConfirmErase] = useState(false);
+  const focusQuickFact = useRef(false);
+  const focusTaskHeading = useRef(false);
   const quickFactInput = useRef<HTMLInputElement>(null);
+  const taskHeading = useRef<HTMLHeadingElement>(null);
   const stop = useRef(false);
   const modelOperation = useRef<AbortController | null>(null);
   const [modelReady, setModelReady] = useState(false);
@@ -108,6 +124,14 @@ export function App() {
       browser.runtime.onMessage.removeListener(receiveUpdate);
     };
   }, []);
+  function addInformation() {
+    focusQuickFact.current = true;
+    setView("Memory");
+  }
+  function returnToTask() {
+    focusTaskHeading.current = true;
+    setView("Task");
+  }
   async function run(fn: () => Promise<void>) {
     setBusy(true);
     try {
@@ -134,6 +158,7 @@ export function App() {
           );
         throw error;
       });
+      if (result.task.proposals.length) focusTaskHeading.current = true;
       setTask(result.task);
       setSnapshot(result.snapshot);
       setMessage(
@@ -153,6 +178,7 @@ export function App() {
         "continue",
         { taskId: original.id, epoch: original.epoch },
       );
+      if (result.task.proposals.length) focusTaskHeading.current = true;
       setTask(result.task);
       setSnapshot(result.snapshot);
       setMessage(
@@ -164,13 +190,14 @@ export function App() {
     await refresh().catch(() => undefined);
   }
   async function apply() {
-    if (!task || !consent) return;
+    if (!task || !consent || !selectedFieldIds.length) return;
     const original = task;
     stop.current = false;
     await run(async () => {
       const authorized = await request<Task>("authorize", {
         taskId: original.id,
         epoch: original.epoch,
+        fieldIds: selectedFieldIds,
       });
       setTask(authorized);
       let count = 0;
@@ -191,7 +218,7 @@ export function App() {
           }),
         );
         setMessage(
-          `${count} fields filled and read back. Review the website yourself before submitting.`,
+          `${count} ${count === 1 ? "field" : "fields"} filled and read back. Review the website yourself before submitting.`,
         );
       }
     });
@@ -212,7 +239,7 @@ export function App() {
       .catch(() => setMessage("No active task."));
   }
   async function saveFact() {
-    if (!value.trim()) return;
+    if (!value.trim() || (temporary && !canUseTemporary)) return;
     await run(async () => {
       const id = crypto.randomUUID();
       const fact: Fact = {
@@ -246,15 +273,54 @@ export function App() {
       setMessage(
         temporary
           ? "Kept only for this task. Use Continue on current page to use it. Closing the panel or worker clears it."
-          : "Saved locally. Rescan before filling.",
+          : task && task.status !== "cancelled"
+            ? "Saved on this device. Go back to your form and recheck it to use this detail."
+            : "Saved on this device. Open a form and scan it to use this detail.",
       );
       setValue("");
       setConsent(false);
     });
   }
+  function discardEdit(draftKey: string) {
+    setEdits((current) => {
+      const next = { ...current };
+      delete next[draftKey];
+      return next;
+    });
+  }
+  async function saveEdit(note: Memory, fact: Fact) {
+    const draftKey = JSON.stringify([note.id, fact.id]);
+    const draft = edits[draftKey];
+    if (!draft?.value.trim() || draft.value.trim() === fact.value) return;
+    await run(async () => {
+      if (draft.revision !== note.revision) {
+        throw new Error("This detail changed since you started editing. Cancel this edit and start again from the saved value.");
+      }
+      await request("save", {
+        note: {
+          ...note,
+          facts: note.facts.map((item) => item.id !== fact.id ? item : {
+            ...item,
+            value: draft.value.trim(),
+            source: {
+              id: crypto.randomUUID(),
+              label: "Edited by you",
+              revision: item.source.revision + 1,
+              available: true,
+            },
+          }),
+        },
+        expected: draft.revision,
+      });
+      discardEdit(draftKey);
+      setConsent(false);
+      await refresh();
+      setMessage("Updated on this device. Recheck the form before using this detail.");
+    });
+  }
   const filtered = notes.filter((n) =>
     n.facts.some((f) =>
-      `${f.key} ${f.value} ${f.source.label}`
+      `${f.key} ${factLabels[f.key]} ${f.value} ${f.source.label}`
         .toLowerCase()
         .includes(search.toLowerCase()),
     ),
@@ -263,6 +329,12 @@ export function App() {
     task?.status === "preview" &&
     snapshot?.pageId === task.pageId &&
     (task.progress?.current.inspected ?? true);
+  const canUseTemporary = !!task && !["cancelled", "done"].includes(task.status);
+  const skippedFieldIds = selection && selection.taskId === task?.id && selection.epoch === task.epoch
+    ? selection.skipped
+    : [];
+  const selectedFieldIds = task?.proposals.map((proposal) => proposal.fieldId)
+    .filter((fieldId) => !skippedFieldIds.includes(fieldId)) ?? [];
   const progress = task?.progress;
   const readiness = progress ? [
     ...progress.history.map((page) => ({ ...page, current: false })),
@@ -270,13 +342,52 @@ export function App() {
   ].sort((a, b) => a.pageNumber - b.pageNumber) : [];
   const [statusQuestion] = publicCatalog;
   const statusLookup = `${browser.runtime.getURL("/public-lookup.html")}?question=${encodeURIComponent(statusQuestion.id)}`;
+  const suggestionCount = progress?.current.pendingCount ?? task?.proposals.length ?? 0;
+  const reviewing = canPreview && !!task?.proposals.length;
+  useEffect(() => {
+    if (view === "Memory" && focusQuickFact.current) {
+      focusQuickFact.current = false;
+      quickFactInput.current?.focus();
+    }
+    if (view === "Task" && focusTaskHeading.current) {
+      focusTaskHeading.current = false;
+      taskHeading.current?.focus();
+    }
+  }, [view, reviewing]);
+  const taskActions = (
+    <div className="task-actions">
+          {task && task.status !== "cancelled" && (
+            <button className={reviewing ? undefined : "primary"} disabled={busy} onClick={continueTask}>
+              Continue on current page
+            </button>
+          )}
+          <button
+            className={
+              !task || task.status === "cancelled" ? "primary" : undefined
+            }
+            disabled={busy}
+            onClick={scan}
+          >
+            Scan current page
+          </button>
+          {task && task.status !== "cancelled" && (
+            <p className="muted">A new scan clears this task’s progress and task-only details.</p>
+          )}
+          <div className="actions task-tools">
+            <button onClick={addInformation}>Add information</button>
+            <button onClick={() => setView("PDF")}>Fill a PDF</button>
+            <a href={browser.runtime.getURL("/public-lookup.html")} target="_blank" rel="noreferrer">Public lookup</a>
+          </div>
+          {!notes.length && <p className="muted">No facts saved yet. Add details by typing or importing a document in Memory.</p>}
+    </div>
+  );
   return (
     <main>
       <header>
         <span className="mark">P</span>
         <div>
           <h1>PaperBridge</h1>
-          <p>Personal facts. Your control.</p>
+          <p>Review and reuse your details on forms.</p>
         </div>
         <span className="badge">LOCAL</span>
       </header>
@@ -287,13 +398,6 @@ export function App() {
           </button>
         ))}
       </nav>
-      <a
-        href={browser.runtime.getURL("/public-lookup.html")}
-        target="_blank"
-        rel="noreferrer"
-      >
-        Public lookup
-      </a>
       {__PB008_HUB_ORIGIN__ && <HubDiagnostic origin={__PB008_HUB_ORIGIN__} />}
       <p className="notice" role="status" aria-live="polite">
         {message}
@@ -317,66 +421,19 @@ export function App() {
       )}
       {view === "Task" && (
         <>
-          <h2>Work on this page</h2>
-          <ol className="workflow" aria-label="Steps to finish your form">
-            <li>Scan the current form.</li>
-            <li>Add any missing information.</li>
-            <li>Review, approve and fill.</li>
-          </ol>
-          {!notes.length && (
-            <p className="next-step">
-              No facts saved yet. Scan to see what is needed, or add
-              information.
-            </p>
+          <h2 ref={taskHeading} tabIndex={-1}>{reviewing ? "Review suggested details" : "Work on this page"}</h2>
+          {!task && (
+            <p>Scan a form to see what it needs. Review the suggestions and choose what goes into the form.</p>
           )}
-          <button onClick={() => setView("Memory")}>Add information</button>
-          <button onClick={() => setView("PDF")}>Fill a PDF</button>
-          <button
-            className={
-              !task || task.status === "cancelled" ? "primary" : undefined
-            }
-            disabled={busy}
-            onClick={scan}
-          >
-            Scan current page
-          </button>
-          <p className="muted">
-            Scan starts a new task and clears task-only information and previous
-            progress. Continue keeps this task.
-          </p>
-          {task && task.status !== "cancelled" && (
-            <button className="primary" disabled={busy} onClick={continueTask}>
-              Continue on current page
-            </button>
-          )}
-          <p className="muted">
-            {hasConfig()
-              ? "AI is optional. Basic matching and approved filling work without it."
-              : "AI is unavailable here. You can still add information, review matches and fill."}
-          </p>
-          <details>
-            <summary>Page access and finishing your form</summary>
-            <p>
-              Open the form tab and click the PaperBridge toolbar icon (or
-              Ctrl+Shift+Y) to grant access to that page. This does not require
-              AI, Hub or profile setup.
-            </p>
-            <p>
-              For another step, navigate manually in the same tab and website,
-              then use Continue on current page. Check the website and submit
-              there yourself. Undo last fill restores unchanged fields where
-              safe.
-            </p>
-          </details>
+          {!reviewing && taskActions}
           {task && (
             <>
               <div className="summary">
                 <strong>
-                  {task.progress?.current.pendingCount ?? task.proposals.length}{" "}
-                  suggestions
+                  {suggestionCount} {suggestionCount === 1 ? "suggestion" : "suggestions"}
                 </strong>
                 <span>
-                  {task.status === "done" ? "Page fill finished" : task.status}
+                  {task.status === "done" ? "Page fill finished" : task.status === "preview" ? "Ready to review" : task.status}
                 </span>
               </div>
               <p className="origin">Target: {new URL(task.url).origin}</p>
@@ -387,6 +444,157 @@ export function App() {
                   complete unmatched fields yourself on the website.
                 </p>
               )}
+              {snapshot?.warnings.map((w) => (
+                <p className="warning" key={w}>
+                  {w}
+                </p>
+              ))}
+              {canPreview && !!task.proposals.length && (
+                <p className="selection-summary" aria-live="polite">
+                  {selectedFieldIds.length} of {task.proposals.length} fields selected. Uncheck any detail you want to skip.
+                </p>
+              )}
+              <ol className="suggestions">
+                {task.proposals.map((p) => {
+                  const fact = usableNotes
+                    .find((n) => n.id === p.noteId)
+                    ?.facts.find((f) => f.id === p.factId);
+                  const field = snapshot?.fields.find((item) => item.id === p.fieldId);
+                  const label = field?.label ?? (fact ? factLabels[fact.key] : "Field");
+                  const displayValue = field?.options.find((option) => option.value === p.value)?.label ?? p.value;
+                  return (
+                    <li key={p.fieldId}>
+                      <label className="proposal-choice">
+                        {canPreview && (
+                          <input
+                            type="checkbox"
+                            aria-label={`Include ${label}`}
+                            checked={!skippedFieldIds.includes(p.fieldId)}
+                            disabled={busy}
+                            onChange={(event) => {
+                              const checked = event.target.checked;
+                              setSelection({ taskId: task.id, epoch: task.epoch, skipped: checked
+                                ? skippedFieldIds.filter((id) => id !== p.fieldId)
+                                : [...skippedFieldIds, p.fieldId],
+                              });
+                              setConsent(false);
+                            }}
+                          />
+                        )}
+                        <span>
+                          <strong>{label}</strong>
+                          <span className="proposal-value">{displayValue}</span>
+                          <small>Source: {fact?.source.label ?? "Unavailable"}</small>
+                        </span>
+                      </label>
+                    </li>
+                  );
+                })}
+              </ol>
+              {task.missing.length > 0 && (
+                <details open>
+                  <summary>
+                    Needs your attention ({task.missing.length})
+                  </summary>
+                  <ul>
+                    {task.missing.map((s, i) => (
+                      <li key={i}>{s}</li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+              <button
+                disabled={busy || !hasConfig() || !canPreview}
+                onClick={() =>
+                  run(async () => {
+                    const input = await request<{
+                      task: Task;
+                      snapshot: Snapshot;
+                      notes: Memory[];
+                    }>("model-input");
+                    const mappings = await withModel((signal) =>
+                      infer(
+                        input.snapshot,
+                        input.notes,
+                        showModelStatus,
+                        signal,
+                      ),
+                    );
+                    const next = await request<Task>("model-plan", {
+                        taskId: input.task.id,
+                        epoch: input.task.epoch,
+                        mappings,
+                        snapshotToken: JSON.stringify(input.snapshot),
+                      });
+                    const added = next.proposals.filter((proposal) =>
+                      !input.task.proposals.some((prior) => prior.fieldId === proposal.fieldId),
+                    ).length;
+                    setTask(next);
+                    setConsent(false);
+                    setMessage(added
+                      ? `${added} new on-device ${added === 1 ? "suggestion is" : "suggestions are"} ready for review.`
+                      : "Local AI added no new fields. Review the current suggestions or fill the remaining fields yourself.");
+                  })
+                }
+              >
+                Resolve ambiguous fields with local AI
+              </button>
+              <label className="consent">
+                <input
+                  type="checkbox"
+                  checked={consent}
+                  disabled={busy || !canPreview || !selectedFieldIds.length}
+                  onChange={(e) => setConsent(e.target.checked)}
+                />
+                I authorize these values to be shared with this website. It may
+                read them immediately, before Submit.
+              </label>
+              <button
+                className="primary"
+                disabled={
+                  busy || !consent || !selectedFieldIds.length || !canPreview
+                }
+                onClick={apply}
+              >
+                Fill approved fields
+              </button>
+              <div className="actions">
+                <button onClick={pause}>Pause</button>
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    run(async () => {
+                      const r = await request<{
+                        restored: number;
+                        skipped: number;
+                        error?: string;
+                      }>("undo");
+                      if (r.error)
+                        throw new Error("Page changed. Undo unavailable.");
+                      await refresh();
+                      setConsent(false);
+                      setMessage(
+                        `Restored ${r.restored}; skipped ${r.skipped} changed fields. This cannot retract data already read by the website.`,
+                      );
+                    })
+                  }
+                >
+                  Undo last fill
+                </button>
+                <button
+                  disabled={busy}
+                  onClick={() =>
+                    run(async () => {
+                      setTask(await request<Task>("cancel"));
+                      setConsent(false);
+                      setMessage("Cancelled.");
+                    })
+                  }
+                >
+                  Cancel
+                </button>
+              </div>
+              {reviewing && taskActions}
               {task.progress && (
                 <section aria-label="Task progress">
                   <h3>Application readiness</h3>
@@ -396,7 +604,7 @@ export function App() {
                         <strong>Page {page.pageNumber}</strong> {page.current ? "· Current inspection" : "· Last recorded inspection"}
                         {page.readiness ? (
                           <>
-                            <div>已填 {page.readiness.filled} · 待补 {page.readiness.missing} · 待查 {page.readiness.lookup}</div>
+                            <div>{page.readiness.filled} filled · {page.readiness.missing} still blank · {page.readiness.lookup} to look up</div>
                             {page.readiness.lookup > 0 && (
                               <a href={statusLookup} target="_blank" rel="noreferrer">Look up current student status</a>
                             )}
@@ -466,139 +674,34 @@ export function App() {
                   </p>
                 </section>
               )}
-              {snapshot?.warnings.map((w) => (
-                <p className="warning" key={w}>
-                  {w}
-                </p>
-              ))}
-              <ol className="suggestions">
-                {task.proposals.map((p) => {
-                  const fact = notes
-                    .find((n) => n.id === p.noteId)
-                    ?.facts.find((f) => f.id === p.factId);
-                  return (
-                    <li key={p.fieldId}>
-                      <strong>
-                        {snapshot?.fields.find((f) => f.id === p.fieldId)
-                          ?.label ?? fact?.key}
-                      </strong>
-                      <div>{p.value}</div>
-                      <small>
-                        Source: {fact?.source.label ?? "Unavailable"}
-                      </small>
-                    </li>
-                  );
-                })}
-              </ol>
-              {task.missing.length > 0 && (
-                <details open>
-                  <summary>
-                    Needs your attention ({task.missing.length})
-                  </summary>
-                  <ul>
-                    {task.missing.map((s, i) => (
-                      <li key={i}>{s}</li>
-                    ))}
-                  </ul>
-                </details>
-              )}
-              <button
-                disabled={busy || !hasConfig() || !canPreview}
-                onClick={() =>
-                  run(async () => {
-                    const input = await request<{
-                      task: Task;
-                      snapshot: Snapshot;
-                      notes: Memory[];
-                    }>("model-input");
-                    const mappings = await withModel((signal) =>
-                      infer(
-                        input.snapshot,
-                        input.notes,
-                        showModelStatus,
-                        signal,
-                      ),
-                    );
-                    setTask(
-                      await request("model-plan", {
-                        taskId: input.task.id,
-                        epoch: input.task.epoch,
-                        mappings,
-                        snapshotToken: JSON.stringify(input.snapshot),
-                      }),
-                    );
-                    setConsent(false);
-                    setMessage("On-device suggestions ready for review.");
-                  })
-                }
-              >
-                Resolve ambiguous fields with local AI
-              </button>
-              <label className="consent">
-                <input
-                  type="checkbox"
-                  checked={consent}
-                  disabled={busy || !canPreview}
-                  onChange={(e) => setConsent(e.target.checked)}
-                />
-                I authorize these values to be shared with this website. It may
-                read them immediately, before Submit.
-              </label>
-              <button
-                className="primary"
-                disabled={
-                  busy || !consent || !task.proposals.length || !canPreview
-                }
-                onClick={apply}
-              >
-                Fill approved fields
-              </button>
-              <div className="actions">
-                <button onClick={pause}>Pause</button>
-                <button
-                  disabled={busy}
-                  onClick={() =>
-                    run(async () => {
-                      const r = await request<{
-                        restored: number;
-                        skipped: number;
-                        error?: string;
-                      }>("undo");
-                      if (r.error)
-                        throw new Error("Page changed. Undo unavailable.");
-                      await refresh();
-                      setConsent(false);
-                      setMessage(
-                        `Restored ${r.restored}; skipped ${r.skipped} changed fields. This cannot retract data already read by the website.`,
-                      );
-                    })
-                  }
-                >
-                  Undo last fill
-                </button>
-                <button
-                  disabled={busy}
-                  onClick={() =>
-                    run(async () => {
-                      setTask(await request<Task>("cancel"));
-                      setConsent(false);
-                      setMessage("Cancelled.");
-                    })
-                  }
-                >
-                  Cancel
-                </button>
-              </div>
             </>
           )}
+          <details>
+            <summary>Page access and finishing your form</summary>
+            <p>
+              {hasConfig()
+                ? "AI is optional. Basic matching and approved filling work without it."
+                : "AI is unavailable here. You can still add information, review matches and fill."}
+            </p>
+            <p>
+              Open the form tab and click the PaperBridge toolbar icon (or
+              Ctrl+Shift+Y) to grant access to that page. This does not require
+              AI, Hub or profile setup.
+            </p>
+            <p>
+              For another step, navigate manually in the same tab and website,
+              then use Continue on current page. Check the website and submit
+              there yourself. Undo last fill restores unchanged fields where
+              safe.
+            </p>
+          </details>
         </>
       )}
       {view === "Memory" && (
         <>
           <h2>Your local memory</h2>
-          <ManualFindings revisionKey={JSON.stringify({ notes, temporaryIds, linked: sync?.notes, conflicts: sync?.conflicts })} />
-          <ManualReview onRefresh={async () => { setConsent(false); await refresh(); }} />
-          <div className="actions">
+          <p>Save details you can check and reuse. Add one by hand, or import a document and review its sources.</p>
+          <div className="actions task-tools">
             <button onClick={() => setView("PDF")}>Fill a PDF</button>
             <button
               onClick={() => {
@@ -608,74 +711,123 @@ export function App() {
             >
               Add a fact
             </button>
-            <button onClick={() => setView("Task")}>Back to task</button>
+            <a href="#document-import-heading">Import a document</a>
+            <button onClick={returnToTask}>Back to task</button>
           </div>
-          <p>
-            Enter one fact quickly, or import below. After saving, return to
-            Task and recheck before filling.
-          </p>
+          <form className="fact-entry" onSubmit={(event) => {
+            event.preventDefault();
+            void saveFact();
+          }}>
+            <h3>Add a confirmed fact</h3>
+            <label>
+              Field
+              <select aria-label="Field" name="fact-field" value={key} onChange={(event) => setKey(event.target.value as Fact["key"])}>
+                {(Object.keys(factLabels) as Fact["key"][]).map((field) => (
+                  <option key={field} value={field}>{factLabels[field]}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Value
+              <input
+                name="fact-value"
+                ref={quickFactInput}
+                autoComplete="off"
+                spellCheck={key !== "email"}
+                type={key === "email" ? "email" : key === "enrollmentDate" ? "date" : "text"}
+                value={value}
+                maxLength={2000}
+                required
+                onChange={(event) => setValue(event.target.value)}
+              />
+            </label>
+            <label>
+              Whose information?
+              <select name="fact-subject" value={subject} onChange={(event) => setSubject(event.target.value as Fact["subject"])}>
+                <option value="self">Me</option>
+                <option value="other">Someone else</option>
+                <option value="example">Example only</option>
+              </select>
+            </label>
+            <label className="consent">
+              <input
+                type="checkbox"
+                checked={temporary}
+                disabled={!canUseTemporary && !temporary}
+                onChange={(event) => setTemporary(event.target.checked)}
+              />
+              Only this task
+            </label>
+            {!canUseTemporary && <p className="muted">Scan a form first to keep details for one task only.</p>}
+            <button type="submit" disabled={busy || !value.trim() || (temporary && !canUseTemporary)}>
+              {temporary ? "Confirm for this task" : "Confirm and remember"}
+            </button>
+          </form>
           <DocumentImport
             notes={notes}
             onSaved={async () => {
               await refresh();
               setConsent(false);
             }}
-            canUseTemporary={
-              !!task && !["cancelled", "done"].includes(task.status)
-            }
+            canUseTemporary={canUseTemporary}
           />
-          <FormKnowledge notes={usableNotes} />
+          <h3>Saved details</h3>
           <p>
             Only confirmed, current, non-sensitive facts about you are eligible.
             Conflicting facts require review.
           </p>
           <label>
             Search facts or sources
-            <input value={search} onChange={(e) => setSearch(e.target.value)} />
+            <input type="search" name="facts-search" value={search} onChange={(e) => setSearch(e.target.value)} />
           </label>
+          {!filtered.length && <p className="muted">{search ? "No details match this search." : "No details saved yet."}</p>}
           {filtered.map((n) => (
             <article key={n.id}>
-              {n.facts.map((f) => (
+              {n.facts.map((f) => {
+                const draftKey = JSON.stringify([n.id, f.id]);
+                const draft = edits[draftKey];
+                return (
                 <div key={f.id}>
-                  <strong>{f.key}</strong>
+                  <strong>{factLabels[f.key]}</strong>
                   <p>{f.value}</p>
                   <small>
-                    {f.subject} · {f.source.label}
+                    {temporaryIds.includes(n.id) ? "This task only" : "Saved on this device"}
+                    {f.subject !== "self" && (f.subject === "other" ? " · Someone else" : " · Example only")}
                   </small>
+                  <p className="fact-source"><strong>Source</strong> {f.source.label}</p>
                   {f.key === "status" && (f.context === admissionsStatus || f.validUntil) && (
                     <p>{f.context === admissionsStatus ? "Demo admissions application" : "General"}{f.validUntil && ` · Valid through ${f.validUntil}`}</p>
                   )}
                   <label>
-                    Edit value
+                    Edit {factLabels[f.key].toLowerCase()}
                     <input
                       aria-label={`Edit ${f.key}`}
-                      key={n.revision}
-                      defaultValue={f.value}
-                      onBlur={(e) => {
-                        if (e.target.value !== f.value)
-                          void run(async () => {
-                            await request("save", {
-                              note: {
-                                ...n,
-                                facts: n.facts.map((x) =>
-                                  x.id === f.id
-                                    ? { ...x, value: e.target.value, ...(x.key === "status" && {
-                                      source: { ...x.source, revision: x.source.revision + 1 },
-                                    }) }
-                                    : x,
-                                ),
-                              },
-                              expected: n.revision,
-                            });
-                            await refresh();
-                            setConsent(false);
-                            setMessage("Updated. Previous plans invalidated.");
-                          });
+                      name={`edit-${f.key}`}
+                      maxLength={2000}
+                      autoComplete="off"
+                      value={draft?.value ?? f.value}
+                      onChange={(e) => {
+                        const next = e.target.value;
+                        if (next === f.value) discardEdit(draftKey);
+                        else setEdits((current) => ({
+                          ...current,
+                          [draftKey]: { value: next, revision: current[draftKey]?.revision ?? n.revision },
+                        }));
                       }}
                     />
                   </label>
+                  {draft && (
+                    <div className="actions">
+                      <button disabled={busy || !draft.value.trim() || draft.value.trim() === f.value}
+                        aria-label={`Save changes to ${factLabels[f.key].toLowerCase()}`} onClick={() => void saveEdit(n, f)}>
+                        Save changes
+                      </button>
+                      <button onClick={() => discardEdit(draftKey)}>Cancel edit</button>
+                    </div>
+                  )}
                 </div>
-              ))}
+                );
+              })}
               {hubBuild && sync && !temporaryIds.includes(n.id) && (
                 <HubMemory note={n} sync={sync} busy={busy} onApprove={(connectionId) => {
                   void run(async () => {
@@ -684,23 +836,22 @@ export function App() {
                   });
                 }} />
               )}
-              <button
-                disabled={busy}
-                onClick={() =>
-                  run(async () => {
-                    await request("forget", { id: n.id, revision: n.revision });
-                    await refresh();
-                    setConsent(false);
-                    setMessage(
-                      sync?.notes[n.id]?.approved
-                        ? "Deleted locally. Hub deletion is queued."
-                        : "Deleted locally.",
-                    );
-                  })
-                }
-              >
-                Forget this note
-              </button>
+              {forgettingId === n.id ? (
+                <div className="next-step" role="group" aria-label="Confirm forgetting this note">
+                  <p>Remove {n.facts.length === 1 ? "this detail" : `all ${n.facts.length} details in this note`} from Memory?{sync?.notes[n.id]?.approved ? " A deletion will also be queued for your Hub." : ""}</p>
+                  <div className="actions">
+                    <button disabled={busy} onClick={() => run(async () => {
+                      await request("forget", { id: n.id, revision: n.revision });
+                      setForgettingId(undefined);
+                      n.facts.forEach((fact) => discardEdit(JSON.stringify([n.id, fact.id])));
+                      setConsent(false);
+                      await refresh();
+                      setMessage(sync?.notes[n.id]?.approved ? "Deleted locally. Hub deletion is queued." : "Deleted locally.");
+                    })}>Delete note</button>
+                    <button onClick={() => setForgettingId(undefined)}>Keep note</button>
+                  </div>
+                </div>
+              ) : <button disabled={busy} onClick={() => setForgettingId(n.id)}>Forget this note</button>}
             </article>
           ))}
           {hubBuild && sync?.conflicts.filter((conflict) => !notes.some((note) => note.id === conflict.noteId)).map((conflict) =>
@@ -711,57 +862,9 @@ export function App() {
             <HubConflict key={JSON.stringify([entry.connectionId, entry.noteId])}
               conflict={{ ...entry, reason: "remote-edit" }} canReview tombstone />
           ))}
-          <h3>Add a confirmed fact</h3>
-          <label>
-            Field
-            <select
-              aria-label="Field"
-              value={key}
-              onChange={(e) => setKey(e.target.value as Fact["key"])}
-            >
-              {[
-                "name",
-                "email",
-                "school",
-                "major",
-                "enrollmentDate",
-                "status",
-              ].map((k) => (
-                <option key={k}>{k}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Value
-            <input
-              ref={quickFactInput}
-              value={value}
-              maxLength={2000}
-              onChange={(e) => setValue(e.target.value)}
-            />
-          </label>
-          <label>
-            Whose information?
-            <select
-              value={subject}
-              onChange={(e) => setSubject(e.target.value as Fact["subject"])}
-            >
-              <option value="self">Me</option>
-              <option value="other">Someone else</option>
-              <option value="example">Example only</option>
-            </select>
-          </label>
-          <label className="consent">
-            <input
-              type="checkbox"
-              checked={temporary}
-              onChange={(e) => setTemporary(e.target.checked)}
-            />
-            Only this task (scan first; cleared on restart or cancellation)
-          </label>
-          <button disabled={busy} onClick={saveFact}>
-            {temporary ? "Confirm for this task" : "Confirm and remember"}
-          </button>
+          <ManualFindings revisionKey={JSON.stringify({ notes, temporaryIds, linked: sync?.notes, conflicts: sync?.conflicts })} />
+          <ManualReview onRefresh={async () => { setConsent(false); await refresh(); }} />
+          <FormKnowledge notes={usableNotes} />
           <details>
             <summary>Synthetic demonstration data</summary>
             <p>
@@ -791,7 +894,7 @@ export function App() {
       )}
       {view === "PDF" && (
         <>
-          <button onClick={() => setView("Task")}>Back to task</button>
+          <button onClick={returnToTask}>Back to task</button>
           <FillablePdf notes={usableNotes} onRefresh={refresh} />
         </>
       )}
@@ -852,19 +955,23 @@ export function App() {
             Clear removes local memory and tasks and turns off Hub sync. Copies
             already sent to the Hub, other devices or websites remain there.
           </p>
-          <button
-            disabled={busy}
-            onClick={() =>
-              run(async () => {
-                await request("erase");
-                await refresh();
-                setConsent(false);
-                setMessage("Local memory and tasks cleared.");
-              })
-            }
-          >
-            Clear all local memory
-          </button>
+          {confirmErase ? (
+            <div className="next-step" role="group" aria-label="Confirm clearing local memory">
+              <p>Clear all details and tasks from this device?</p>
+              <div className="actions">
+                <button disabled={busy} onClick={() => run(async () => {
+                  await request("erase");
+                  setConfirmErase(false);
+                  setEdits({});
+                  setForgettingId(undefined);
+                  setConsent(false);
+                  await refresh();
+                  setMessage("Local memory and tasks cleared.");
+                })}>Clear memory and tasks</button>
+                <button onClick={() => setConfirmErase(false)}>Keep memory</button>
+              </div>
+            </div>
+          ) : <button disabled={busy} onClick={() => setConfirmErase(true)}>Clear all local memory</button>}
         </>
       )}
       <footer>
