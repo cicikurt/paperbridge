@@ -56,18 +56,18 @@ class HubDiagnosticActivity : Activity() {
             setSingleLine()
         }
         val token = EditText(this).apply {
-            hint = "临时凭证"
+            hint = "Temporary credential"
             setSingleLine()
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             isSaveEnabled = false
             importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
         }
-        status = TextView(this).apply { text = "尚未检查" }
+        status = TextView(this).apply { text = "Ready to check" }
         button = Button(this).apply {
-            text = "检查 Hub 连接"
+            text = "Check connection"
             setOnClickListener { check(address.text.toString().trim(), token.text.toString().trim()) }
         }
-        column.addView(TextView(this).apply { text = "Hub 连接诊断"; textSize = 22f })
+        column.addView(TextView(this).apply { text = "Sync connection diagnostics"; textSize = 22f })
         column.addView(address)
         column.addView(token)
         column.addView(button)
@@ -77,7 +77,7 @@ class HubDiagnosticActivity : Activity() {
     override fun onPause() {
         if (pending?.isActive == true) {
             pending?.cancel()
-            status.text = "本次检查已中止，可以重新检查"
+            status.text = "Check stopped. You can run it again."
             button.isEnabled = true
         }
         super.onPause()
@@ -87,16 +87,16 @@ class HubDiagnosticActivity : Activity() {
         val ip = Regex("""https://([0-9]{1,3}(?:\.[0-9]{1,3}){3}):8443""")
             .matchEntire(origin)?.groupValues?.get(1)
         if (ip == null || ip.split('.').any { it.toInt() > 255 || it != it.toInt().toString() }) {
-            status.text = "请输入 HTTPS 地址，例如 https://192.168.1.50:8443"
+            status.text = "Enter an HTTPS address, for example https://192.168.1.50:8443."
             return
         }
         button.isEnabled = false
-        status.text = "连接中…"
+        status.text = "Connecting…"
         val start = SystemClock.elapsedRealtime()
         pending = CoroutineScope(Dispatchers.Main).launch {
             val result = withTimeoutOrNull(6_000) {
                 withContext(Dispatchers.IO) { probe(origin, token) }
-            } ?: "连接超时"
+            } ?: "Connection timed out"
             currentCoroutineContext().ensureActive()
             status.text = "$result · ${SystemClock.elapsedRealtime() - start} ms"
             button.isEnabled = true
@@ -112,21 +112,21 @@ class HubDiagnosticActivity : Activity() {
             connection.useCaches = false
             if (token.isNotEmpty()) connection.setRequestProperty("Authorization", "Bearer $token")
             when (val http = connection.responseCode) {
-                401 -> "未认证（HTTP 401）"
+                401 -> "Could not authenticate (HTTP 401)"
                 200 -> {
                     val body = connection.inputStream.bufferedReader().use { it.readText() }
-                    if (JSONObject(body).opt("ok") == true) "已连接（HTTP 200）" else "响应异常（HTTP 200）"
+                    if (JSONObject(body).opt("ok") == true) "Connected (HTTP 200)" else "Unexpected response (HTTP 200)"
                 }
-                else -> "响应异常（HTTP $http）"
+                else -> "Unexpected response (HTTP $http)"
             }
         } catch (_: SSLException) {
-            "TLS 校验失败，请检查 Hub 证书和地址"
+            "Check the sync service’s TLS certificate and address."
         } catch (_: SocketTimeoutException) {
-            "连接超时"
+            "Connection timed out"
         } catch (_: IOException) {
-            "Hub 不可达，请检查网络"
+            "Could not reach the service. Check your network."
         } catch (_: JSONException) {
-            "响应异常（HTTP 200）"
+            "Unexpected response (HTTP 200)"
         } finally {
             connection.disconnect()
         }

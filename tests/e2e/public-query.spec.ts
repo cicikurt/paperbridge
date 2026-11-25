@@ -45,7 +45,7 @@ test("public catalog previews exact localized text and refuses unsupported queri
       "Explain how universities generally define current student enrollment status on public forms. Cite publicly available sources. Do not make an eligibility decision.",
     );
     await expect(
-      page.getByText(/Even a public question reveals your topic and intent/),
+      page.getByText(/The provider can see the question shown here/),
     ).toBeVisible();
     await language.selectOption("zh");
     await expect(prompt).toHaveText(
@@ -80,6 +80,7 @@ test("public catalog previews exact localized text and refuses unsupported queri
     await catalog.selectOption("demo-admissions:status-definition");
     await language.selectOption("en");
     await expect(prompt).toContainText("Do not make an eligibility decision.");
+    await page.getByText("Service details", { exact: true }).click();
     await expect(
       page.getByRole("button", { name: "Check App Check" }),
     ).toBeDisabled();

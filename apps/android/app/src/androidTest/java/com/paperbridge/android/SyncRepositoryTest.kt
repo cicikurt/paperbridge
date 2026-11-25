@@ -227,7 +227,7 @@ class SyncRepositoryTest {
                 assertEquals("restore", frozen.kind)
                 assertEquals(2L, frozen.operation.baseRevision)
                 assertEquals("Fictional new value", frozen.operation.memory.facts.single().value)
-                assertEquals("由用户确认", frozen.operation.memory.facts.single().source.label)
+                assertEquals("Entered and confirmed by you", frozen.operation.memory.facts.single().source.label)
                 assertTrue(sync.confirm(lease, frozen, receipt(frozen, 3)))
                 val local = MemoryRepository(db)
                 val restored = checkNotNull(local.get(deleted.id)).memory

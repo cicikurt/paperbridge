@@ -33,15 +33,17 @@ export function DocumentImport({
   const [selections, setSelections] = useState<ImportSelection[]>([]);
   const [subject, setSubject] = useState<Fact["subject"] | "">("");
   const [storage, setStorage] = useState<"" | "task" | "permanent">("");
-  const [message, setMessage] = useState(
-    "Choose automatic local extraction for your own document, or manually review a document or image.",
-  );
+  const [message, setMessage] = useState("");
   const [parsing, setParsing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [conflicts, setConflicts] = useState<ExtractedConflict[]>([]);
   const [vaultGeneration, setVaultGeneration] = useState<number>();
   const [statusContext, setStatusContext] = useState("general");
   const [statusUntil, setStatusUntil] = useState("");
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (document) heading.current?.focus();
+  }, [document]);
   const generation = useRef(0);
   const mounted = useRef(true);
   const abort = useRef<AbortController | undefined>(undefined);
@@ -82,8 +84,8 @@ export function DocumentImport({
       /\.(png|jpe?g)$/i.test(file.name);
     setMessage(
       image
-        ? "Recognizing English printed text locally. OCR can misread text; check every candidate against the image. No image data is sent to a server."
-        : "Parsing this PDF locally. No document data is sent to a model or server.",
+        ? "Reading the image on this device…"
+        : "Reading the PDF on this device…",
     );
     try {
       const generationAtStart = await request<number>("extraction-generation");
@@ -131,9 +133,7 @@ export function DocumentImport({
           selected: false,
         })),
       );
-      setMessage(
-        `${parsed.candidates.length} candidates found. Check each source and value; extraction is not a statement of accuracy.`,
-      );
+      setMessage("");
     } catch (error) {
       if (current === generation.current && mounted.current)
         setMessage(
@@ -153,7 +153,9 @@ export function DocumentImport({
       await onSaved();
     } catch {
       if (mounted.current)
-        setMessage((previous) => `${previous} Reopen Memory to refresh the list.`);
+        setMessage(
+          (previous) => `${previous} Reopen Memory to refresh the list.`,
+        );
     }
   }
   const scopedStatus = statusContext !== "general" || !!statusUntil;
@@ -161,15 +163,19 @@ export function DocumentImport({
     const result = await request<ExtractedSaveResult>("save-extraction", {
       note: {
         ...note,
-        facts: note.facts.map((fact) => fact.key === "status"
-          ? { ...fact, context: statusContext, validUntil: statusUntil }
-          : fact),
+        facts: note.facts.map((fact) =>
+          fact.key === "status"
+            ? { ...fact, context: statusContext, validUntil: statusUntil }
+            : fact,
+        ),
       },
       generation,
     });
     if (!mounted.current) return;
     setConflicts(result.conflicts);
-    setMessage(`Saved ${result.saved} new facts locally. ${result.conflicts.length ? "Review the conflicting values below." : "Matching facts already in Memory were skipped."}`);
+    setMessage(
+      `Saved ${result.saved} new facts locally. ${result.conflicts.length ? "Review the conflicting values below." : "Matching facts already in Memory were skipped."}`,
+    );
     await refreshSavedFacts();
   }
   async function resolve(group: ExtractedConflict, factId: string) {
@@ -223,9 +229,15 @@ export function DocumentImport({
     try {
       const note = confirmImportedFacts(document, selections, subject);
       if (scopedStatus && note.facts.some((fact) => fact.key === "status")) {
-        if (storage !== "permanent" || subject !== "self" || vaultGeneration === undefined ||
-            note.facts.some((fact) => fact.key !== "status"))
-          throw new Error("To use a status scope, select only your status facts and remember them locally.");
+        if (
+          storage !== "permanent" ||
+          subject !== "self" ||
+          vaultGeneration === undefined ||
+          note.facts.some((fact) => fact.key !== "status")
+        )
+          throw new Error(
+            "To use a status scope, select only your status facts and remember them locally.",
+          );
         await saveExtracted(note, vaultGeneration);
         if (mounted.current) {
           setDocument(undefined);
@@ -246,7 +258,7 @@ export function DocumentImport({
       setSelections([]);
       setMessage(
         storage === "task"
-          ? "Confirmed for this task only. Use Continue on current page to use these facts."
+          ? "Added to this task. Recheck the form to use this information."
           : "Selected facts and source excerpts saved locally. Rescan before filling.",
       );
       try {
@@ -270,57 +282,83 @@ export function DocumentImport({
   }
   return (
     <section aria-labelledby="document-import-heading">
-      <h3 id="document-import-heading">Import a document or image</h3>
-      <p>
-        Local text PDF extraction or PNG/JPEG OCR for English printed text.
-        Scanned PDFs, handwriting and other languages are not supported.
-        Automatic extraction saves facts supported by the text and asks about
-        conflicts. Blurred, rotated or complex layouts may produce incorrect or
-        missing text. The original file is not retained; confirmed facts keep
-        its fingerprint, page/line or image region and a source excerpt.
-      </p>
-      <details>
-        <summary>Current or historical student status</summary>
-        <p>Choose the purpose and last valid date only if you can verify them from the source. Expired status stays in Memory for reference.</p>
-        <label>
-          Student status purpose
-          <select value={statusContext} disabled={parsing || saving || !!conflicts.length} onChange={(event) => setStatusContext(event.target.value)}>
-            <option value="general">General</option>
-            <option value={admissionsStatus}>Demo admissions application</option>
-          </select>
-        </label>
-        <label>
-          Student status valid through
-          <input type="date" value={statusUntil} disabled={parsing || saving || !!conflicts.length} onChange={(event) => setStatusUntil(event.target.value)} />
-        </label>
-      </details>
-      <label>
-        Extract and save my document locally
-        <input
-          type="file"
-          accept="application/pdf,image/png,image/jpeg,.pdf,.png,.jpg,.jpeg"
-          disabled={saving}
-          onChange={(event) => {
-            const file = event.currentTarget.files?.[0];
-            event.currentTarget.value = "";
-            void chooseFile(file, true);
-          }}
-        />
-      </label>
-      <label>
-        Document or image file
-        <input
-          type="file"
-          accept="application/pdf,image/png,image/jpeg,.pdf,.png,.jpg,.jpeg"
-          disabled={saving}
-          onChange={(event) => {
-            const file = event.currentTarget.files?.[0];
-            event.currentTarget.value = "";
-            void chooseFile(file);
-          }}
-        />
-      </label>
-      <p aria-live="polite">{message}</p>
+      <h2 id="document-import-heading" ref={heading} tabIndex={-1}>
+        {document
+          ? document.kind === "image"
+            ? "Review photo details"
+            : "Review PDF details"
+          : conflicts.length
+            ? "Review conflicting values"
+            : "Add from a file"}
+      </h2>
+      {!document && !conflicts.length && (
+        <>
+          <p className="lede">
+            Choose a text PDF, PNG, or JPEG. Your original file stays where it
+            is.
+          </p>
+          <label>
+            Document or image file
+            <input
+              type="file"
+              accept="application/pdf,image/png,image/jpeg,.pdf,.png,.jpg,.jpeg"
+              disabled={saving}
+              onChange={(event) => {
+                const file = event.currentTarget.files?.[0];
+                event.currentTarget.value = "";
+                void chooseFile(file);
+              }}
+            />
+          </label>
+          <details>
+            <summary>Automatic import</summary>
+            <label>
+              Find and save information automatically
+              <input
+                type="file"
+                accept="application/pdf,image/png,image/jpeg,.pdf,.png,.jpg,.jpeg"
+                disabled={saving}
+                onChange={(event) => {
+                  const file = event.currentTarget.files?.[0];
+                  event.currentTarget.value = "";
+                  void chooseFile(file, true);
+                }}
+              />
+            </label>
+          </details>
+        </>
+      )}
+      {(!document ||
+        document.candidates.some((candidate) => candidate.key === "status")) &&
+        !conflicts.length && (
+          <details>
+            <summary>Student status options</summary>
+            <p>Set a purpose or expiry date if the source confirms it.</p>
+            <label>
+              Student status purpose
+              <select
+                value={statusContext}
+                disabled={parsing || saving}
+                onChange={(event) => setStatusContext(event.target.value)}
+              >
+                <option value="general">General</option>
+                <option value={admissionsStatus}>
+                  Demo admissions application
+                </option>
+              </select>
+            </label>
+            <label>
+              Student status valid through
+              <input
+                type="date"
+                value={statusUntil}
+                disabled={parsing || saving}
+                onChange={(event) => setStatusUntil(event.target.value)}
+              />
+            </label>
+          </details>
+        )}
+      {message && <p aria-live="polite">{message}</p>}
       {parsing && !saving && (
         <button
           onClick={() => {
@@ -379,9 +417,19 @@ export function DocumentImport({
         <>
           <p className="origin">
             {document.fileName}
-            <br />
-            SHA-256: {document.digest}
+            {document.kind !== "image" &&
+              ` · ${document.pages.length} ${document.pages.length === 1 ? "page" : "pages"}`}
           </p>
+          <details className="import-source">
+            <summary>File details</summary>
+            {document.kind !== "image" && (
+              <p>
+                PDF import reads text and skips images, handwriting,
+                attachments, and form fields.
+              </p>
+            )}
+            <p className="origin">SHA-256: {document.digest}</p>
+          </details>
           {document.kind === "image" ? (
             <>
               <p>
@@ -440,15 +488,14 @@ export function DocumentImport({
                 </figure>
               )}
             </>
-          ) : (
-            <p>{document.pages.length} pages inspected.</p>
-          )}
+          ) : null}
           {document.warnings.map((warning, index) => (
             <p className="warning" key={index}>
               {warning}
             </p>
           ))}
-          <ol className="suggestions">
+          {!document.candidates.length && <p>No labeled information found.</p>}
+          <ol className="suggestions import-candidates">
             {document.candidates.map((candidate) => {
               const row = selections.find(
                 (selection) => selection.id === candidate.id,
@@ -467,37 +514,37 @@ export function DocumentImport({
                 );
               return (
                 <li key={candidate.id}>
-                  <label className="consent">
+                  <label className="consent import-candidate">
                     <input
                       type="checkbox"
+                      aria-label={`Select ${candidate.key} from ${document.kind === "image" ? "image OCR" : `page ${candidate.pageNumber}`}, line ${candidate.line}`}
                       checked={row.selected}
                       disabled={saving}
                       onChange={(event) =>
                         update(candidate.id, { selected: event.target.checked })
                       }
                     />
-                    Select {candidate.key} from{" "}
-                    {document.kind === "image"
-                      ? "image OCR"
-                      : `page ${candidate.pageNumber}`}
-                    , line {candidate.line}
+                    <strong>
+                      {candidate.key === "enrollmentDate"
+                        ? "Enrollment date"
+                        : candidate.key}
+                    </strong>
                   </label>
-                  <label>
-                    Candidate value ({candidate.key})
-                    <input
-                      value={row.value}
-                      maxLength={2000}
-                      disabled={saving}
-                      onChange={(event) =>
-                        update(candidate.id, { value: event.target.value })
-                      }
-                    />
-                  </label>
-                  <small>
-                    {document.kind === "image" && candidate.bbox
-                      ? `Source: image region (${candidate.bbox.x0}, ${candidate.bbox.y0})–(${candidate.bbox.x1}, ${candidate.bbox.y1}) · OCR confidence ${candidate.confidence?.toFixed(1)}/100`
-                      : `Source: page ${candidate.pageNumber}, line ${candidate.line}`}
-                  </small>
+                  <input
+                    className="import-value"
+                    aria-label={`Candidate value (${candidate.key})`}
+                    value={row.value}
+                    maxLength={2000}
+                    disabled={saving}
+                    onChange={(event) =>
+                      update(candidate.id, { value: event.target.value })
+                    }
+                  />
+                  {document.kind !== "image" && (
+                    <small>
+                      Page {candidate.pageNumber} · line {candidate.line}
+                    </small>
+                  )}
                   {document.kind === "image" && candidate.bbox && (
                     <button
                       disabled={saving}
@@ -506,19 +553,17 @@ export function DocumentImport({
                       Show {candidate.key} source region
                     </button>
                   )}
-                  <blockquote>{candidate.excerpt}</blockquote>
+                  <p className="origin import-excerpt">{candidate.excerpt}</p>
                   {conflictsWithExisting && (
                     <p className="warning">
-                      This value differs from existing eligible information. If
-                      confirmed, both values are excluded from autofill until
-                      the conflict is resolved.
+                      Differs from a saved value. This field needs review before
+                      it can autofill.
                     </p>
                   )}
                   {candidate.conflict && (
                     <p className="warning">
-                      Conflicting values found in this document. Select only
-                      values you have verified; selected conflicting values
-                      cannot autofill.
+                      The file contains different values for this field.
+                      Autofill waits until you resolve the conflict.
                     </p>
                   )}
                 </li>
@@ -528,7 +573,7 @@ export function DocumentImport({
           {!!document.candidates.length && (
             <>
               <label>
-                Whose imported information?
+                Whose information?
                 <select
                   value={subject}
                   disabled={saving}
@@ -536,14 +581,14 @@ export function DocumentImport({
                     setSubject(event.target.value as Fact["subject"] | "")
                   }
                 >
-                  <option value="">Choose explicitly…</option>
+                  <option value="">Choose…</option>
                   <option value="self">My information</option>
                   <option value="other">Someone else's information</option>
                   <option value="example">Example only</option>
                 </select>
               </label>
               <label>
-                Keep confirmed facts
+                Where to save
                 <select
                   value={storage}
                   disabled={saving}
@@ -551,24 +596,15 @@ export function DocumentImport({
                     setStorage(event.target.value as typeof storage)
                   }
                 >
-                  <option value="">Choose explicitly…</option>
+                  <option value="">Choose…</option>
                   <option value="task" disabled={!canUseTemporary}>
                     Only this task
                   </option>
-                  <option value="permanent">Remember locally</option>
+                  <option value="permanent">This device</option>
                 </select>
               </label>
-              {!canUseTemporary && (
-                <p className="muted">
-                  Scan a form first to enable task-only facts.
-                </p>
-              )}
-              <p>
-                Confirm only values you checked. Differences from existing
-                confirmed facts are marked as conflicts and excluded from
-                autofill. Editing a value preserves its original source excerpt.
-              </p>
               <button
+                className="primary"
                 disabled={
                   saving ||
                   !subject ||
@@ -578,12 +614,12 @@ export function DocumentImport({
                 }
                 onClick={() => void confirm()}
               >
-                Confirm selected {document.kind === "image" ? "image" : "PDF"}{" "}
-                facts
+                Save selected details
               </button>
             </>
           )}
           <button
+            className="quiet"
             disabled={saving}
             onClick={() => {
               generation.current++;

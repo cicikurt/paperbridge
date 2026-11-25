@@ -5,11 +5,13 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,7 +22,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
@@ -34,7 +39,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -128,7 +136,7 @@ class MainActivity : ComponentActivity() {
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (_: Exception) {
-                message = "无法打开本机加密记忆。请先解锁设备。若设备密钥丢失，可输入此前保存的恢复码。"
+                message = "PaperBridge could not open your encrypted data. Unlock your device or enter your saved recovery code if the device key is lost."
             } finally {
                 busy = false
             }
@@ -149,20 +157,20 @@ class MainActivity : ComponentActivity() {
                 Column(Modifier.padding(insets).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     val shown = code
                     if (shown != null) {
-                        Text("保存恢复码", style = MaterialTheme.typography.titleLarge)
-                        Text("请与加密资料分开保管。只有恢复码而没有加密资料时，无法找回内容。")
+                        Text("Save your recovery code", style = MaterialTheme.typography.titleLarge)
+                        Text("Keep this code separate from your encrypted data. You need both to recover your information.")
                         Text(shown)
-                        Button(onClick = { code = null }) { Text("已保存恢复码") }
-                    } else if (busy) Text("正在核对加密记忆…")
+                        Button(onClick = { code = null }) { Text("I saved the code") }
+                    } else if (busy) Text("Checking encrypted data…")
                     else {
                         Text(message)
-                        OutlinedTextField(recovery, { recovery = it }, label = { Text("恢复码") },
+                        OutlinedTextField(recovery, { recovery = it }, label = { Text("Recovery code") },
                             singleLine = true, visualTransformation = PasswordVisualTransformation())
                         Button(onClick = {
                             val secret = recovery.trim().ifEmpty { null }
                             recovery = ""
                             scope.launch { prepare(secret) }
-                        }) { Text("重试打开") }
+                        }) { Text("Try again") }
                     }
                 }
             }
@@ -188,6 +196,10 @@ internal fun PaperBridgeScreen(
     showRecovery: (() -> Unit)? = null,
     openDiagnostics: () -> Unit,
 ) {
+    var adding by rememberSaveable { mutableStateOf(false) }
+    var automaticImport by rememberSaveable { mutableStateOf(false) }
+    var settingsSection by rememberSaveable { mutableStateOf("") }
+    var showDraft by rememberSaveable { mutableStateOf(false) }
     val state by model.state.collectAsStateWithLifecycle()
     val importState = imageModel?.state?.collectAsStateWithLifecycle()?.value
     val pdfState = if (Build.VERSION.SDK_INT >= 35) pdfModel?.state?.collectAsStateWithLifecycle()?.value else null
@@ -221,20 +233,37 @@ internal fun PaperBridgeScreen(
             if (Build.VERSION.SDK_INT >= 35) pdfModel?.leaveForeground()
         }
     }
-    MaterialTheme {
+    MaterialTheme(
+        colorScheme = if (isSystemInDarkTheme()) {
+            darkColorScheme(primary = Color(0xFF9FD3BB), onPrimary = Color(0xFF103E2E))
+        } else {
+            lightColorScheme(
+                primary = Color(0xFF225941),
+                surface = Color(0xFFF7F8F6),
+                background = Color(0xFFF7F8F6),
+                onSurface = Color(0xFF202723),
+            )
+        },
+    ) {
         Scaffold { insets ->
             Column(Modifier.fillMaxSize().padding(insets).imePadding()) {
                 Text(
-                    "PaperBridge",
-                    style = MaterialTheme.typography.headlineSmall,
+                    stringResource(R.string.app_name),
+                    style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
                 )
                 TabRow(selectedTabIndex = state.page.ordinal) {
                     for (page in TaskPage.entries) {
                         Tab(
                             selected = state.page == page,
-                            onClick = { model.select(page) },
-                            text = { Text(page.label) },
+                            onClick = {
+                                if (state.page != page) {
+                                    if (page == TaskPage.MEMORY) adding = false
+                                    if (page == TaskPage.SETTINGS) settingsSection = ""
+                                    model.select(page)
+                                }
+                            },
+                            text = { Text(stringResource(page.label)) },
                         )
                     }
                 }
@@ -245,16 +274,78 @@ internal fun PaperBridgeScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     when (state.page) {
-                        TaskPage.TASK -> TaskContent(state, model, verifyPdfSource)
+                        TaskPage.TASK -> {
+                            Text("Get ready to fill a form", style = MaterialTheme.typography.headlineMedium)
+                            Text("Save information from a photo or PDF to use when filling forms.")
+                            Button(
+                                onClick = {
+                                    adding = true
+                                    model.select(TaskPage.MEMORY)
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                            ) { Text(stringResource(R.string.add_information)) }
+                            if (pdfModel != null && pdfState != null) {
+                                OutlinedButton(
+                                    onClick = {
+                                        adding = false
+                                        model.select(TaskPage.MEMORY)
+                                        if (pdfState.phase == PdfPhase.IDLE &&
+                                            (importState == null || importState.phase == ImportPhase.IDLE)
+                                        ) {
+                                            pickPdf(PdfMode.FILL, null)
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) { Text(stringResource(R.string.fill_pdf)) }
+                            }
+                            ManualTaskContent(state, model, verifyPdfSource) {
+                                adding = true
+                                model.select(TaskPage.MEMORY)
+                            }
+                        }
                         TaskPage.MEMORY -> {
                             val pdfIdle = pdfState == null || pdfState.phase == PdfPhase.IDLE
                             val imageIdle = importState == null || importState.phase == ImportPhase.IDLE
-                            val currentFacts = memoryModel.state.collectAsStateWithLifecycle().value.entries.map { it.fact }.toSet()
-                            if (imageIdle && pdfIdle) {
-                                ImportedFacts("本次图片导入已保存", importState?.savedFacts.orEmpty().filter { it in currentFacts })
+                            val memoryState by memoryModel.state.collectAsStateWithLifecycle()
+                            val editing = memoryState.editor != null
+                            val showSavedInfo = imageIdle && (pdfIdle && !adding || pdfState?.showMemory == true)
+                            val currentFacts = memoryState.entries.map { it.fact }.toSet()
+                            val imageResults = importState?.savedFacts.orEmpty().filter { it in currentFacts }
+                            val pdfResults = pdfState?.savedFacts.orEmpty().filter { it in currentFacts }
+                            BackHandler(adding && imageIdle && pdfIdle) { adding = false }
+                            if (showSavedInfo && !editing) {
+                                SavedInfoHeader(showDraft, { showDraft = !showDraft }, !memoryState.busy) {
+                                    memoryModel.erase { model.endManualTask(); syncModel?.cancelSync() }
+                                }
+                                if (showDraft) {
+                                    OutlinedTextField(
+                                        value = state.draft,
+                                        onValueChange = model::editDraft,
+                                        label = { Text("Draft text") },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        minLines = 3,
+                                        maxLines = 6,
+                                    )
+                                }
                             }
-                            if (Build.VERSION.SDK_INT >= 35 && pdfModel != null && pdfState != null && imageIdle) {
-                                PdfContent(pdfModel, pdfState, model, state.manualTask, pickPdf, saveAs = {
+                            if (imageIdle && pdfIdle && !editing) {
+                                if (adding) {
+                                    Text(stringResource(R.string.add_information), style = MaterialTheme.typography.headlineMedium)
+                                    Text("Choose a photo or PDF, or enter details yourself.")
+                                } else {
+                                    Button(
+                                        onClick = { adding = true },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) { Text(stringResource(R.string.add_information)) }
+                                }
+                                ImportedFacts("Saved from a photo · ${imageResults.size}", imageResults)
+                                ImportedFacts("Saved from a PDF · ${pdfResults.size}", pdfResults, verifyPdfSource)
+                                if ((imageResults.isNotEmpty() || pdfResults.isNotEmpty()) && pdfModel != null) {
+                                    TextButton(onClick = { pickPdf(PdfMode.FILL, null) }) { Text(stringResource(R.string.fill_pdf)) }
+                                }
+                            }
+                            if (Build.VERSION.SDK_INT >= 35 && pdfModel != null && pdfState != null && !pdfIdle && imageIdle) {
+                                PdfContent(pdfModel, pdfState, model, state.manualTask, saveAs = {
                                     pdfModel.beginSaveAs()?.let { filename ->
                                         try {
                                             pdfSave.launch(filename)
@@ -262,45 +353,88 @@ internal fun PaperBridgeScreen(
                                             pdfModel.pickerUnavailable()
                                         }
                                     }
-                                }, importedFacts = pdfState.savedFacts.filter { it in currentFacts }) { scope.launch { scroll.animateScrollTo(0) } }
-                            } else if (Build.VERSION.SDK_INT < 35 && imageIdle) {
-                                Text("PDF 文字和填写需要 Android 15 或更高版本。")
+                                }) { scope.launch { scroll.animateScrollTo(0) } }
                             }
-                            if (imageModel != null && importState != null && pdfIdle) {
-                                ImageImportContent(imageModel, importState, state.manualTask, model) {
+                            if (imageModel != null && importState != null && pdfIdle && (adding || !imageIdle)) {
+                                ImageImportContent(imageModel, importState, state.manualTask, model, automaticImport) {
                                     scope.launch { scroll.animateScrollTo(0) }
                                 }
                             }
-                            if (imageIdle && (pdfIdle || pdfState.showMemory)) {
-                                MemoryContent(memoryModel, state.manualTask, model::addManualFact,
-                                    { model.endManualTask(); syncModel?.cancelSync() }, syncModel, verifyPdfSource)
-                                Text("临时草稿", style = MaterialTheme.typography.titleLarge)
-                                Text("草稿仅保留在当前运行的应用中。")
-                                OutlinedTextField(
-                                    value = state.draft,
-                                    onValueChange = model::editDraft,
-                                    label = { Text("草稿内容") },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    minLines = 3,
-                                    maxLines = 6,
-                                )
+                            if (adding && imageIdle && pdfIdle) {
+                                if (pdfModel != null) {
+                                    OutlinedButton(
+                                        onClick = { pickPdf(PdfMode.IMPORT, null) },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) { Text("Choose a PDF") }
+                                    if (automaticImport) {
+                                        TextButton(onClick = { pickPdf(PdfMode.AUTO_IMPORT, null) }) {
+                                            Text("Find and save details from a PDF")
+                                        }
+                                    }
+                                } else if (Build.VERSION.SDK_INT < 35) {
+                                    Text("PDF tools require Android 15 or later.")
+                                }
+                                TextButton(onClick = {
+                                    adding = false
+                                    memoryModel.edit()
+                                    scope.launch { scroll.scrollTo(0) }
+                                }) { Text("Enter by hand") }
+                                if (imageModel != null || pdfModel != null) {
+                                    TextButton(onClick = { automaticImport = !automaticImport }) {
+                                        Text(if (automaticImport) "Hide automatic import options" else "Automatic import options")
+                                    }
+                                }
+                                TextButton(onClick = { adding = false }) { Text("Back to saved info") }
+                            }
+                            if (showSavedInfo) {
+                                MemoryContent(memoryModel, state.manualTask, model::addManualFact, syncModel, verifyPdfSource)
                             }
                         }
                         TaskPage.SETTINGS -> {
-                            if (syncModel != null) HubSettings(syncModel)
-                            if (showRecovery != null) TextButton(onClick = showRecovery) { Text("查看本机恢复码") }
-                            Text("端侧模型", style = MaterialTheme.typography.titleLarge)
-                            Text(state.capability.label)
-                            state.downloadProgress?.let { Text(it) }
-                            Button(onClick = model::checkModel, enabled = state.canCheck) {
-                                Text("检查模型")
-                            }
-                            if (state.capability == ModelStatus.DOWNLOADABLE) {
-                                Button(onClick = model::downloadModel, enabled = state.canCheck) {
-                                    Text("下载模型")
+                            when (settingsSection) {
+                                "sync" -> if (syncModel != null) {
+                                    BackHandler { settingsSection = "" }
+                                    TextButton(onClick = { settingsSection = "" }) { Text(stringResource(R.string.back_to_settings)) }
+                                    HubSettings(syncModel)
+                                }
+                                "model" -> {
+                                    BackHandler { settingsSection = "" }
+                                    TextButton(onClick = { settingsSection = "" }) { Text(stringResource(R.string.back_to_settings)) }
+                                    Text(stringResource(R.string.automatic_suggestions), style = MaterialTheme.typography.headlineMedium)
+                                    Text(state.capability.label)
+                                    state.downloadProgress?.let { Text(it) }
+                                    Button(onClick = model::checkModel, enabled = state.canCheck) {
+                                        Text("Check availability")
+                                    }
+                                    if (state.capability == ModelStatus.DOWNLOADABLE) {
+                                        Button(onClick = model::downloadModel, enabled = state.canCheck) {
+                                            Text("Download model")
+                                        }
+                                    }
+                                    TextButton(onClick = openDiagnostics, enabled = !state.sdkBusy) {
+                                        Text("Open diagnostics")
+                                    }
+                                    TextExtraction(state, model) {
+                                        adding = false
+                                        showDraft = true
+                                        model.select(TaskPage.MEMORY)
+                                    }
+                                }
+                                else -> {
+                                    Text(stringResource(R.string.settings), style = MaterialTheme.typography.headlineMedium)
+                                    if (syncModel != null) {
+                                        OutlinedButton(
+                                            onClick = { settingsSection = "sync" },
+                                            modifier = Modifier.fillMaxWidth(),
+                                        ) { Text(stringResource(R.string.device_sync)) }
+                                    }
+                                    OutlinedButton(
+                                        onClick = { settingsSection = "model" },
+                                        modifier = Modifier.fillMaxWidth(),
+                                    ) { Text(stringResource(R.string.automatic_suggestions)) }
+                                    if (showRecovery != null) TextButton(onClick = showRecovery) { Text("View recovery code") }
                                 }
                             }
-                            Button(onClick = openDiagnostics, enabled = !state.sdkBusy) { Text("打开模型诊断") }
                         }
                     }
                 }
@@ -310,66 +444,73 @@ internal fun PaperBridgeScreen(
 }
 
 @Composable
-private fun TaskContent(state: TaskUiState, model: TaskViewModel, verifyPdfSource: ((PdfLocation) -> Unit)?) {
+private fun TextExtraction(state: TaskUiState, model: TaskViewModel, openManual: () -> Unit) {
     val focus = LocalFocusManager.current
-    Text("从短文提取地点", style = MaterialTheme.typography.titleLarge)
+    Text("Find a place in a short text", style = MaterialTheme.typography.titleLarge)
     OutlinedTextField(
         value = state.input,
         onValueChange = model::editInput,
-        label = { Text("任务文本") },
+        label = { Text("Text to check") },
         modifier = Modifier.fillMaxWidth(),
         minLines = 2,
         maxLines = 4,
         readOnly = state.phase == TaskPhase.RUNNING,
     )
-    Text(state.capability.label)
     when (state.phase) {
-        TaskPhase.IDLE -> Text("空闲")
-        TaskPhase.RUNNING -> Text("正在端侧提取…")
-        TaskPhase.CANCELLED -> Text("已取消")
-        TaskPhase.INTERRUPTED -> Text("已中断")
+        TaskPhase.IDLE -> Unit
+        TaskPhase.RUNNING -> Text("Checking on this device…")
+        TaskPhase.CANCELLED -> Text("Cancelled")
+        TaskPhase.INTERRUPTED -> Text("Interrupted")
         TaskPhase.FINISHED -> state.result?.let { result ->
             Text(result.message)
             result.suggestion?.let { Text(it, style = MaterialTheme.typography.titleMedium) }
             if (result.outcome == Outcome.success) {
-                Text("来源 ${result.source} · ${result.elapsedMs} ms")
-                Text("模型 ${result.modelVersion ?: "未能读取"}")
+                Text("Source ${result.source} · ${result.elapsedMs} ms")
+                Text("Model ${result.modelVersion ?: "Unknown"}")
             }
         }
     }
     if (state.phase == TaskPhase.RUNNING) {
-        Button(onClick = model::cancel) { Text("取消") }
+        Button(onClick = model::cancel) { Text("Cancel") }
     } else {
-        if (state.sdkBusy) Text("端侧模型正在收尾，请稍后重试。")
+        if (state.sdkBusy) Text("Automatic suggestions are finishing. Try again in a moment.")
         Button(
             onClick = {
                 focus.clearFocus()
                 model.start()
             },
             enabled = state.canStart,
-        ) { Text("开始端侧提取") }
+        ) { Text("Check text") }
     }
-    Button(onClick = { model.select(TaskPage.MEMORY) }) { Text("继续手动编辑") }
+    TextButton(onClick = openManual) { Text("Edit by hand") }
+}
+
+@Composable
+private fun ManualTaskContent(
+    state: TaskUiState,
+    model: TaskViewModel,
+    verifyPdfSource: ((PdfLocation) -> Unit)?,
+    addInformation: () -> Unit,
+) {
     val manual = state.manualTask
     if (manual == null) {
-        Button(onClick = model::beginManualTask) { Text("开始手动任务") }
+        TextButton(onClick = model::beginManualTask) { Text("Start a temporary task") }
     } else {
-        Text("手动任务进行中", style = MaterialTheme.typography.titleMedium)
-        Text("仅本次资料")
-        if (manual.facts.isEmpty()) Text("尚无仅本次资料")
+        Text("Temporary task in progress", style = MaterialTheme.typography.titleMedium)
+        Text("For this task only")
+        if (manual.facts.isEmpty()) Text("Nothing added to this task yet.")
         var source by remember(manual.id) { mutableStateOf<Source?>(null) }
         for (fact in manual.facts) {
             Text("${fact.key.label} · ${fact.value}")
             if (fact.source.id.startsWith("image:") || fact.source.pdfLocation() != null) {
-                TextButton(onClick = { source = fact.source }) { Text("来源详情") }
+                TextButton(onClick = { source = fact.source }) { Text(stringResource(R.string.view_source)) }
             }
         }
         source?.let { selected ->
             SourceDetails(selected, null, verifyPdfSource) { source = null }
         }
-        Button(onClick = { model.select(TaskPage.MEMORY) }) { Text("添加仅本次资料") }
-        Button(onClick = model::endManualTask) { Text("结束手动任务") }
-        Button(onClick = model::endManualTask) { Text("取消手动任务") }
-        Button(onClick = model::beginManualTask) { Text("开始新手动任务") }
+        OutlinedButton(onClick = addInformation) { Text("Add to this task") }
+        TextButton(onClick = model::endManualTask) { Text("End task") }
+        TextButton(onClick = model::beginManualTask) { Text("Start a new task") }
     }
 }

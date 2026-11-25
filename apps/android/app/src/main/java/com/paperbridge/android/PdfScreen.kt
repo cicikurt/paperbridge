@@ -4,25 +4,37 @@ import androidx.activity.compose.BackHandler
 import androidx.annotation.RequiresApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 @RequiresApi(35)
@@ -32,68 +44,158 @@ internal fun PdfContent(
     state: PdfState,
     taskModel: TaskViewModel,
     manualTask: ManualTask?,
-    pick: (PdfMode, PdfLocation?) -> Unit,
     saveAs: () -> Unit,
-    importedFacts: List<Fact>,
     scrollToPreview: () -> Unit,
 ) {
     val focus = LocalFocusManager.current
     state.message?.let { Text(it) }
     when (state.phase) {
-        PdfPhase.IDLE -> {
-            ImportedFacts("本次 PDF 导入已保存", importedFacts) { pick(PdfMode.SOURCE, it) }
-            Button(onClick = { pick(PdfMode.FILL, null) }) { Text("填写 PDF 副本") }
-            Button(onClick = { pick(PdfMode.AUTO_IMPORT, null) }) { Text("从本人 PDF 提取并保存到本机") }
-            TextButton(onClick = { pick(PdfMode.IMPORT, null) }) { Text("导入 PDF 文字") }
-        }
-        PdfPhase.PICK -> Text("等待系统选择 PDF…")
-        PdfPhase.SAVE_AS -> Text("等待选择副本保存位置…")
+        PdfPhase.IDLE -> Unit
+        PdfPhase.PICK -> Text("Waiting for a PDF…")
+        PdfPhase.SAVE_AS -> Text("Waiting for a save location…")
         PdfPhase.BUSY -> {
-            Text("正在设备上处理 PDF…")
-            TextButton(onClick = model::cancel) { Text("取消 PDF 操作") }
+            Text("Processing the PDF on this device…")
+            TextButton(onClick = model::cancel) { Text("Cancel PDF operation") }
         }
         PdfPhase.READY -> {
-            Text("私有副本已核对。请选择新的保存位置。")
-            Button(onClick = saveAs) { Text("选择副本保存位置") }
-            TextButton(onClick = model::cancel) { Text("取消 PDF 操作") }
+            PdfHeading("PDF copy ready")
+            Button(onClick = saveAs) { Text("Save a filled copy") }
+            TextButton(onClick = model::cancel) { Text("Cancel PDF operation") }
+        }
+        PdfPhase.DONE -> {
+            BackHandler(onBack = model::cancel)
+            PdfHeading("Filled PDF copy saved")
+            Text("Open the copy from the folder you chose to check it before using it.")
+            Button(onClick = model::cancel) { Text("Done") }
+            TextButton(onClick = model::resumeForm) { Text("Edit fields") }
         }
         PdfPhase.REVIEW -> {
             val review = state.review ?: return
             if (state.showMemory) {
-                Button(onClick = model::resumeForm) { Text("继续填写 PDF") }
-                TextButton(onClick = model::cancel) { Text("关闭 PDF") }
+                Button(onClick = model::resumeForm) { Text("Continue filling the PDF") }
+                TextButton(onClick = model::cancel) { Text("Close PDF") }
                 return
             }
-            BackHandler(onBack = model::cancel)
+            val preview = state.page
+            val reviewingImport = state.mode == PdfMode.IMPORT
+            val back = if (preview != null && reviewingImport) model::closePage else model::cancel
+            BackHandler(onBack = back)
+            val show: (Int) -> Unit = { page ->
+                focus.clearFocus()
+                model.showPage(page)
+                scrollToPreview()
+            }
+            if (preview != null) {
+                PdfBack(if (reviewingImport) "Back to review" else "Close preview", back)
+                PdfOriginalPage(review, preview, show)
+                return
+            }
+            PdfBack("Close PDF", back)
             if (state.conflicts.isNotEmpty()) {
+                PdfHeading("Review conflicting details")
                 ImportConflictReview(state.conflicts, true, model::resolveImport)
-                TextButton(onClick = model::cancel) { Text("关闭冲突审阅") }
                 return
             }
             key(review.input.digest) {
-                Text(review.input.name, style = MaterialTheme.typography.titleLarge)
-                Text("SHA-256 ${review.input.digest}")
-                state.page?.let { preview ->
-                    val image = remember(preview) { preview.bitmap.asImageBitmap() }
-                    Text("原件预览 · 第 ${preview.page} 页")
-                    Image(image, contentDescription = "PDF 原件第 ${preview.page} 页",
-                        modifier = Modifier.fillMaxWidth().heightIn(max = 440.dp), contentScale = ContentScale.Fit)
+                when {
+                    reviewingImport && review.text != null ->
+                        PdfImportReview(review.input.name, review.text, state, manualTask, model, taskModel, show)
+                    review.form != null ->
+                        PdfFormReview(review.input.name, review.form, state, model)
                 }
-                val show: (Int) -> Unit = { page ->
-                    focus.clearFocus()
-                    model.showPage(page)
-                    scrollToPreview()
-                }
-                if (state.mode == PdfMode.IMPORT && review.text != null) {
-                    PdfImportReview(review, state, manualTask, model, taskModel, show)
-                }
-                review.form?.let { form -> PdfFormReview(form, state, model) }
-                val location = state.location ?: state.page?.let { PdfLocation(review.input.digest, it.page) }
-                if (location != null) {
-                    TextButton(onClick = { pick(PdfMode.SOURCE, location) }) { Text("重选并核对同一原件") }
-                }
-                TextButton(onClick = model::cancel) { Text("关闭 PDF") }
             }
+        }
+    }
+}
+
+@Composable
+private fun PdfHeading(title: String) {
+    Text(
+        title,
+        style = MaterialTheme.typography.headlineMedium,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.semantics { heading() },
+    )
+}
+
+@Composable
+private fun PdfBack(label: String, onClick: () -> Unit) {
+    TextButton(onClick = onClick, contentPadding = PaddingValues(horizontal = 0.dp)) {
+        Text(label)
+    }
+}
+
+@Composable
+private fun PdfMetadata(text: String) {
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun PdfCard(content: @Composable ColumnScope.() -> Unit) {
+    OutlinedCard(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLowest),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            content = content,
+        )
+    }
+}
+
+@Composable
+private fun PdfSelection(
+    label: String,
+    description: String,
+    selected: Boolean,
+    enabled: Boolean = true,
+    emphasized: Boolean = false,
+    onChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .toggleable(value = selected, enabled = enabled, role = Role.Checkbox, onValueChange = onChange)
+            .semantics { contentDescription = description },
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Checkbox(selected, onCheckedChange = null, enabled = enabled)
+        Text(
+            label,
+            style = if (emphasized) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
+            fontWeight = if (emphasized) FontWeight.SemiBold else null,
+            color = if (enabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun PdfOriginalPage(review: PdfReview, preview: PdfPagePreview, showPage: (Int) -> Unit) {
+    val pageCount = review.text?.pageCount
+    val bitmap = preview.bitmap
+    val image = remember(bitmap) { bitmap.asImageBitmap() }
+    PdfHeading("Original PDF")
+    PdfMetadata(review.input.name)
+    Text(
+        if (pageCount == null) "Page ${preview.page}" else "Page ${preview.page} of $pageCount",
+        style = MaterialTheme.typography.titleMedium,
+    )
+    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val height = (maxWidth / (bitmap.width.toFloat() / bitmap.height)).coerceAtMost(540.dp)
+            Image(
+                image,
+                contentDescription = "Original PDF, page ${preview.page}",
+                modifier = Modifier.fillMaxWidth().height(height),
+                contentScale = ContentScale.Fit,
+            )
+        }
+    }
+    if (pageCount != null && pageCount > 1) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            TextButton(enabled = preview.page > 1, onClick = { showPage(preview.page - 1) }) { Text("Previous page") }
+            TextButton(enabled = preview.page < pageCount, onClick = { showPage(preview.page + 1) }) { Text("Next page") }
         }
     }
 }
@@ -101,91 +203,107 @@ internal fun PdfContent(
 @RequiresApi(35)
 @Composable
 private fun PdfImportReview(
-    review: PdfReview,
+    filename: String,
+    text: PdfText,
     state: PdfState,
     manualTask: ManualTask?,
     model: PdfViewModel,
     taskModel: TaskViewModel,
     showPage: (Int) -> Unit,
 ) {
-    val text = requireNotNull(review.text)
     val focus = LocalFocusManager.current
-    Text("核对 PDF 事实 · 共 ${text.pageCount} 页", style = MaterialTheme.typography.titleMedium)
-    Text("请对照原件核对提取行。扫描页可改用图片识别或手动录入。")
+    val pages = if (text.pageCount == 1) "page" else "pages"
+    PdfHeading("Review PDF details")
+    PdfMetadata("$filename · ${text.pageCount} $pages")
     if (text.emptyPages.isNotEmpty()) {
-        Text("第 ${text.emptyPages.joinToString("、")} 页没有可提取文字，可能为空白或扫描页。")
+        val label = if (text.emptyPages.size == 1) "page" else "pages"
+        Text("No text found on $label ${text.emptyPages.joinToString(", ")}.")
     }
-    MemoryChoice("查看原件页", state.page?.page, (1..text.pageCount).toList(), { "第 $it 页" }, true, showPage)
     if (text.candidates.isEmpty()) {
-        Text("未发现支持的「标签：值」事实。")
+        Text("No labeled details found.")
+        TextButton(onClick = { showPage(1) }) { Text("View original PDF") }
         return
     }
     for ((index, candidate) in text.candidates.withIndex()) {
-        HorizontalDivider()
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Checkbox(candidate.selected, onCheckedChange = { selected -> model.changeCandidate(index) { it.copy(selected = selected) } },
-                modifier = Modifier.semantics { contentDescription = "勾选 PDF ${candidate.key.label}" })
-            TextButton(onClick = { showPage(candidate.page) }) { Text("定位第 ${candidate.page} 页") }
+        PdfCard {
+            PdfSelection(candidate.key.label, "Select PDF ${candidate.key.label}", candidate.selected, emphasized = true) { selected ->
+                model.changeCandidate(index) { it.copy(selected = selected) }
+            }
+            OutlinedTextField(
+                candidate.value,
+                onValueChange = { value -> model.changeCandidate(index) { it.copy(value = value) } },
+                label = { Text("Value to save") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+            )
+            PdfMetadata(candidate.excerpt)
+            TextButton(
+                onClick = { showPage(candidate.page) },
+                contentPadding = PaddingValues(horizontal = 0.dp),
+            ) { Text("View page ${candidate.page} · line ${candidate.line}") }
         }
-        Text("第 ${candidate.page} 页 · 提取第 ${candidate.line} 行 · ${candidate.excerpt}")
-        if (candidate.original != candidate.value.trim()) Text("值经修正")
-        OutlinedTextField(candidate.value, onValueChange = { value -> model.changeCandidate(index) { it.copy(value = value) } },
-            label = { Text("PDF ${candidate.key.label}候选值") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        MemoryChoice("主体", state.subject, Subject.entries, Subject::label, true, model::chooseSubject)
-        MemoryChoice("保存范围", state.scope, ImageScope.entries, ImageScope::label, true) { model.chooseScope(it, manualTask) }
+    MemoryChoice("Whose information?", state.subject, Subject.entries, Subject::label, true, model::chooseSubject)
+    MemoryChoice("Where to save", state.scope, ImageScope.entries, ImageScope::label, true) { model.chooseScope(it, manualTask) }
+    val canUseScope = state.scope != ImageScope.TASK || (state.taskId != null && state.taskId == manualTask?.id)
+    if (!canUseScope) {
+        Text("Start a temporary task, then choose This task only again.")
+        TextButton(onClick = { taskModel.select(TaskPage.TASK) }) { Text("Go to current task") }
     }
-    if (state.scope == ImageScope.TASK && (state.taskId == null || manualTask?.id != state.taskId)) {
-        Text("仅本次需要活动的手动任务。请开始任务后重新选择保存范围。")
-        TextButton(onClick = { taskModel.select(TaskPage.TASK) }) { Text("前往当前任务") }
-    }
-    Button(onClick = {
-        focus.clearFocus()
-        model.confirm(taskModel::addManualFacts)
-    }, enabled = text.candidates.any { it.selected } && state.subject != null && state.scope != null &&
-        (state.scope != ImageScope.TASK || state.taskId != null)) { Text("确认 PDF 事实") }
+    Button(
+        onClick = { focus.clearFocus(); model.confirm(taskModel::addManualFacts) },
+        enabled = text.candidates.any { it.selected } && state.subject != null && state.scope != null && canUseScope,
+        modifier = Modifier.fillMaxWidth(),
+    ) { Text("Save selected details") }
 }
 
 @RequiresApi(35)
 @Composable
-private fun PdfFormReview(form: PdfForm, state: PdfState, model: PdfViewModel) {
-    Text("逐字段填写 PDF 副本", style = MaterialTheme.typography.titleMedium)
+private fun PdfFormReview(filename: String, form: PdfForm, state: PdfState, model: PdfViewModel) {
+    PdfHeading("Review PDF fields")
+    PdfMetadata(filename)
     form.blocked?.let { reason ->
         Text(reason, color = MaterialTheme.colorScheme.error)
         return
     }
-    Text("支持普通单行文本及可见 ASCII 字符。批准后生成单独的副本。")
-    if (state.availableFacts.isEmpty()) Text("没有适用于当前填写的已确认资料。你仍可手动输入。")
     val focus = LocalFocusManager.current
     for (field in form.fields) {
         key(field.name) {
-            HorizontalDivider()
-            Text(if (field.page == null) field.name else "${field.name} · 第 ${field.page} 页")
-            Text("原值 · ${field.original.ifEmpty { "空" }}")
-            val reason = field.reason
-            if (reason != null) {
-                Text(reason)
-            } else {
-                val edit = state.edits[field.name] ?: PdfEdit("")
-                val problem = field.error(edit.value)
-                OutlinedTextField(edit.value, onValueChange = { model.edit(field, it) },
-                    label = { Text("${field.name} 新值") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
-                    isError = edit.value.isNotEmpty() && problem != null)
-                if (edit.value.isNotEmpty() && problem != null) Text(problem, color = MaterialTheme.colorScheme.error)
-                if (state.availableFacts.isNotEmpty()) {
-                    MemoryChoice("${field.name} 使用已确认资料", edit.binding, state.availableFacts,
-                        { "${it.fact.key.label} · ${it.fact.value}" }, true) { model.edit(field, it.fact.value, it) }
-                }
-                Row {
-                    Checkbox(edit.approved, onCheckedChange = { model.approve(field, it) }, enabled = problem == null,
-                        modifier = Modifier.semantics { contentDescription = "批准 ${field.name}" })
-                    Text("批准填写 ${field.name}")
+            PdfCard {
+                Text(field.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                if (field.page != null && field.page > 1) PdfMetadata("Page ${field.page}")
+                if (field.original.isNotEmpty()) PdfMetadata("Original · ${field.original}")
+                val reason = field.reason
+                if (reason != null) {
+                    Text(reason, style = MaterialTheme.typography.bodyMedium)
+                } else {
+                    val edit = state.edits[field.name] ?: PdfEdit("")
+                    val problem = field.error(edit.value)
+                    val showError = edit.value.isNotEmpty() && problem != null
+                    OutlinedTextField(
+                        edit.value,
+                        onValueChange = { model.edit(field, it) },
+                        label = { Text("New value") },
+                        supportingText = if (showError) ({ Text(checkNotNull(problem)) }) else null,
+                        modifier = Modifier.fillMaxWidth().semantics { contentDescription = "New value for ${field.name}" },
+                        singleLine = true,
+                        isError = showError,
+                    )
+                    if (state.availableFacts.isNotEmpty()) {
+                        MemoryChoice("Use saved info", edit.binding, state.availableFacts,
+                            { "${it.fact.key.label} · ${it.fact.value}" }, true) { model.edit(field, it.fact.value, it) }
+                    }
+                    PdfSelection("Include in copy", "Approve ${field.name}", edit.approved, enabled = problem == null) {
+                        model.approve(field, it)
+                    }
                 }
             }
         }
     }
-    TextButton(onClick = model::manageMemory) { Text("管理本机记忆") }
-    Button(onClick = { focus.clearFocus(); model.prepareCopy() },
-        enabled = state.edits.values.any { it.approved }) { Text("准备填写副本") }
+    Button(
+        onClick = { focus.clearFocus(); model.prepareCopy() },
+        enabled = state.edits.values.any { it.approved },
+        modifier = Modifier.fillMaxWidth(),
+    ) { Text("Prepare a copy") }
+    TextButton(onClick = model::manageMemory) { Text("Manage saved info") }
 }

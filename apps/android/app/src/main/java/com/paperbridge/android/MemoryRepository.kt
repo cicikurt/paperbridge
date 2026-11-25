@@ -20,7 +20,7 @@ internal fun confirmedFact(key: FactKey, subject: Subject, value: String): Fact 
     val id = UUID.randomUUID().toString()
     return Fact(id = id, key = key, value = value, subject = subject, confirmed = true,
         conflict = false, sensitive = false, context = "general", validUntil = "",
-        source = Source(id, "由用户确认", 1, true))
+        source = Source(id, "Entered and confirmed by you", 1, true))
 }
 
 internal class MemoryRepository(private val database: MemoryDatabase) {
@@ -53,7 +53,7 @@ internal class MemoryRepository(private val database: MemoryDatabase) {
         MemoryContract.validateFacts(input)
         require(input.size in 1..20 && input.all { it.usablePersonalFact() })
         database.withTransaction {
-            if (epoch != extractionEpoch()) throw DocumentExtractionFailure("本机记忆已清空或重置，请重新选择文件。")
+            if (epoch != extractionEpoch()) throw DocumentExtractionFailure("Saved information was removed or reset. Choose the file again.")
             val notes = dao.activeNotes().map { it.toStoredMemory() }
             val connection = dao.connection()
             val saves = mutableListOf<Fact>()
@@ -80,14 +80,14 @@ internal class MemoryRepository(private val database: MemoryDatabase) {
                     continue
                 }
                 if (existing.toSet() != choice.conflict.existing.toSet()) {
-                    throw DocumentExtractionFailure("记忆已变化，请重新导入并核对。")
+                    throw DocumentExtractionFailure("Saved information changed. Import and review it again.")
                 }
                 val selected = incoming.find { it.id == choice.factId }
                 val kept = existing.find { it.fact.id == choice.factId }
                 if (selected == null && kept == null) throw MemoryFailure(ErrorCode.INVALID_INPUT)
                 val affected = existing.filter { it.fact.id != kept?.fact?.id || it.fact.conflict }
                 if (affected.any { it.shared }) {
-                    throw DocumentExtractionFailure("请先在 Hub 设置中处理用于同步的值。")
+                    throw DocumentExtractionFailure("Review the synced value in Device sync first.")
                 }
                 val byNote = affected.groupBy { it.noteId }
                 for ((note, sources) in notes.filter { it.memory.id in byNote }) {

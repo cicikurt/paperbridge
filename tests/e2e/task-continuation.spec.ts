@@ -1,3 +1,4 @@
+import { openSavedInfo, openWorkspace, panelButton } from "../sidepanel-navigation";
 import { test, expect, chromium, type Page } from "@playwright/test";
 import { cp, mkdtemp, readFile, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -70,48 +71,38 @@ test("manual same-origin continuation retains task identity, rechecks fields and
     await panel.goto(
       `chrome-extension://${new URL(worker.url()).host}/sidepanel.html`,
     );
-    await panel.getByRole("button", { name: "Memory", exact: true }).click();
-    await panel
-      .getByText("Synthetic demonstration data", { exact: true })
-      .click();
+    await openSavedInfo(panel, "Manage saved info", "Practice data");
     await panel
       .getByRole("button", { name: "Load synthetic demo facts", exact: true })
       .click();
-    await panel.getByRole("button", { name: "Task", exact: true }).click();
+    await openWorkspace(panel, "Fill");
     await form.bringToFront();
     await panel
-      .getByRole("button", { name: "Scan current page", exact: true })
+      .getByRole("button", { name: "Check this page", exact: true })
       .click();
-    await expect(
-      panel.getByText("2 suggestions", { exact: true }),
-    ).toBeVisible();
+    await expect(panel.getByRole("button", { name: /^View source for / })).toHaveCount(2);
     const initial = await currentTask(panel);
     expect(initial.progress?.pageNumber).toBe(1);
     const fill = panel.getByRole("button", {
-      name: "Fill approved fields",
+      name: "Fill this page",
       exact: true,
     });
     const consent = panel.getByRole("checkbox", {
-      name: /I authorize these values/,
+      name: /I allow this website/,
     });
     const next = panel.getByRole("button", {
-      name: "Continue on current page",
+      name: /^(?:Check the next page|Recheck this page)$/,
       exact: true,
     });
     await expect(fill).toBeDisabled();
     await consent.check();
     await fill.click();
-    await expect(panel.getByRole("status")).toContainText(
-      "2 fields filled and read back",
-    );
+    await expect(panel.getByText("2 filled", { exact: false })).toBeVisible();
     await expect(form.getByLabel("Full name", { exact: true })).toHaveValue(
       "Alex Example",
     );
     await expect(
-      panel.getByText("Filled in this pass and read back: 2", { exact: true }),
-    ).toBeVisible();
-    await expect(
-      panel.getByText("Page fill finished", { exact: true }),
+      panel.getByRole("heading", { name: "Page filled", exact: true }),
     ).toBeVisible();
     const finished = await currentTask(panel);
 
@@ -124,7 +115,7 @@ test("manual same-origin continuation retains task identity, rechecks fields and
     await form.bringToFront();
     await next.click();
     await expect(
-      panel.getByRole("heading", { name: "Page 2: last inspection" }),
+      panel.getByText("127.0.0.1:5173 · Page 2", { exact: true }),
     ).toBeVisible();
     await expect(consent).not.toBeChecked();
     await expect(fill).toBeDisabled();
@@ -139,9 +130,7 @@ test("manual same-origin continuation retains task identity, rechecks fields and
     await form.getByLabel("Show conditional status field").check();
     await form.bringToFront();
     await next.click();
-    await expect(
-      panel.getByText("Missing information: 1", { exact: true }),
-    ).toBeVisible();
+    await expect(panel.getByText("Needs your attention (1)", { exact: true })).toBeVisible();
     const rescanned = await currentTask(panel);
     expect(rescanned.id).toBe(initial.id);
     expect(rescanned.progress?.pageNumber).toBe(2);
@@ -149,6 +138,8 @@ test("manual same-origin continuation retains task identity, rechecks fields and
     expect(rescanned.progress?.current.fieldCount).toBe(3);
     expect(rescanned.progress?.current.pendingCount).toBe(2);
     expect(rescanned.progress?.current.readiness).toEqual({ filled: 0, missing: 2, lookup: 1 });
+    await panelButton(panel, "Needs your attention (1)").click();
+    await panelButton(panel, "Check a form requirement").click();
     const popup = panel.waitForEvent("popup");
     await panel.getByRole("link", { name: "Look up current student status" }).click();
     const publicLookup = await popup;
@@ -156,20 +147,23 @@ test("manual same-origin continuation retains task identity, rechecks fields and
     await expect(publicLookup.getByRole("button", { name: "Send public question" })).toBeDisabled();
     await publicLookup.close();
     await form.bringToFront();
+    await panelButton(panel, "Compare practice rules").click();
     await panel.getByRole("button", { name: "Compare local facts" }).click();
     await expect(panel.getByRole("region", { name: "Local comparison results" })).toBeVisible();
-    await expect(
-      panel.getByText(
-        "Not inspected: later pages and any newly revealed fields",
-        { exact: true },
-      ),
-    ).toBeVisible();
+    await panelButton(panel, "Back").click();
+    await panelButton(panel, "Back").click();
+    await panelButton(panel, "Back").click();
+    await panelButton(panel, "Task actions").click();
+    await panelButton(panel, "Progress by page").click();
+    const progress = panel.getByRole("region", { name: "Task progress" });
+    await expect(progress.getByText("Page 1", { exact: true })).toBeVisible();
+    await expect(progress.getByText("Page 2", { exact: true })).toBeVisible();
+    await panelButton(panel, "Back").click();
+    await panelButton(panel, "Back").click();
 
     await consent.check();
     await fill.click();
-    await expect(panel.getByRole("status")).toContainText(
-      "2 fields filled and read back",
-    );
+    await expect(panel.getByText("2 filled", { exact: false })).toBeVisible();
     await expect(form.getByLabel("University", { exact: true })).toHaveValue(
       "Example University",
     );
@@ -181,14 +175,7 @@ test("manual same-origin continuation retains task identity, rechecks fields and
     ).toHaveValue("");
     await form.bringToFront();
     await next.click();
-    await expect(
-      panel.getByText("Filled in this pass and read back: 0", { exact: true }),
-    ).toBeVisible();
-    await expect(
-      panel.getByText("Preserved existing or user-edited fields: 2", {
-        exact: true,
-      }),
-    ).toBeVisible();
+    await expect(panel.getByRole("heading", { name: "Review this page" })).toBeVisible();
     const afterFillRescan = await currentTask(panel);
     expect(afterFillRescan.progress?.history).toHaveLength(1);
     expect(afterFillRescan.progress?.current.pendingCount).toBe(0);
@@ -200,7 +187,7 @@ test("manual same-origin continuation retains task identity, rechecks fields and
       .getByRole("button", { name: "Undo last fill", exact: true })
       .click();
     await expect(panel.getByRole("status")).toContainText(
-      "Restored 1; skipped 1",
+      "Restored 1 field. Skipped 1 changed field.",
     );
     await expect(form.getByLabel("University", { exact: true })).toHaveValue(
       "User corrected school",
@@ -215,15 +202,13 @@ test("manual same-origin continuation retains task identity, rechecks fields and
     await otherTab.bringToFront();
     await next.click();
     await expect(panel.getByRole("status")).toContainText("unavailable");
-    await expect(fill).toBeDisabled();
+    await expect(fill).toHaveCount(0);
     const rejected = await currentTask(panel);
     expect(rejected.authorized).toBe(false);
     expect(rejected.status).toBe("paused");
     await form.bringToFront();
     await next.click();
-    await expect(panel.getByRole("status")).toContainText(
-      "Continued this task on page 2",
-    );
+    await expect(panel.getByRole("heading", { name: "Review this page", exact: true })).toBeVisible();
     const retry = await currentTask(panel);
     expect(retry.id).toBe(initial.id);
     expect(retry.epoch).toBeGreaterThan(rejected.epoch);
@@ -237,7 +222,7 @@ test("manual same-origin continuation retains task identity, rechecks fields and
     await form.getByLabel("Full name", { exact: true }).fill("User corrected name");
     await form.bringToFront();
     await next.click();
-    await expect(panel.getByRole("heading", { name: "Page 1: last inspection" })).toBeVisible();
+    await expect(panel.getByText("127.0.0.1:5173 · Page 1", { exact: true })).toBeVisible();
     const returned = await currentTask(panel);
     expect(returned.progress?.history.map(({ pageNumber }) => pageNumber)).toEqual([2]);
     expect(returned.progress?.current.readiness?.filled).toBeGreaterThan(0);

@@ -1,3 +1,4 @@
+import { panelButton, openWorkspace } from "../sidepanel-navigation";
 import { test, expect, chromium } from "@playwright/test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -55,7 +56,8 @@ test("manual duplicate review requires confirmation, restores originals, and rej
     await panel.goto(
       `chrome-extension://${new URL(worker.url()).host}/sidepanel.html`,
     );
-    await panel.getByRole("button", { name: "Memory", exact: true }).click();
+    await openWorkspace(panel, "Saved info");
+    await panel.getByText("Manage saved info", { exact: true }).click();
     const school = demoMemory.facts.find((f) => f.key === "school")!;
     const name = demoMemory.facts.find((f) => f.key === "name")!;
     const fixture = {
@@ -83,13 +85,14 @@ test("manual duplicate review requires confirmation, restores originals, and rej
       db.close();
     }, fixture);
     await panel.reload();
-    await panel.getByRole("button", { name: "Memory", exact: true }).click();
+    await openWorkspace(panel, "Saved info");
+    await panel.getByText("Manage saved info", { exact: true }).click();
     const review = panel.getByRole("region", { name: "Manual memory review" });
-    await review.locator("summary").first().click();
+    await panelButton(panel, "Review exact duplicates").click();
     await review
       .getByRole("button", { name: "Scan for exact duplicates" })
       .click();
-    await expect(review).toContainText("1 exact duplicate groups found");
+    await expect(review).toContainText("1 match to review.");
     await expect(review).toContainText("Synthetic enrollment certificate");
     await expect(
       review.getByRole("button", { name: "Apply selected cleanup" }),

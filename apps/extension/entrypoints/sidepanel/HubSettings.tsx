@@ -105,8 +105,7 @@ export function HubSettings({
   const scopeKey = epochReview ? JSON.stringify(epochReview) : "";
   return (
     <section>
-      <h3>Memory Hub</h3>
-      <p aria-live="polite">{statusLabel(sync)}</p>
+      {connection && <p aria-live="polite">{statusLabel(sync)}</p>}
       {sync && connection && (
         <>
           <p>
@@ -209,7 +208,7 @@ export function HubSettings({
       )}
       <details open={!connection || undefined}>
         <summary>
-          {connection ? "Pair again or change Hub" : "Pair with a Hub"}
+          {connection ? "Change sync connection" : "Connect a sync service"}
         </summary>
         <label>
           Hub HTTPS address
@@ -273,26 +272,28 @@ export function HubSettings({
         </div>
       )}
       {diagnostics.length > 0 && (
-        <section aria-label="Connection help">
-          <h4>Connection help</h4>
-          {diagnostics.map((item) => (
-            <div key={item.kind}>
-              <h5>{item.title}</h5>
-              <ol>
-                {item.steps.map((step) => (
-                  <li key={step}>{step}</li>
-                ))}
-              </ol>
-              {item.retryAt && (
-                <p>
-                  Scheduled retry (UTC):{" "}
-                  <time dateTime={item.retryAt}>{item.retryAt}</time>. This is
-                  not a guarantee of connection.
-                </p>
-              )}
-            </div>
-          ))}
-        </section>
+        <details open={!!connection || undefined}>
+          <summary>Connection help</summary>
+          <section aria-label="Connection help">
+            {diagnostics.map((item) => (
+              <div key={item.kind}>
+                <h3>{item.title}</h3>
+                <ol>
+                  {item.steps.map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ol>
+                {item.retryAt && (
+                  <p>
+                    Scheduled retry (UTC):{" "}
+                    <time dateTime={item.retryAt}>{item.retryAt}</time>. This is
+                    not a guarantee of connection.
+                  </p>
+                )}
+              </div>
+            ))}
+          </section>
+        </details>
       )}
     </section>
   );

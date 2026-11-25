@@ -28,7 +28,7 @@ internal class SyncViewModel(
         if (summary.observedEpoch != null)
             mutableState.update { it.copy(review = null) }
     }.catch {
-        show("无法读取本机同步状态，请重新打开应用。")
+        show("Could not read sync settings. Reopen PaperBridge.")
     }.stateIn(viewModelScope, SharingStarted.Eagerly, HubSummary())
     private var foreground = false
     private var network: Job? = null
@@ -49,15 +49,15 @@ internal class SyncViewModel(
 
     fun pair(origin: String, name: String, code: String) = start {
         try {
-            if (coordinator.pair(origin, name, code)) show("已配对。请先确认是否接收 Hub 记忆。")
+            if (coordinator.pair(origin, name, code)) show("Paired. Choose whether to receive information from the service.")
         } catch (failure: HubFailure) {
-            show(if (failure.issue == HubIssue.INPUT) "请输入有效的 HTTPS 地址、设备名称和一次性码。"
-                else failure.issue.message() + " 请核对 Hub 设备列表，再签发新的配对码。")
+            show(if (failure.issue == HubIssue.INPUT) "Enter a valid HTTPS address, device name, and one-time code."
+                else failure.issue.message() + " Check the service’s device list, then create a new pairing code.")
         } catch (error: CancellationException) {
-            show("配对已中断。请核对 Hub 设备列表，再签发新的配对码。")
+            show("Pairing was interrupted. Check the service’s device list, then create a new pairing code.")
             throw error
         } catch (_: Exception) {
-            show("未能保存配对。请核对 Hub 设备列表，再签发新的配对码。")
+            show("Could not save the connection. Check the service’s device list, then create a new pairing code.")
         }
     }
 
@@ -70,7 +70,7 @@ internal class SyncViewModel(
     fun resolve(decision: Decision) = start {
         coordinator.review(decision.key.connectionId, decision.key.noteId, decision)
         mutableState.update { it.copy(review = null) }
-        show(if (decision.choice == Resolution.ADOPT) "已采用 Hub 版本。" else "已保存决定，等待手动同步确认。")
+        show(if (decision.choice == Resolution.ADOPT) "Switched to the service version." else "Choice saved. Sync to confirm.")
     }
 
     fun closeReview() {
@@ -90,7 +90,7 @@ internal class SyncViewModel(
         cancelSync()
         repository.acceptEpoch(review)
         mutableState.update { it.copy(review = null, epochReview = null) }
-        show("已清理旧同步副本。接收已关闭，请明确启用后再手动同步。")
+        show("Old synced copies removed. Enable receiving before you sync again.")
     }
 
     fun enable(id: String, enabled: Boolean) {
@@ -100,7 +100,7 @@ internal class SyncViewModel(
 
     fun approve(approval: Approval) = save {
         repository.approve(approval)
-        show("已批准，等待手动同步。")
+        show("Approved. Sync to send.")
     }
 
     private fun start(block: suspend () -> Unit) {
@@ -114,13 +114,13 @@ internal class SyncViewModel(
             } catch (failure: HubFailure) {
                 if (failure.issue == HubIssue.EPOCH || failure.issue == HubIssue.REVIEW)
                     mutableState.update { it.copy(review = null) }
-                show(if (failure.issue == HubIssue.PROTOCOL) "Hub 响应不受支持，请核对 Hub 版本。"
+                show(if (failure.issue == HubIssue.PROTOCOL) "This sync service returned an unsupported response. Check its version."
                     else failure.issue.message())
             } catch (_: MemoryFailure) {
                 mutableState.update { it.copy(review = null) }
-                show("本机或 Hub 版本已变更。请刷新对比，重新确认草稿。")
+                show("One of the versions changed. Refresh and review your choice again.")
             } catch (_: Exception) {
-                show("无法保存同步状态，请重试。")
+                show("Could not save sync status. Try again.")
             } finally {
                 mutableState.update { it.copy(busy = false) }
             }
@@ -135,9 +135,9 @@ internal class SyncViewModel(
                 throw error
             } catch (_: MemoryFailure) {
                 mutableState.update { it.copy(epochReview = null) }
-                show("记忆或连接已变更，请重新预览并确认。")
+                show("The entry or connection changed. Review it again before confirming.")
             } catch (_: Exception) {
-                show("无法保存同步设置，请重试。")
+                show("Could not save sync settings. Try again.")
             }
         }
     }
@@ -146,16 +146,16 @@ internal class SyncViewModel(
 }
 
 internal fun HubIssue.message(): String = when (this) {
-    HubIssue.INPUT -> "Hub 地址或配对信息无效。"
-    HubIssue.NETWORK -> "Hub 暂不可用。"
-    HubIssue.TLS -> "无法验证 Hub 的 HTTPS 证书或主机名。"
-    HubIssue.TIMEOUT -> "连接 Hub 超时。"
-    HubIssue.RATE -> "Hub 请求太频繁，请稍后继续。"
-    HubIssue.AUTH -> "设备凭证不可用，请重新配对。"
-    HubIssue.FORBIDDEN -> "Hub 拒绝当前设备的同步请求，请核对设备权限。"
-    HubIssue.PROTOCOL -> "Hub 返回了无法识别的响应，已暂停同步。"
-    HubIssue.INVALID -> "Hub 不接受该请求，请核对内容或连接。"
-    HubIssue.EPOCH -> "Hub 的记忆库代际已改变，请核对 Hub 数据。"
-    HubIssue.REVIEW -> "同步遇到不同的记忆版本，待复核。"
-    HubIssue.STORAGE -> "无法保存同步结果，请重试。"
+    HubIssue.INPUT -> "Check the sync address and pairing information."
+    HubIssue.NETWORK -> "The sync service is unavailable."
+    HubIssue.TLS -> "Could not verify the service’s HTTPS certificate or hostname."
+    HubIssue.TIMEOUT -> "The sync service took too long to respond."
+    HubIssue.RATE -> "Too many sync requests. Try again in a moment."
+    HubIssue.AUTH -> "This device needs to pair again."
+    HubIssue.FORBIDDEN -> "The service refused to sync. Check this device’s permissions."
+    HubIssue.PROTOCOL -> "Sync paused because the service returned an unrecognized response."
+    HubIssue.INVALID -> "The sync service refused this request. Check the entry and connection."
+    HubIssue.EPOCH -> "The service moved to a new sync generation. Review its data."
+    HubIssue.REVIEW -> "Two versions of an entry need review before syncing."
+    HubIssue.STORAGE -> "Could not save the sync results. Try again."
 }

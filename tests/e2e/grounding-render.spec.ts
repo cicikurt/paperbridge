@@ -35,7 +35,7 @@ function Demo(){
  const links=Array.from({length:8},(_,i)=>'<a href="https://www.google.com/search?q=synthetic'+i+'" target="_blank">Synthetic search suggestion '+i+'</a>').join('');
  const markup='<style>body{margin:8px}a{display:block;padding:10px;line-height:20px}'+(mode==='tall'?'a{height:400px}':mode==='overflow'?'a{width:2000px}':mode==='heightmedia'?'@media(min-height:100px){a{height:400px}}':'')+'</style><div>'+links+'</div>';
  const grounding=mode==='empty'?{}:mode==='missing'?base:{...base,searchEntryPoint:{renderedContent:mode==='unsafe'?'<script>alert(1)</script>':markup}};
- return <main style={{width:narrow?240:600,maxWidth:'100%',margin:'0 auto'}}>
+ return <main style={{boxSizing:'content-box',width:narrow?240:600,maxWidth:'100%',margin:'0 auto'}}>
  <label>Scenario<select value={mode} onChange={e=>setMode(e.target.value)}>{['normal','tall','overflow','heightmedia','unsafe','missing','empty'].map(m=><option key={m}>{m}</option>)}</select></label>
  <button onClick={()=>setNarrow(!narrow)}>Toggle narrow</button>
  <GroundedAnswer key={mode} text={text} grounding={grounding} searchRequested/>

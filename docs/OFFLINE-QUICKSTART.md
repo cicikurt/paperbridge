@@ -28,11 +28,11 @@ For an independent installation check, use a fresh browser profile. These instru
 
 ## Try the basic form flow
 
-1. In **Memory**, expand **Synthetic demonstration data** and click **Load synthetic demo facts**.
-2. Return to **Task** and click **Scan current page**. On the main demo, expect five suggestions; **Current status** deliberately has no supporting fact.
-3. Review the values and sources, select the disclosure checkbox, and click **Fill approved fields**. The website can read entered values before submission.
+1. Open **Saved info → Manage saved info → Practice data** and click **Load synthetic demo facts**.
+2. Return to **Fill** and click **Check this page**. On the main demo, expect five suggestions; **Current status** deliberately has no supporting fact.
+3. Review the values and sources, select the disclosure checkbox, and click **Fill this page**. The website can read entered values before submission.
 4. Change the name manually on the website, then click **Undo last fill**. Your manual change should stay; unchanged fields filled by PaperBridge should be restored.
-5. For another step of the same task, navigate manually in the same tab/site and use **Continue on current page**. **Scan current page starts a new task and clears task-only information.** Submit on the original website yourself.
+5. For another step of the same task, navigate manually in the same tab/site and use **Check the next page**. **Task actions → Start over** clears task-only information. Submit on the original website yourself.
 
 If scanning says page access is unavailable, click the toolbar icon on the form tab and retry. This is separate from model configuration. AI being unavailable does not block this basic flow.
 
@@ -40,9 +40,9 @@ If scanning says page access is unavailable, click the toolbar icon on the form 
 
 | Feature               | Try it                                                                                                              | Limits                                                                                                                                                                                                           |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Confirmed information | **Memory → Add a fact**, or import a text PDF / PNG / JPEG                                                          | Imports start unselected. Review the source, choose whose information it is, and confirm storage explicitly. OCR is for English printed images; handwriting, other languages and scanned PDFs are not supported. |
-| Task-only information | Scan first, then choose **Only this task** when confirming                                                          | Not retained after panel recovery, worker restart or cancellation. Use **Continue**, not a new scan, to use it.                                                                                                  |
-| Rule comparison       | **Memory → Compare synthetic rules locally**                                                                        | Team-authored fictional rules, with displayed versions and validity dates. Read-only comparison; not real admission criteria or an eligibility decision.                                                         |
+| Confirmed information | **Saved info → Add information** offers manual entry and file import                                                          | Imports start unselected. Review the source, choose whose information it is, and confirm storage explicitly. OCR is for English printed images; handwriting, other languages and scanned PDFs are not supported. |
+| Task-only information | Check the form first, then choose **Use only for this task** when entering a value                                                          | Not retained after panel recovery, worker restart or cancellation. Choose **Recheck this page** to use it.                                                                                                  |
+| Rule comparison       | **Saved info → Manage saved info → Compare synthetic rules locally**                                                                        | Team-authored fictional rules, with displayed versions and validity dates. Read-only comparison; not real admission criteria or an eligibility decision.                                                         |
 | Fillable PDF          | **Fill a PDF → select file → review/edit → Include each field → Create filled PDF copy → Download filled PDF copy** | Standard supported AcroForm fields only. The original stays unchanged; unsupported or unsafe files are rejected.                                                                                                 |
 
 For fillable PDFs, limits are 5 MiB, 20 pages and 60 fields. Text must fit the field and the supported Helvetica encoding; unsupported Chinese characters, emoji and overflow are rejected. This is not a universal PDF editor. Open the exported copy in a PDF reader and check it before using it.

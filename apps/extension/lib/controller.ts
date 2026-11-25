@@ -62,6 +62,16 @@ async function snapshot(tabId: number, url: string): Promise<Snapshot> {
   if (result?.url !== url) throw new Error("STALE");
   return result;
 }
+async function canUndo(task?: Task): Promise<boolean> {
+  if (!task || task.status === "cancelled") return false;
+  try {
+    await checkFormTarget(task.url);
+    const result = await dom(task.tabId, { action: "undo-status", pageId: task.pageId, url: task.url });
+    return result?.available === true;
+  } catch {
+    return false;
+  }
+}
 async function current() {
   const t = transientTask ?? (await db.tasks.toArray())[0];
   if (!t) throw new Error("STALE");
@@ -177,12 +187,14 @@ export async function handle(action: string, payload: any = {}, syncRunning = fa
     }
     case "state": {
       const notes = await listNotes();
+      const task = await current().catch(() => undefined);
       return {
         notes,
         usableNotes: await usableNotes(notes),
         temporaryIds: transientNotes.map((note) => note.id),
         sync: await db.syncStatus(syncRunning),
-        task: await current().catch(() => undefined),
+        task,
+        undoAvailable: await canUndo(task),
       };
     }
     case "recover":
@@ -300,7 +312,7 @@ export async function handle(action: string, payload: any = {}, syncRunning = fa
         },
       };
       await persist(task);
-      return { task, snapshot: s };
+      return { task, snapshot: s, undoAvailable: false };
     }
     case "continue": {
       const t = await current();
@@ -372,7 +384,7 @@ export async function handle(action: string, payload: any = {}, syncRunning = fa
         },
       };
       await persist(task);
-      return { task, snapshot: s };
+      return { task, snapshot: s, undoAvailable: !changed && await canUndo(task) };
     }
     case "model-input": {
       const t = await current();

@@ -91,146 +91,152 @@ export function ManualFindings({ revisionKey }: { revisionKey: string }) {
 
   return (
     <section aria-label="Date and source review">
-      <details>
-        <summary>Review dates and sources</summary>
-        <p>
-          Read-only checks of durable local memories. Task-only, Hub-linked and
-          conflict-held memories are excluded. Nothing is merged, deleted or
-          confirmed. Shared sources do not establish identity, correctness or
-          equivalence.
+      <h2>Review dates and sources</h2>
+      {!current && (
+        <p className="lede">
+          Find expired information and entries from the same source.
         </p>
-        <p>
-          Only explicit valid expiry dates before today (UTC) are reported as
-          past their recorded date. Hiding a finding only changes this panel; it
-          does not fix or change the original fact.
+      )}
+      <button
+        className="primary"
+        disabled={busy}
+        onClick={() =>
+          void run(async (active) => {
+            setScan(undefined);
+            setHidden(new Set());
+            const result = await request<FindingsScan>("findings-scan");
+            if (!active()) return;
+            if (result.evaluatedOn !== utcDay()) throw new Error("STALE");
+            setScan({ key, result });
+          })
+        }
+      >
+        Scan dates and sources
+      </button>
+      {busy && <p role="status">Checking dates and sources…</p>}
+      {message && <p role="status">{message}</p>}
+      {current?.limited && (
+        <p role="alert">
+          There is too much saved information to check at once. No findings are
+          available.
         </p>
-        <button
-          disabled={busy}
-          onClick={() =>
-            void run(async (active) => {
-              setScan(undefined);
-              setHidden(new Set());
-              const result = await request<FindingsScan>("findings-scan");
-              if (!active()) return;
-              if (result.evaluatedOn !== utcDay()) throw new Error("STALE");
-              setScan({ key, result });
-            })
-          }
-        >
-          Scan dates and sources
-        </button>
-        {busy && <p role="status">Checking local review…</p>}
-        {message && <p role="status">{message}</p>}
-        {current?.limited && (
-          <p role="alert">
-            Review limit exceeded. No complete results are shown. Limits: 100
-            memories, 1,000 facts, 2 million characters and 1,000 findings.
+      )}
+      {current && !current.limited && (
+        <>
+          <p role="status">
+            {current.findings.length
+              ? `${current.findings.length} ${current.findings.length === 1 ? "finding" : "findings"}.`
+              : "No findings."}
           </p>
-        )}
-        {current && !current.limited && (
-          <>
-            <p>
-              Checked on {current.evaluatedOn} (UTC). {current.findings.length}{" "}
-              findings.
-            </p>
-            <p>
-              Source groups require identical subject, purpose, validity and
-              source metadata. “Other” does not identify a person and is
-              excluded from grouping. Invalid dates and inconsistent source
-              metadata are not inferred.
-            </p>
-            {current.skipped.length > 0 && (
-              <details>
-                <summary>What was skipped</summary>
-                <ul>
-                  {current.skipped.map((item, i) => (
-                    <li key={i}>
-                      {Object.hasOwn(skippedLabels, item.reason)
-                        ? skippedLabels[item.reason]
-                        : "Other excluded inputs"}
-                      : {item.count}
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
-            {current.findings.map((finding) => (
-              <article key={finding.id}>
-                <h4>
-                  {finding.kind === "explicit-expiry"
-                    ? "Past recorded expiry date"
-                    : "Shared source reference"}
-                </h4>
-                {hidden.has(finding.id) ? (
-                  <p>
-                    Finding temporarily hidden. Original facts are unchanged.
-                  </p>
-                ) : (
-                  <>
-                    {finding.kind === "explicit-expiry" && (
+          {current.skipped.length > 0 && (
+            <details>
+              <summary>What was skipped</summary>
+              <ul>
+                {current.skipped.map((item, i) => (
+                  <li key={i}>
+                    {Object.hasOwn(skippedLabels, item.reason)
+                      ? skippedLabels[item.reason]
+                      : "Other excluded inputs"}
+                    : {item.count}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+          {current.findings.map((finding) => (
+            <article key={finding.id}>
+              <h3>
+                {finding.kind === "explicit-expiry"
+                  ? "Past recorded expiry date"
+                  : "Shared source reference"}
+              </h3>
+              {hidden.has(finding.id) ? (
+                <p className="muted">Finding hidden.</p>
+              ) : (
+                <>
+                  {finding.kind === "explicit-expiry" && (
+                    <p className="origin">Expiry date · {finding.validUntil}</p>
+                  )}
+                  {finding.kind === "shared-source" && (
+                    <p className="origin">
+                      {finding.refs[0]?.fact.source.label}
+                    </p>
+                  )}
+                  <ul className="plain-list">
+                    {finding.refs.map((ref) => (
+                      <li key={JSON.stringify([ref.noteId, ref.factId])}>
+                        <strong>{ref.fact.value}</strong>
+                        {finding.kind === "explicit-expiry" && (
+                          <small className="row-detail">
+                            {ref.fact.source.label}
+                          </small>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                  <details>
+                    <summary>Finding details</summary>
+                    <p>Checked on {current.evaluatedOn} (UTC).</p>
+                    {finding.kind === "shared-source" && (
                       <p>
-                        Recorded valid-until date: {finding.validUntil}. This
-                        does not infer a new expiry date or alter the fact.
+                        A shared source does not confirm that the entries match.
                       </p>
                     )}
                     {finding.refs.map((ref) => (
                       <div key={JSON.stringify([ref.noteId, ref.factId])}>
                         <p>
-                          {ref.fact.key}: {ref.fact.value} ·{" "}
+                          {ref.fact.key} · {ref.fact.subject} ·{" "}
+                          {ref.fact.context || "General"} ·{" "}
                           {ref.fact.confirmed ? "Confirmed" : "Unconfirmed"}
-                          {ref.fact.conflict ? " · Marked conflicting" : ""}
-                          {ref.fact.sensitive ? " · Marked sensitive" : ""}
+                          {ref.fact.conflict ? " · Conflicting" : ""}
+                          {ref.fact.sensitive ? " · Sensitive" : ""}
                         </p>
                         <p>
-                          Memory {ref.noteId}, revision {ref.noteRevision} ·
-                          Fact {ref.factId}
+                          {ref.fact.validUntil
+                            ? `Valid until ${ref.fact.validUntil}`
+                            : "No expiry recorded"}
                         </p>
                         <p>
-                          Subject: {ref.fact.subject} · Purpose:{" "}
-                          {ref.fact.context || "(empty)"} · Valid until:{" "}
-                          {ref.fact.validUntil || "No expiry recorded"}
-                        </p>
-                        <p>
-                          Source: {ref.fact.source.label} · ID{" "}
-                          {ref.fact.source.id}, revision{" "}
-                          {ref.fact.source.revision} ·{" "}
+                          Entry {ref.noteId} (revision {ref.noteRevision}),
+                          field {ref.factId}. Source {ref.fact.source.id}{" "}
+                          (revision {ref.fact.source.revision}) ·{" "}
                           {ref.fact.source.available
                             ? "Available"
                             : "Unavailable"}
                         </p>
                       </div>
                     ))}
-                  </>
-                )}
-                <button
-                  disabled={busy}
-                  onClick={() =>
-                    void run(async (active) => {
-                      const nextHidden = !hidden.has(finding.id);
-                      await request("findings-review", {
-                        scanId: current.scanId,
-                        findingId: finding.id,
-                        hidden: nextHidden,
-                      });
-                      if (!active()) return;
-                      setHidden((previous) => {
-                        const next = new Set(previous);
-                        if (nextHidden) next.add(finding.id);
-                        else next.delete(finding.id);
-                        return next;
-                      });
-                    })
-                  }
-                >
-                  {hidden.has(finding.id)
-                    ? "Show this finding"
-                    : "Hide this finding"}
-                </button>
-              </article>
-            ))}
-          </>
-        )}
-      </details>
+                  </details>
+                </>
+              )}
+              <button
+                disabled={busy}
+                onClick={() =>
+                  void run(async (active) => {
+                    const nextHidden = !hidden.has(finding.id);
+                    await request("findings-review", {
+                      scanId: current.scanId,
+                      findingId: finding.id,
+                      hidden: nextHidden,
+                    });
+                    if (!active()) return;
+                    setHidden((previous) => {
+                      const next = new Set(previous);
+                      if (nextHidden) next.add(finding.id);
+                      else next.delete(finding.id);
+                      return next;
+                    });
+                  })
+                }
+              >
+                {hidden.has(finding.id)
+                  ? "Show this finding"
+                  : "Hide this finding"}
+              </button>
+            </article>
+          ))}
+        </>
+      )}
     </section>
   );
 }

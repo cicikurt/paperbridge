@@ -203,9 +203,7 @@ export async function parseDocument(file: File, manual = true): Promise<Imported
             "PDF exceeds the 20-page limit. Split it into smaller files; no pages were imported.",
           );
         const pages: ImportedDocument["pages"] = [];
-        const warnings: string[] = [
-          "Only embedded text is read. Images, handwriting, attachments and PDF form widgets are not extracted. Check every candidate against the original file.",
-        ];
+        const warnings: string[] = [];
         let characters = 0;
         for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
           const page = await pdf.getPage(pageNumber);
@@ -238,7 +236,7 @@ export async function parseDocument(file: File, manual = true): Promise<Imported
             pages.push({ pageNumber, text });
             if (!text)
               warnings.push(
-                `Page ${pageNumber}: no embedded text; it may be blank or scanned. This page was not extracted.`,
+                `Page ${pageNumber}: no embedded text. It may be blank or scanned.`,
               );
           } catch (error) {
             if (

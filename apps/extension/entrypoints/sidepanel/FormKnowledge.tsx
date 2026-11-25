@@ -15,8 +15,16 @@ const statusLabels = {
 };
 
 /** Local read-only comparison. Never authorizes a task or stores a derived fact. */
-export function FormKnowledge({ notes, fromTask = false }: { notes: Memory[]; fromTask?: boolean }) {
-  const [selected, setSelected] = useState(fromTask ? syntheticFormKnowledge.id : "");
+export function FormKnowledge({
+  notes,
+  fromTask = false,
+}: {
+  notes: Memory[];
+  fromTask?: boolean;
+}) {
+  const [selected, setSelected] = useState(
+    fromTask ? syntheticFormKnowledge.id : "",
+  );
   const [today, setToday] = useState(utcToday);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -70,18 +78,14 @@ export function FormKnowledge({ notes, fromTask = false }: { notes: Memory[]; fr
   }
 
   return (
-    <details open={fromTask || undefined}>
-      <summary>Compare synthetic rules locally</summary>
-      <section aria-label="Synthetic rule comparison">
-        <h3>Read-only rule comparison</h3>
-        <p>
-          Synthetic demo rules written by the team. These are not real
-          admissions requirements or an eligibility decision.
-        </p>
-        <p>
-          Comparison date (UTC): <time dateTime={today}>{today}</time>
-        </p>
-        {!fromTask && <label>
+    <section aria-label="Synthetic rule comparison">
+      <h2>Compare practice rules</h2>
+      <p className="lede">
+        Use this comparison with the sample form. Check official requirements
+        for a real application.
+      </p>
+      {!fromTask && (
+        <label>
           Rule set
           <select
             value={selected}
@@ -95,75 +99,79 @@ export function FormKnowledge({ notes, fromTask = false }: { notes: Memory[]; fr
               );
             }}
           >
-            <option value="">Choose a synthetic rule set…</option>
+            <option value="">Choose a rule set…</option>
             <option value={syntheticFormKnowledge.id}>
               {syntheticFormKnowledge.title}
             </option>
           </select>
-        </label>}
-        {rule && (
-          <>
-            <p>
-              Version {rule.version} · Valid from {rule.validFrom} through{" "}
-              {rule.validUntil}
-            </p>
-            <p>
-              Source: {rule.source.title} · {rule.source.author} · Revision{" "}
-              {rule.source.revision}
-            </p>
-            <p>{rule.source.provenance}</p>
-          </>
-        )}
-        <button disabled={!withinLimit || busy} onClick={() => void compare()}>
-          {busy ? "Comparing locally…" : "Compare local facts"}
-        </button>
-        {rule && !withinLimit && (
-          <p className="warning">
-            Comparison unavailable: local inputs exceed the supported size or
-            are invalid. No partial comparison is shown.
+        </label>
+      )}
+      <button
+        className="primary"
+        disabled={!withinLimit || busy}
+        onClick={() => void compare()}
+      >
+        {busy ? "Comparing locally…" : "Compare local facts"}
+      </button>
+      {rule && (
+        <details>
+          <summary>Rule details</summary>
+          <p>
+            Version {rule.version} · Valid from {rule.validFrom} through{" "}
+            {rule.validUntil}
           </p>
-        )}
-        {!!comparison && !current && (
-          <p className="warning" aria-live="polite">
-            Memory, rules or the UTC date changed. Previous results are hidden.
-            Compare again.
+          <p>
+            {rule.source.title} · {rule.source.author} · Revision{" "}
+            {rule.source.revision}
           </p>
-        )}
-        {error && <p className="warning">{error}</p>}
-        {current && (
-          <section aria-label="Local comparison results">
-            <p>
-              Compared on {current.evaluatedOn}. {current.reason}
-            </p>
-            {current.status === "ready" && (
-              <ol>
-                {current.criteria.map((criterion) => (
-                  <li key={criterion.criterionId}>
-                    <h4>{criterion.label}</h4>
-                    <p>
-                      <strong>{statusLabels[criterion.status]}</strong> ·{" "}
-                      {criterion.reason}
-                    </p>
-                    <p>Expected: {criterion.expected}</p>
+          <p>{rule.source.provenance}</p>
+          <p>
+            Comparison date (UTC) · <time dateTime={today}>{today}</time>
+          </p>
+        </details>
+      )}
+      {rule && !withinLimit && (
+        <p className="warning">
+          The saved information could not be compared with these rules.
+        </p>
+      )}
+      {!!comparison && !current && (
+        <p className="warning" aria-live="polite">
+          Previous results are hidden because the information, rules, or date
+          changed. Compare again.
+        </p>
+      )}
+      {error && <p className="warning">{error}</p>}
+      {current && (
+        <section aria-label="Local comparison results">
+          {current.status !== "ready" && <p>{current.reason}</p>}
+          {current.status === "ready" && (
+            <ul className="plain-list">
+              {current.criteria.map((criterion) => (
+                <li key={criterion.criterionId}>
+                  <h3>{criterion.label}</h3>
+                  <p>
+                    <strong>{statusLabels[criterion.status]}</strong> ·{" "}
+                    {criterion.reason}
+                  </p>
+                  <details>
+                    <summary>Evidence</summary>
+                    <p>Expected · {criterion.expected}</p>
                     {criterion.evidence && (
                       <p>
-                        Local evidence: {criterion.evidence.value} ·{" "}
+                        {criterion.evidence.value} ·{" "}
                         {criterion.evidence.sourceLabel} · Source revision{" "}
-                        {criterion.evidence.sourceRevision} · Note revision{" "}
+                        {criterion.evidence.sourceRevision} · Entry revision{" "}
                         {criterion.evidence.noteRevision}
                       </p>
                     )}
-                  </li>
-                ))}
-              </ol>
-            )}
-          </section>
-        )}
-        <p>
-          No cloud request. This comparison does not change form filling, grant
-          permission, save a fact, or promote a public answer into a rule.
-        </p>
-      </section>
-    </details>
+                  </details>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+    </section>
   );
 }

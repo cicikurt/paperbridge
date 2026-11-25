@@ -245,6 +245,10 @@ export class FormAdapter {
     this.edits.set(id, { before: expected, after: value, signature });
     return true;
   }
+  get canUndo() {
+    return this.edits.size > 0;
+  }
+
   undo() {
     const snapshot = this.scan();
     let restored = 0;

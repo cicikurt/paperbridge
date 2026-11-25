@@ -66,8 +66,8 @@ export function ManualReview({
       setSelected(undefined);
       setMessage(
         result.undoId
-          ? "Duplicate entries removed. The retained fact and its source are unchanged. You can undo this cleanup while its revision is still current."
-          : "Cleanup applied; undo is unavailable because the review session changed.",
+          ? "Duplicate entries removed."
+          : "Duplicate entries removed. Undo is unavailable because the review session changed.",
       );
       await onRefresh().catch(() => {
         if (active())
@@ -82,123 +82,112 @@ export function ManualReview({
 
   return (
     <section aria-label="Manual memory review">
-      <details>
-        <summary>Review exact duplicates</summary>
-        <p>
-          Local, manual review of school and major facts within each memory. No
-          AI, cross-memory merging or automatic deletion. Source, subject,
-          purpose and validity must match exactly. Only durable local memories
-          are scanned. Task-only memories, Hub-linked memories and conflict-held
-          memories are excluded.
+      <h2>Review exact duplicates</h2>
+      {!scan && !undoId && (
+        <p className="lede">Find identical school or major entries.</p>
+      )}
+      <button
+        className="primary"
+        disabled={busy}
+        onClick={() =>
+          void run(async (active) => {
+            setScan(undefined);
+            setSelected(undefined);
+            const result = await request<ReviewScan>("review-scan");
+            if (active()) setScan(result);
+          })
+        }
+      >
+        Scan for exact duplicates
+      </button>
+      {busy && <p role="status">Checking for duplicates…</p>}
+      {message && <p role="status">{message}</p>}
+      {scan?.limited && (
+        <p role="alert">
+          There is too much saved information to check at once. No cleanup is
+          available.
         </p>
-        <p>
-          Each cleanup requires confirmation. Undo is available for up to 10
-          minutes, only for the last cleanup in this open panel. Closing the
-          panel or restarting the background worker loses undo. New edits,
-          approval for Hub synchronization can prevent undo. Review before
-          applying.
-        </p>
-        <button
-          disabled={busy}
-          onClick={() =>
-            void run(async (active) => {
-              setScan(undefined);
-              setSelected(undefined);
-              const result = await request<ReviewScan>("review-scan");
-              if (active()) setScan(result);
-            })
-          }
-        >
-          Scan for exact duplicates
-        </button>
-        {busy && <p role="status">Reviewing local memories…</p>}
-        {message && <p role="status">{message}</p>}
-        {scan?.limited && (
-          <p role="alert">
-            Review limit exceeded. No complete scan or cleanup was offered.
-            Limit: 100 memories, 1,000 facts and 2 million characters.
+      )}
+      {scan && !scan.limited && (
+        <>
+          <p role="status">
+            {scan.proposals.length
+              ? `${scan.proposals.length} ${scan.proposals.length === 1 ? "match" : "matches"} to review.`
+              : "No exact duplicates found."}
           </p>
-        )}
-        {scan && !scan.limited && (
-          <>
-            <p>
-              {scan.proposals.length} exact duplicate groups found. Suggestions
-              are checked again before applying.
-            </p>
-            {scan.skipped.length > 0 && (
-              <details>
-                <summary>What was skipped</summary>
-                <ul>
-                  {scan.skipped.map((item, index) => (
-                    <li key={index}>
-                      {Object.hasOwn(skippedLabels, item.reason)
-                        ? skippedLabels[item.reason]
-                        : "Other excluded inputs"}
-                      : {item.count}
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
-            {scan.proposals.map((proposal) => {
-              const key = JSON.stringify([
-                proposal.noteId,
-                proposal.revision,
-                proposal.keepId,
-              ]);
-              const fact = proposal.fact;
-              return (
-                <article key={key}>
-                  <h4>
-                    {fact.key}: {fact.value}
-                  </h4>
+          {scan.skipped.length > 0 && (
+            <details>
+              <summary>What was skipped</summary>
+              <ul>
+                {scan.skipped.map((item, index) => (
+                  <li key={index}>
+                    {Object.hasOwn(skippedLabels, item.reason)
+                      ? skippedLabels[item.reason]
+                      : "Other excluded inputs"}
+                    : {item.count}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+          {scan.proposals.map((proposal) => {
+            const key = JSON.stringify([
+              proposal.noteId,
+              proposal.revision,
+              proposal.keepId,
+            ]);
+            const fact = proposal.fact;
+            return (
+              <article key={key}>
+                <h3>{fact.value}</h3>
+                <p className="origin">{fact.source.label}</p>
+                <p>Keep 1 · Remove {proposal.removeIds.length}</p>
+                <details>
+                  <summary>Duplicate details</summary>
                   <p>
-                    Memory {proposal.noteId} · revision {proposal.revision}
-                  </p>
-                  <p>
-                    Subject: {fact.subject} · Purpose:{" "}
-                    {fact.context || "(empty)"} · Valid until:{" "}
+                    {fact.key} · {fact.subject} · {fact.context || "General"} ·{" "}
                     {fact.validUntil || "No expiry recorded"}
                   </p>
                   <p>
-                    Source: {fact.source.label} · ID {fact.source.id} · revision{" "}
-                    {fact.source.revision}
+                    Source {fact.source.id} (revision {fact.source.revision}).
                   </p>
                   <p>
-                    Before: {proposal.removeIds.length + 1} identical entries.
-                    After: 1 retained entry ({proposal.keepId}).
+                    Entry {proposal.noteId} (revision {proposal.revision}). Keep
+                    field {proposal.keepId}.
                   </p>
-                  <details>
-                    <summary>Duplicate entries to remove</summary>
-                    <ul>
-                      {proposal.removeIds.map((id) => (
-                        <li key={id}>{id}</li>
-                      ))}
-                    </ul>
-                  </details>
-                  <label>
-                    <input
-                      type="checkbox"
-                      disabled={busy}
-                      checked={selected === key}
-                      onChange={(event) =>
-                        setSelected(event.target.checked ? key : undefined)
-                      }
-                    />
-                    Confirm removal of these duplicates
-                  </label>
-                  <button
-                    disabled={busy || selected !== key}
-                    onClick={() => void apply(proposal)}
-                  >
-                    Apply selected cleanup
-                  </button>
-                </article>
-              );
-            })}
-          </>
-        )}
-        {undoId && (
+                  <ul>
+                    {proposal.removeIds.map((id) => (
+                      <li key={id}>{id}</li>
+                    ))}
+                  </ul>
+                </details>
+                <label className="consent">
+                  <input
+                    type="checkbox"
+                    disabled={busy}
+                    checked={selected === key}
+                    onChange={(event) =>
+                      setSelected(event.target.checked ? key : undefined)
+                    }
+                  />
+                  Confirm removal of these duplicates
+                </label>
+                <button
+                  disabled={busy || selected !== key}
+                  onClick={() => void apply(proposal)}
+                >
+                  Apply selected cleanup
+                </button>
+              </article>
+            );
+          })}
+        </>
+      )}
+      {undoId && (
+        <div>
+          <p className="muted">
+            Undo is available for up to 10 minutes in this panel.
+          </p>
           <button
             disabled={busy}
             onClick={() =>
@@ -227,8 +216,8 @@ export function ManualReview({
           >
             Undo last cleanup
           </button>
-        )}
-      </details>
+        </div>
+      )}
     </section>
   );
 }

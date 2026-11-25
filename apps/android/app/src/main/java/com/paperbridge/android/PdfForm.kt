@@ -31,10 +31,10 @@ internal data class PdfField(
 ) {
     fun error(value: String): String? = when {
         reason != null -> reason
-        value.isBlank() -> "请输入非空值。"
-        value.any { it !in ' '..'~' } -> "此版本仅填写可见 ASCII 字符。"
-        value.length > maxLength -> "此字段最多 $maxLength 个字符。"
-        PDType1Font.HELVETICA.getStringWidth(value) * fontSize / 1000 > width -> "值放不进字段，请缩短。"
+        value.isBlank() -> "Enter a value."
+        value.any { it !in ' '..'~' } -> "Use basic Latin letters, numbers, or punctuation."
+        value.length > maxLength -> "Use up to $maxLength characters."
+        PDType1Font.HELVETICA.getStringWidth(value) * fontSize / 1000 > width -> "Shorten this value to fit the field."
         else -> null
     }
 }
@@ -54,9 +54,9 @@ internal fun inspectPdfForm(document: PDDocument): PdfForm = try {
 internal fun writePdfCopy(document: PDDocument, values: Map<String, String>, output: OutputStream): PdfFormSnapshot {
     val fields = collectFields(document)
     val byName = fields.associateBy { it.field.fullyQualifiedName }
-    if (values.isEmpty()) throw PdfFailure("请先逐字段批准。")
+    if (values.isEmpty()) throw PdfFailure("Approve each field you want to fill first.")
     for ((name, value) in values) {
-        val entry = byName[name] ?: throw PdfFailure("表单字段已变化。")
+        val entry = byName[name] ?: throw PdfFailure("The form fields changed.")
         describe(entry, document).error(value)?.let { throw PdfFailure("$name · $it") }
     }
     val before = snapshot(document, fields)
@@ -64,7 +64,7 @@ internal fun writePdfCopy(document: PDDocument, values: Map<String, String>, out
     val editable = document.documentCatalog.acroForm
     editable.needAppearances = false
     for ((name, value) in values) {
-        val field = editable.getField(name) as? PDTextField ?: throw PdfFailure("无法再次定位已批准字段。")
+        val field = editable.getField(name) as? PDTextField ?: throw PdfFailure("Could not find an approved field again.")
         field.value = value
     }
     document.save(output)
@@ -115,39 +115,39 @@ internal fun verifyPdfCopy(document: PDDocument, before: PdfFormSnapshot, values
     }
 }
 
-private fun invalidCopy(): Nothing = throw PdfFailure("副本回读时字段或外观不一致，未交付文件。")
+private fun invalidCopy(): Nothing = throw PdfFailure("The filled copy could not be verified. No file was saved.")
 private data class PdfWidget(val widget: PDAnnotationWidget, val page: Int)
 private data class PdfIndexedField(val field: PDTerminalField, val widgets: List<PdfWidget>)
 
 private fun collectFields(document: PDDocument): List<PdfIndexedField> {
     checkPages(document.numberOfPages)
-    if (document.isEncrypted) throw PdfFailure("加密或设置权限限制的 PDF 无法填写。")
+    if (document.isEncrypted) throw PdfFailure("PaperBridge cannot fill encrypted or restricted PDFs.")
     val catalog = document.documentCatalog
     val rawForm = catalog.cosObject.getDictionaryObject(COSName.ACRO_FORM) as? COSDictionary
-        ?: throw PdfFailure("这份 PDF 没有可填写的 AcroForm。")
-    if (rawForm.containsKey(COSName.XFA)) throw PdfFailure("XFA 表单无法填写。")
+        ?: throw PdfFailure("This PDF does not have a supported fillable form.")
+    if (rawForm.containsKey(COSName.XFA)) throw PdfFailure("PaperBridge cannot fill XFA forms.")
     inspectStructure(document)
     val roots = rawForm.getDictionaryObject(COSName.FIELDS) as? COSArray
-        ?: throw PdfFailure("PDF 字段树无效。")
+        ?: throw PdfFailure("The PDF form has an invalid field structure.")
     val visited = identitySet<COSDictionary>()
     fun walk(tree: COSArray, depth: Int) {
-        if (depth > 20) throw PdfFailure("PDF 字段树过深。")
+        if (depth > 20) throw PdfFailure("The PDF form has too many levels of fields.")
         for (index in 0 until tree.size()) {
-            val node = tree.getObject(index) as? COSDictionary ?: throw PdfFailure("PDF 字段树无效。")
-            if (!visited.add(node) || visited.size > PDF_MAX_WIDGETS * 3) throw PdfFailure("PDF 字段树重复或超限。")
+            val node = tree.getObject(index) as? COSDictionary ?: throw PdfFailure("The PDF form has an invalid field structure.")
+            if (!visited.add(node) || visited.size > PDF_MAX_WIDGETS * 3) throw PdfFailure("The PDF form has duplicate or too many fields.")
             val children = node.getDictionaryObject(COSName.KIDS)
             if (children is COSArray) walk(children, depth + 1)
-            else if (children != null) throw PdfFailure("PDF 字段树无效。")
+            else if (children != null) throw PdfFailure("The PDF form has an invalid field structure.")
         }
     }
     walk(roots, 1)
-    val form = catalog.getAcroForm(null) ?: throw PdfFailure("这份 PDF 没有可填写的 AcroForm。")
+    val form = catalog.getAcroForm(null) ?: throw PdfFailure("This PDF does not have a supported fillable form.")
     val pages = IdentityHashMap<COSDictionary, Int>()
     for ((index, page) in document.pages.withIndex()) {
         for (widget in page.annotations.filterIsInstance<PDAnnotationWidget>()) {
             if (pages.put(widget.cosObject, index + 1) != null || pages.size > PDF_MAX_WIDGETS ||
                 widget.page?.cosObject?.let { it !== page.cosObject } == true
-            ) throw PdfFailure("PDF 控件页归属重复、超限或不一致。")
+            ) throw PdfFailure("Some form fields are linked to invalid or duplicate pages.")
         }
     }
     val names = mutableSetOf<String>()
@@ -156,16 +156,16 @@ private fun collectFields(document: PDDocument): List<PdfIndexedField> {
         val name = field.fullyQualifiedName
         if (name.isNullOrBlank() || name.length > 300 || !names.add(name) ||
             names.size > PDF_MAX_WIDGETS || field.valueAsString.length > 2000
-        ) throw PdfFailure("PDF 字段名重复或内容超限。")
+        ) throw PdfFailure("The PDF has duplicate field names or oversized fields.")
         val widgets = field.widgets.map { widget ->
             val page = pages[widget.cosObject]
-            if (page == null || !indexed.add(widget.cosObject)) throw PdfFailure("PDF 控件归属不清楚。")
+            if (page == null || !indexed.add(widget.cosObject)) throw PdfFailure("A form field could not be linked to a single page.")
             PdfWidget(widget, page)
         }
         PdfIndexedField(field, widgets)
     }
-    if (pages.keys.any { it !in indexed }) throw PdfFailure("发现未归属的 PDF 控件。")
-    if (fields.isEmpty()) throw PdfFailure("这份 PDF 没有可填写的 AcroForm 字段。")
+    if (pages.keys.any { it !in indexed }) throw PdfFailure("Some PDF controls do not belong to a form field.")
+    if (fields.isEmpty()) throw PdfFailure("This PDF has no supported fillable fields.")
     return fields
 }
 
@@ -180,26 +180,26 @@ private val actionNames = setOf(
 
 private fun inspectStructure(document: PDDocument) {
     val objects = document.document.objects
-    if (objects.size > 20_000) throw PdfFailure("PDF 对象数量超限。")
+    if (objects.size > 20_000) throw PdfFailure("This PDF has too many objects to process.")
     val seen = identitySet<COSBase>()
     fun visit(node: COSBase?, depth: Int) {
         if (node == null || !seen.add(node)) return
-        if (depth > 50 || seen.size > 100_000) throw PdfFailure("PDF 结构过复杂。")
+        if (depth > 50 || seen.size > 100_000) throw PdfFailure("This PDF is too complex to verify.")
         when (node) {
             is COSObject -> visit(node.getObject(), depth + 1)
             is COSName -> when (node.name) {
-                "Sig" -> throw PdfFailure("含签名或签名字段的 PDF 无法填写。")
-                in actionNames -> throw PdfFailure("含活动内容或附件的 PDF 无法填写。")
+                "Sig" -> throw PdfFailure("PaperBridge cannot fill PDFs with signatures or signature fields.")
+                in actionNames -> throw PdfFailure("PaperBridge cannot fill PDFs with active content or attachments.")
             }
             is COSDictionary -> {
                 if (node is COSStream && listOf("F", "FFilter", "FDecodeParms").any { node.containsKey(COSName.getPDFName(it)) }) {
-                    throw PdfFailure("引用外部流的 PDF 无法填写。")
+                    throw PdfFailure("PaperBridge cannot fill PDFs that refer to external data.")
                 }
                 for ((key, child) in node.entrySet()) {
                     when (key.name) {
-                        "XFA" -> throw PdfFailure("XFA 表单无法填写。")
-                        "Perms", "ByteRange" -> throw PdfFailure("含签名或签名权限的 PDF 无法填写。")
-                        in actionKeys -> throw PdfFailure("含活动内容或附件的 PDF 无法填写。")
+                        "XFA" -> throw PdfFailure("PaperBridge cannot fill XFA forms.")
+                        "Perms", "ByteRange" -> throw PdfFailure("PaperBridge cannot fill PDFs with signatures or signing restrictions.")
+                        in actionKeys -> throw PdfFailure("PaperBridge cannot fill PDFs with active content or attachments.")
                     }
                     visit(child, depth + 1)
                 }
@@ -219,24 +219,24 @@ private fun describe(entry: PdfIndexedField, document: PDDocument): PdfField {
     val info = PdfField(field.fullyQualifiedName, field.valueAsString, single?.page, reason = null)
     fun unsupported(reason: String) = info.copy(reason = reason)
     if (field is PDTextField && (field.isPassword || field.isFileSelect)) {
-        return unsupported("密码或文件控件无法填写。").copy(original = "")
+        return unsupported("Password and file fields cannot be filled.").copy(original = "")
     }
-    if (field.isReadOnly) return unsupported("只读字段。")
-    if (field !is PDTextField) return unsupported("此控件类型暂不可填写。")
-    if (field.isMultiline || field.isComb || field.isRichText) return unsupported("多行、分格或富文本字段暂不可填写。")
-    if (single == null) return unsupported("无单一控件，跨页或重复控件暂不可填写。")
+    if (field.isReadOnly) return unsupported("Read-only field.")
+    if (field !is PDTextField) return unsupported("This field type cannot be filled.")
+    if (field.isMultiline || field.isComb || field.isRichText) return unsupported("Multiline, split-box, and rich text fields cannot be filled.")
+    if (single == null) return unsupported("Fields with multiple controls or pages cannot be filled.")
     val widget = single.widget
     val page = document.getPage(single.page - 1)
-    val rect = widget.rectangle ?: return unsupported("控件没有有效位置。")
+    val rect = widget.rectangle ?: return unsupported("This field has no valid position.")
     val crop = page.cropBox
     if (widget.annotationFlags and 35 != 0 || page.rotation != 0 ||
         (widget.appearanceCharacteristics?.rotation ?: 0) != 0 ||
         !listOf(rect.lowerLeftX, rect.lowerLeftY, rect.upperRightX, rect.upperRightY).all(Float::isFinite) ||
         rect.width < 8 || rect.height < 8 || rect.lowerLeftX < crop.lowerLeftX || rect.lowerLeftY < crop.lowerLeftY ||
         rect.upperRightX > crop.upperRightX || rect.upperRightY > crop.upperRightY
-    ) return unsupported("隐藏、旋转或超出页面的控件无法填写。")
+    ) return unsupported("Hidden, rotated, or off-page fields cannot be filled.")
     val size = supportedAppearance.matchEntire(field.defaultAppearance.orEmpty())?.groupValues?.get(1)?.toFloatOrNull()
-    if (size == null || size !in 8f..36f || size + 4 >= rect.height) return unsupported("字体或字号未经验证。")
+    if (size == null || size !in 8f..36f || size + 4 >= rect.height) return unsupported("The field’s font or size could not be verified.")
     return info.copy(maxLength = minOf(field.maxLen.takeIf { it > 0 } ?: 300, 300), fontSize = size, width = rect.width - 6)
 }
 
@@ -265,7 +265,7 @@ private fun appearanceHash(stream: COSStream): String {
             val count = input.read(bytes)
             if (count == -1) break
             total += count
-            if (total > 512 * 1024) throw PdfFailure("PDF 控件外观超过检查限制。")
+            if (total > 512 * 1024) throw PdfFailure("The field’s appearance is too complex to verify.")
             digest.update(bytes, 0, count)
         }
     }

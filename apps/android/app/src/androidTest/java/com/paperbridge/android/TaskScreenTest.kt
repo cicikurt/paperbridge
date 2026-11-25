@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -32,23 +33,26 @@ class TaskScreenTest {
         val database = Room.inMemoryDatabaseBuilder(compose.activity, MemoryDatabase::class.java).build()
         val memory = MemoryViewModel(MemoryRepository(database))
         compose.setContent { PaperBridgeScreen(model, memory, openDiagnostics = {}) }
-        compose.onNodeWithText("记忆").performClick()
-        compose.onNodeWithText("草稿内容").performTextInput("Fictional draft")
-        compose.onNodeWithText("当前任务").performClick()
-        compose.onNodeWithText("任务文本").performTextInput("The meeting is in Paris.")
+        compose.onNodeWithText("Saved info").performClick()
+        compose.onNodeWithContentDescription("Saved info options").performScrollTo().performClick()
+        compose.onNodeWithText("Draft").performClick()
+        compose.onNodeWithText("Draft text").performScrollTo().performTextInput("Fictional draft")
+        compose.onNodeWithText("Settings").performClick()
+        compose.onNodeWithText("Automatic suggestions").performClick()
+        compose.onNodeWithText("Text to check").performScrollTo().performTextInput("The meeting is in Paris.")
 
-        compose.onNodeWithText("开始端侧提取").performClick()
-        compose.onNodeWithText("正在端侧提取…").assertIsDisplayed()
-        compose.onNodeWithText("取消").performClick()
-        compose.onNodeWithText("已取消").assertIsDisplayed()
-        compose.onNodeWithText("开始端侧提取").assertIsNotEnabled()
+        compose.onNodeWithText("Check text").performScrollTo().performClick()
+        compose.onNodeWithText("Checking on this device…").assertIsDisplayed()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithText("Cancelled").assertIsDisplayed()
+        compose.onNodeWithText("Check text").assertIsNotEnabled()
         adapter.response.complete(LOCAL_RESULT)
-        compose.onNodeWithText("已取消").assertIsDisplayed()
+        compose.onNodeWithText("Cancelled").assertIsDisplayed()
         compose.onNodeWithText("Paris").assertDoesNotExist()
-        compose.onNodeWithText("开始端侧提取").assertIsEnabled()
+        compose.onNodeWithText("Check text").assertIsEnabled()
 
         adapter.response = CompletableDeferred()
-        compose.onNodeWithText("开始端侧提取").performClick()
+        compose.onNodeWithText("Check text").performScrollTo().performClick()
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val home = instrumentation.uiAutomation.executeShellCommand("input keyevent KEYCODE_HOME")
         ParcelFileDescriptor.AutoCloseInputStream(home).use { it.readBytes() }
@@ -58,17 +62,17 @@ class TaskScreenTest {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         })
         compose.waitUntil(5_000) { model.state.value.foreground }
-        compose.onNodeWithText("已中断").assertIsDisplayed()
+        compose.onNodeWithText("Interrupted").assertIsDisplayed()
         adapter.response.complete(LOCAL_RESULT)
-        compose.onNodeWithText("已中断").assertIsDisplayed()
+        compose.onNodeWithText("Interrupted").assertIsDisplayed()
         compose.onNodeWithText("Paris").assertDoesNotExist()
         compose.runOnIdle { assertEquals(2, adapter.calls) }
 
-        compose.onNodeWithText("开始端侧提取").performClick()
-        compose.onNodeWithText("待核对建议").assertIsDisplayed()
+        compose.onNodeWithText("Check text").performScrollTo().performClick()
+        compose.onNodeWithText("Suggestion to review").assertIsDisplayed()
         compose.onNodeWithText("Paris").assertIsDisplayed()
-        compose.onNodeWithText("来源 ON_DEVICE · 12 ms").assertIsDisplayed()
-        compose.onNodeWithText("继续手动编辑").performClick()
+        compose.onNodeWithText("Source ON_DEVICE · 12 ms").assertIsDisplayed()
+        compose.onNodeWithText("Edit by hand").performScrollTo().performClick()
         compose.onNodeWithText("Fictional draft").performScrollTo().assertIsDisplayed()
         compose.runOnIdle { assertEquals(3, adapter.calls) }
     }

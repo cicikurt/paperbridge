@@ -40,6 +40,7 @@ export default defineUnlistedScript(() => {
         .then(() => ({ ok: true }))
         .catch(() => ({ error: "REJECTED" }));
     }
+    if (message.action === "undo-status") return Promise.resolve({ available: adapter.canUndo });
     if (message.action === "undo") return Promise.resolve(adapter.undo());
   });
 });

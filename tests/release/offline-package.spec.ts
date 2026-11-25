@@ -1,3 +1,4 @@
+import { openSavedInfo, openWorkspace } from "../sidepanel-navigation";
 import { test, expect, chromium } from "@playwright/test";
 import { cp, readFile, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -66,32 +67,26 @@ test("distributed offline package runs its own demo and extension with no extern
     await panel.goto(
       `chrome-extension://${new URL(worker.url()).host}/sidepanel.html`,
     );
-    await panel.getByRole("button", { name: "Memory", exact: true }).click();
-    await panel
-      .getByText("Synthetic demonstration data", { exact: true })
-      .click();
+    await openSavedInfo(panel, "Manage saved info", "Practice data");
     await panel
       .getByRole("button", { name: "Load synthetic demo facts" })
       .click();
     await expect(panel.getByRole("status")).toContainText(
       "Synthetic demo facts saved",
     );
-    await panel.getByRole("button", { name: "Task", exact: true }).click();
+    await openWorkspace(panel, "Fill");
     await form.bringToFront();
     await panel
-      .getByRole("button", { name: "Scan current page", exact: true })
+      .getByRole("button", { name: "Check this page", exact: true })
       .click();
-    await expect(
-      panel.getByText("5 suggestions", { exact: true }),
-    ).toBeVisible();
+    await expect(panel.getByRole("button", { name: /^View source for / })).toHaveCount(5);
     await panel.getByRole("checkbox").check();
-    await panel.getByRole("button", { name: "Fill approved fields" }).click();
-    await expect(panel.getByRole("status")).toContainText(
-      "5 fields filled and read back",
-    );
+    await panel.getByRole("button", { name: "Fill this page" }).click();
+    await expect(panel.getByText("5 filled", { exact: false })).toBeVisible();
     await expect(form.locator("[name=name]")).toHaveValue("Alex Example");
     await panel.getByRole("button", { name: "Undo last fill" }).click();
     await expect(form.locator("[name=name]")).toHaveValue("");
+    await panel.getByRole("button", { name: "Task actions", exact: true }).click();
     await panel
       .getByRole("button", { name: "Fill a PDF", exact: true })
       .click();

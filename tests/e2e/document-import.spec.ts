@@ -1,3 +1,4 @@
+import { openSavedInfo, openWorkspace, startNewCheck } from "../sidepanel-navigation";
 import { test, expect, chromium } from "@playwright/test";
 import { cp, mkdtemp, readFile, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -50,9 +51,9 @@ test("packaged PDF worker: preview, explicit confirmation, source provenance and
     );
     await form.bringToFront();
     await panel
-      .getByRole("button", { name: "Scan current page", exact: true })
+      .getByRole("button", { name: "Check this page", exact: true })
       .click();
-    await panel.getByRole("button", { name: "Memory", exact: true }).click();
+    await openSavedInfo(panel, "Add information", "Add from a file");
     const file = {
       name: "synthetic.pdf",
       mimeType: "application/pdf",
@@ -62,11 +63,11 @@ test("packaged PDF worker: preview, explicit confirmation, source provenance and
       .getByLabel("Document or image file", { exact: true })
       .setInputFiles(file);
     await expect(
-      panel.getByText("2 pages inspected.", { exact: true }),
+      panel.getByText("synthetic.pdf · 2 pages", { exact: true }),
     ).toBeVisible();
     await expect(panel.getByText(/Page 2: no embedded text/)).toBeVisible();
     const confirm = panel.getByRole("button", {
-      name: "Confirm selected PDF facts",
+      name: "Save selected details",
       exact: true,
     });
     await expect(confirm).toBeDisabled();
@@ -74,23 +75,21 @@ test("packaged PDF worker: preview, explicit confirmation, source provenance and
       .getByRole("checkbox", { name: "Select status from page 1, line 1" })
       .check();
     await expect(confirm).toBeDisabled();
-    await panel.getByLabel("Whose imported information?").selectOption("self");
-    await panel.getByLabel("Keep confirmed facts").selectOption("task");
+    await panel.getByLabel("Whose information?").selectOption("self");
+    await panel.getByLabel("Where to save").selectOption("task");
     await confirm.click();
     await expect(
       panel.getByText(
-        "Confirmed for this task only. Use Continue on current page to use these facts.",
+        "Added to this task. Recheck the form to use this information.",
         { exact: true },
       ),
     ).toBeVisible();
-    await panel.getByRole("button", { name: "Task", exact: true }).click();
+    await openWorkspace(panel, "Fill");
     await form.bringToFront();
     await panel
-      .getByRole("button", { name: "Continue on current page", exact: true })
+      .getByRole("button", { name: /^(?:Check the next page|Recheck this page)$/, exact: true })
       .click();
-    await expect(
-      panel.getByText("1 suggestions", { exact: true }),
-    ).toBeVisible();
+    await expect(panel.getByRole("button", { name: /^View source for / })).toHaveCount(1);
     // Only the confirmed source excerpt exists in worker memory; the file and
     // temporary proposal are absent from durable IndexedDB.
     const stored = await panel.evaluate(async () => {
@@ -115,8 +114,9 @@ test("packaged PDF worker: preview, explicit confirmation, source provenance and
     expect(stored).not.toContain("Student");
     expect(stored).not.toContain("synthetic.pdf");
     await panel.reload();
-    await panel.getByRole("button", { name: "Memory", exact: true }).click();
+    await openWorkspace(panel, "Saved info");
     await expect(panel.getByText("Student", { exact: true })).toHaveCount(0);
+    await openSavedInfo(panel, "Add information", "Add from a file");
     await panel
       .getByLabel("Document or image file", { exact: true })
       .setInputFiles(file);
@@ -124,9 +124,9 @@ test("packaged PDF worker: preview, explicit confirmation, source provenance and
       .getByRole("checkbox", { name: "Select status from page 1, line 1" })
       .check();
     await panel
-      .getByLabel("Whose imported information?")
+      .getByLabel("Whose information?")
       .selectOption("example");
-    await panel.getByLabel("Keep confirmed facts").selectOption("permanent");
+    await panel.getByLabel("Where to save").selectOption("permanent");
     await confirm.click();
     await expect(
       panel.getByText(
@@ -135,15 +135,14 @@ test("packaged PDF worker: preview, explicit confirmation, source provenance and
       ),
     ).toBeVisible();
     await panel.reload();
-    await panel.getByRole("button", { name: "Memory", exact: true }).click();
+    await openWorkspace(panel, "Saved info");
+    await panel.getByRole("button", { name: /Student/ }).click();
     await expect(panel.getByText(/SHA-256 .*page 1, line 1/)).toBeVisible();
-    await panel.getByRole("button", { name: "Task", exact: true }).click();
+    await openWorkspace(panel, "Fill");
     await form.bringToFront();
-    await panel
-      .getByRole("button", { name: "Scan current page", exact: true })
-      .click();
+    await startNewCheck(panel);
     await expect(
-      panel.getByText("0 suggestions", { exact: true }),
+      panel.getByText(/There are no new values ready to fill/),
     ).toBeVisible();
     expect(external).toEqual([]);
     expect(errors).toEqual([]);

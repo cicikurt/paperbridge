@@ -1,3 +1,4 @@
+import { openSavedInfo, openWorkspace } from "../sidepanel-navigation";
 import { test, expect, chromium } from "@playwright/test";
 import { cp, mkdtemp, readFile, writeFile, rm } from "node:fs/promises";
 import path from "node:path";
@@ -73,9 +74,9 @@ test("release PDF memory canaries stay out of network, logs and automatic export
     await panel.goto(`${base}/sidepanel.html`);
     await form.bringToFront();
     await panel
-      .getByRole("button", { name: "Scan current page", exact: true })
+      .getByRole("button", { name: "Check this page", exact: true })
       .click();
-    await panel.getByRole("button", { name: "Memory", exact: true }).click();
+    await openSavedInfo(panel, "Add information", "Add from a file");
     await panel
       .getByLabel("Document or image file", { exact: true })
       .setInputFiles({
@@ -88,10 +89,10 @@ test("release PDF memory canaries stay out of network, logs and automatic export
     await panel
       .getByRole("checkbox", { name: "Select name from page 1, line 1" })
       .check();
-    await panel.getByLabel("Whose imported information?").selectOption("self");
-    await panel.getByLabel("Keep confirmed facts").selectOption("permanent");
+    await panel.getByLabel("Whose information?").selectOption("self");
+    await panel.getByLabel("Where to save").selectOption("permanent");
     await panel
-      .getByRole("button", { name: "Confirm selected PDF facts", exact: true })
+      .getByRole("button", { name: "Save selected details", exact: true })
       .click();
     await expect(
       panel.getByText(
@@ -100,7 +101,7 @@ test("release PDF memory canaries stay out of network, logs and automatic export
       ),
     ).toBeVisible();
     await panel.reload();
-    await panel.getByRole("button", { name: "Memory", exact: true }).click();
+    await openWorkspace(panel, "Saved info");
     await expect(panel.getByText(selected, { exact: true })).toBeVisible();
     await expect(panel.getByText(unselected, { exact: true })).toHaveCount(0);
     const durable = await panel.evaluate(async () => {

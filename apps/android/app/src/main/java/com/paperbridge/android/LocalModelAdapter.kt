@@ -21,14 +21,14 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
 internal enum class ModelStatus(val label: String) {
-    NOT_CONFIGURED("Firebase 尚未配置"),
-    NOT_CHECKED("等待检查模型"),
-    CHECKING("正在检查模型…"),
-    UNAVAILABLE("UNAVAILABLE · 本机暂无法使用端侧 AI"),
-    DOWNLOADABLE("DOWNLOADABLE · 可下载模型"),
-    DOWNLOADING("DOWNLOADING · 模型正在下载"),
-    READY("AVAILABLE · 模型已就绪"),
-    CHECK_FAILED("检查模型失败，可重试或手动继续"),
+    NOT_CONFIGURED("Automatic suggestions aren’t set up in this build."),
+    NOT_CHECKED("Check whether automatic suggestions are available."),
+    CHECKING("Checking availability…"),
+    UNAVAILABLE("Automatic suggestions are unavailable on this device."),
+    DOWNLOADABLE("Download the model to use automatic suggestions."),
+    DOWNLOADING("Downloading the model…"),
+    READY("Automatic suggestions are ready."),
+    CHECK_FAILED("Couldn’t check availability. Try again or continue by hand."),
 }
 
 internal enum class ModelSource { ON_DEVICE, IN_CLOUD }
@@ -64,11 +64,11 @@ internal class FirebaseLocalModelAdapter(context: Context) : LocalModelAdapter {
         FirebaseAIOnDevice.download().collect { progress ->
             currentCoroutineContext().ensureActive()
             val label = when (progress) {
-                is DownloadStatus.DownloadStarted -> "开始下载 · 共 ${progress.bytesToDownload} 字节"
-                is DownloadStatus.DownloadInProgress -> "已下载 ${progress.totalBytesDownloaded} 字节"
-                is DownloadStatus.DownloadCompleted -> "模型下载完成"
+                is DownloadStatus.DownloadStarted -> "Starting download · ${progress.bytesToDownload} bytes"
+                is DownloadStatus.DownloadInProgress -> "${progress.totalBytesDownloaded} bytes downloaded"
+                is DownloadStatus.DownloadCompleted -> "Download complete"
                 is DownloadStatus.DownloadFailed -> throw progress.exception
-                else -> "模型下载状态未知"
+                else -> "Download status unavailable"
             }
             onProgress(label)
         }

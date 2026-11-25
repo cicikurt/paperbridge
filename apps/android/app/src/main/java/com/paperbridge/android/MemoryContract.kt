@@ -25,13 +25,13 @@ internal data class Source(
 
 @Serializable
 internal enum class FactKey(val label: String) {
-    @SerialName("name") NAME("姓名"),
-    email("邮箱"), school("学校"), major("专业"), enrollmentDate("入学日期"), status("状态"),
+    @SerialName("name") NAME("Name"),
+    email("Email"), school("School"), major("Major"), enrollmentDate("Enrollment date"), status("Current status"),
 }
 
 @Serializable
 internal enum class Subject(val label: String) {
-    self("本人"), other("他人"), example("示例"),
+    self("Me"), other("Someone else"), example("Example only"),
 }
 
 @Serializable
