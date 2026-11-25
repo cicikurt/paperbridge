@@ -1,3 +1,4 @@
+import { openSavedInfo, openWorkspace, panelButton, startNewCheck } from "../sidepanel-navigation";
 import {
   test,
   expect,
@@ -65,31 +66,23 @@ test.afterAll(async () => {
 test("first use offers an accessible path to add facts without AI setup", async () => {
   await panel.setViewportSize({ width: 390, height: 844 });
   await expect(
-    panel.getByText("No facts saved yet.", { exact: false }),
+    panel.getByText("Open a form and see what PaperBridge can fill for you.", { exact: false }),
   ).toBeVisible();
-  await panel
-    .getByRole("button", { name: "Add information", exact: true })
-    .focus();
+  await panelButton(panel, "Add information").focus();
   await panel.keyboard.press("Enter");
+  await expect(panel.getByRole("heading", { name: "Add information" })).toBeFocused();
+  await panelButton(panel, "Enter by hand").focus();
+  await panel.keyboard.press("Enter");
+  await expect(panel.getByRole("heading", { name: "Enter by hand" })).toBeFocused();
+  await expect(panel.getByLabel("Value", { exact: true })).toBeVisible();
+  await openWorkspace(panel, "Fill");
   await expect(
-    panel.getByRole("heading", { name: "Your local memory" }),
-  ).toBeVisible();
-  await panel.getByRole("button", { name: "Add a fact", exact: true }).click();
-  await expect(panel.getByLabel("Value", { exact: true })).toBeFocused();
-  await panel
-    .getByRole("button", { name: "Back to task", exact: true })
-    .click();
-  await expect(
-    panel.getByRole("heading", { name: "Work on this page" }),
+    panel.getByRole("heading", { name: "Fill a web form" }),
   ).toBeVisible();
   await expect(
-    panel.getByRole("button", { name: "Scan current page", exact: true }),
+    panel.getByRole("button", { name: "Check this page", exact: true }),
   ).toBeEnabled();
-  await expect(
-    panel.getByText("You can still add information, review matches and fill.", {
-      exact: false,
-    }),
-  ).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Check this page" })).toHaveClass("primary");
   expect(
     await panel.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,
@@ -100,42 +93,32 @@ test("first use offers an accessible path to add facts without AI setup", async 
 });
 
 test("real packaged extension: memory → scan → disclosure → fill → conditional undo", async () => {
-  await panel.getByRole("button", { name: "Memory", exact: true }).click();
-  await panel
-    .getByText("Synthetic demonstration data", { exact: true })
-    .click();
+  await openSavedInfo(panel, "Manage saved info", "Practice data");
   await panel
     .getByRole("button", { name: "Load synthetic demo facts" })
     .click();
   await expect(panel.getByRole("status")).toContainText(
     "Synthetic demo facts saved",
   );
-  await panel.getByRole("button", { name: "Task", exact: true }).click();
+  await openWorkspace(panel, "Fill");
   await form.bringToFront();
   await panel
-    .getByRole("button", { name: "Scan current page", exact: true })
+    .getByRole("button", { name: "Check this page", exact: true })
     .click();
-  await expect(panel.getByText("5 suggestions", { exact: true })).toBeVisible();
-  await expect(
-    panel.getByRole("button", {
-      name: "Continue on current page",
-      exact: true,
-    }),
-  ).toHaveClass("primary");
-  await expect(
-    panel.getByRole("button", { name: "Scan current page", exact: true }),
-  ).not.toHaveClass("primary");
+  await expect(panel.getByRole("button", { name: /^View source for / })).toHaveCount(5);
+  await expect(panel.getByRole("button", { name: "Fill this page" })).toHaveClass("primary");
+  await expect(panel.getByRole("button", { name: /^(?:Check the next page|Recheck this page)$/ })).not.toHaveClass("primary");
+  await panel.getByText(/^Needs your attention/).click();
   await expect(
     panel.getByText("Current status: missing or conflicting information"),
   ).toBeVisible();
+  await panelButton(panel, "Back").click();
   await expect(
-    panel.getByRole("button", { name: "Fill approved fields" }),
+    panel.getByRole("button", { name: "Fill this page" }),
   ).toBeDisabled();
   await panel.getByRole("checkbox").check();
-  await panel.getByRole("button", { name: "Fill approved fields" }).click();
-  await expect(panel.getByRole("status")).toContainText(
-    "5 fields filled and read back",
-  );
+  await panel.getByRole("button", { name: "Fill this page" }).click();
+  await expect(panel.getByText("5 filled", { exact: false })).toBeVisible();
   await expect(form.locator("[name=name]")).toHaveValue("Alex Example");
   await expect(form.locator("[name=major]")).toHaveValue("cs");
   await expect(form.locator("[name=enrollment]")).toHaveValue("2025-09-01");
@@ -143,7 +126,7 @@ test("real packaged extension: memory → scan → disclosure → fill → condi
   await form.locator("[name=name]").fill("User correction");
   await panel.getByRole("button", { name: "Undo last fill" }).click();
   await expect(panel.getByRole("status")).toContainText(
-    "Restored 4; skipped 1",
+    "Restored 4 fields. Skipped 1 changed field.",
   );
   await expect(form.locator("[name=name]")).toHaveValue("User correction");
   await expect(form.locator("[name=email]")).toHaveValue("");
@@ -153,62 +136,56 @@ test("real packaged extension: memory → scan → disclosure → fill → condi
 test("independent form excludes private controls and invalidates stale page / edits", async () => {
   await form.goto("http://127.0.0.1:5173/independent.html");
   await form.bringToFront();
-  await panel
-    .getByRole("button", { name: "Scan current page", exact: true })
-    .click();
-  await expect(panel.getByRole("status")).toContainText("Inspected 5 fields");
-  await expect(panel.getByText("Name: existing value preserved")).toBeVisible();
-  await expect(
-    panel.getByText("Custom controls are not supported."),
-  ).toBeVisible();
+  await startNewCheck(panel);
+  await expect(panel.getByRole("heading", { name: "Review this page", exact: true })).toBeVisible();
+  await expect(panel.getByText("Custom controls are not supported.")).toBeVisible();
+  await panel.getByRole("button", { name: /^Needs your attention/ }).click();
+  await expect(panel.getByText("Name: existing value preserved", { exact: true })).toBeVisible();
+  await panelButton(panel, "Back").click();
   await form.locator("#mail").fill("user@example.invalid");
   await panel.getByRole("checkbox").check();
-  await panel.getByRole("button", { name: "Fill approved fields" }).click();
+  await panel.getByRole("button", { name: "Fill this page" }).click();
   await expect(panel.getByRole("status")).toContainText("stale");
   await expect(form.locator("#mail")).toHaveValue("user@example.invalid");
-  await panel.getByRole("button", { name: "Pause", exact: true }).click();
+  await panelButton(panel, "Task actions").click();
+  await panelButton(panel, "Pause").click();
   await expect(panel.getByRole("status")).toContainText("Paused");
-  await expect(
-    panel.getByRole("button", { name: "Fill approved fields" }),
-  ).toBeDisabled();
+  await expect(panel.getByRole("button", { name: "Fill this page" })).toHaveCount(0);
 });
 test("memory survives panel reload; editing invalidates persisted plans; unavailable AI is explicit", async () => {
   await panel.reload();
-  await panel.getByRole("button", { name: "Memory", exact: true }).click();
-  await expect(panel.getByText("Alex Example", { exact: true })).toBeVisible();
+  await openWorkspace(panel, "Saved info");
+  await panel.getByRole("button", { name: /Alex Example/ }).click();
   await panel
     .getByRole("textbox", { name: "Edit name", exact: true })
     .fill("Changed memory");
-  await panel.getByRole("heading", { name: "Your local memory" }).click();
-  await expect(panel.getByRole("status")).toContainText("Updated");
-  await panel.getByRole("button", { name: "Task", exact: true }).click();
-  await expect(panel.getByText("0 suggestions", { exact: true })).toBeVisible();
-  await expect(
-    panel.getByRole("button", {
-      name: "Resolve ambiguous fields with local AI",
-    }),
-  ).toBeDisabled();
+  await panel.getByRole("heading", { name: "Saved entry" }).click();
+  await expect(panel.getByRole("status")).toContainText("Changes saved.");
+  await openWorkspace(panel, "Fill");
+  await expect(panel.getByText("Check the form to see what’s ready to fill.")).toBeVisible();
+  await panel.getByRole("button", { name: "Settings", exact: true }).click();
+  await panel.getByText("Automatic suggestions", { exact: true }).click();
+  await expect(panel.getByRole("button", { name: "Prepare local model" })).toBeDisabled();
   expect(errors).toEqual([]);
 });
 test("task-only facts never enter durable notes or task proposals and disappear on restart", async () => {
+  await openWorkspace(panel, "Fill");
   await form.goto("http://127.0.0.1:5173");
   await form.bringToFront();
-  await panel
-    .getByRole("button", { name: "Scan current page", exact: true })
-    .click();
-  await expect(panel.getByText("5 suggestions", { exact: true })).toBeVisible();
-  await panel.getByRole("button", { name: "Memory", exact: true }).click();
+  await startNewCheck(panel);
+  await expect(panel.getByRole("button", { name: /^View source for / })).toHaveCount(5);
+  await openSavedInfo(panel, "Add information", "Enter by hand");
   await panel.getByLabel("Field", { exact: true }).selectOption("status");
   await panel.getByLabel("Value", { exact: true }).fill("Student");
-  await panel.getByRole("checkbox", { name: /Only this task/ }).check();
+  await panel.getByRole("checkbox", { name: /Use only for this task/ }).check();
   await panel.getByRole("button", { name: "Confirm for this task" }).click();
-  await expect(panel.getByRole("status")).toContainText("Kept only");
-  await panel.getByRole("button", { name: "Task", exact: true }).click();
+  await expect(panel.getByRole("status")).toContainText("Added to this task");
+  await openWorkspace(panel, "Fill");
   await form.bringToFront();
   await panel
-    .getByRole("button", { name: "Continue on current page", exact: true })
+    .getByRole("button", { name: /^(?:Check the next page|Recheck this page)$/, exact: true })
     .click();
-  await expect(panel.getByText("6 suggestions", { exact: true })).toBeVisible();
+  await expect(panel.getByRole("button", { name: /^View source for / })).toHaveCount(6);
   const durable = await panel.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const r = indexedDB.open("paperbridge");
@@ -230,20 +207,18 @@ test("task-only facts never enter durable notes or task proposals and disappear 
   expect(durable).not.toContain("Student");
   expect(durable).not.toContain("temporary-");
   await panel.reload();
-  await panel.getByRole("button", { name: "Memory", exact: true }).click();
+  await openWorkspace(panel, "Saved info");
   await expect(panel.getByText("Student", { exact: true })).toHaveCount(0);
 });
 
 test("React controlled values are read back; rejected input is not reported as success", async () => {
-  await panel.getByRole("button", { name: "Task", exact: true }).click();
+  await openWorkspace(panel, "Fill");
   await form.goto("http://127.0.0.1:5173/controlled.html");
   await form.bringToFront();
-  await panel
-    .getByRole("button", { name: "Scan current page", exact: true })
-    .click();
-  await expect(panel.getByText("2 suggestions", { exact: true })).toBeVisible();
+  await startNewCheck(panel);
+  await expect(panel.getByRole("button", { name: /^View source for / })).toHaveCount(2);
   await panel.getByRole("checkbox").check();
-  await panel.getByRole("button", { name: "Fill approved fields" }).click();
+  await panel.getByRole("button", { name: "Fill this page" }).click();
   await expect(panel.getByRole("status")).toContainText("unavailable or stale");
   await expect(form.locator("[name=name]")).toHaveValue("Changed memory");
   await expect(form.locator("[name=email]")).toHaveValue("");

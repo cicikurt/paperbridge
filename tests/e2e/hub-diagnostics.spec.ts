@@ -30,6 +30,8 @@ test("packaged Hub help explains synthetic connection states without granting ac
       `chrome-extension://${new URL(worker.url()).host}/sidepanel.html`,
     );
     await panel.getByRole("button", { name: "Settings", exact: true }).click();
+    await panel.getByRole("button", { name: "Device sync", exact: true }).click();
+    await panel.getByText("Connection help", { exact: true }).click();
     await expect(
       panel.getByRole("heading", { name: "No confirmed Hub connection" }),
     ).toBeVisible();
@@ -96,6 +98,7 @@ test("packaged Hub help explains synthetic connection states without granting ac
       await panel
         .getByRole("button", { name: "Settings", exact: true })
         .click();
+      await panel.getByRole("button", { name: "Device sync", exact: true }).click();
       await expect(
         panel
           .getByRole("region", { name: "Connection help" })

@@ -6,6 +6,7 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -82,16 +83,18 @@ class SyncLiveResponseTest {
             runBlocking { peerWrite(0, "PB026 Android initial") }
             val appCode = pairingCode()
             compose.setContent { PaperBridgeScreen(task, memoryModel, syncModel = model, openDiagnostics = {}) }
-            compose.onNodeWithText("设置").performClick()
-            compose.onNodeWithText("Hub HTTPS 地址").performScrollTo().performTextInput(origin)
-            compose.onNodeWithText("设备名称").performScrollTo().performTextInput("PB026 Android")
-            compose.onNodeWithText("一次性配对码").performScrollTo().performTextInput(appCode)
-            compose.onNodeWithText("配对", substring = false).performScrollTo().performClick()
+            compose.onNodeWithText("Settings").performClick()
+            compose.onNodeWithText("Device sync").performClick()
+            compose.onNodeWithText("Connect a sync service").performClick()
+            compose.onNodeWithText("Sync service HTTPS address").performScrollTo().performTextInput(origin)
+            compose.onNodeWithText("Device name").performScrollTo().performTextInput("PB026 Android")
+            compose.onNodeWithText("One-time pairing code").performScrollTo().performTextInput(appCode)
+            compose.onNodeWithText("Pair", substring = false).performScrollTo().performClick()
             compose.waitUntil(20_000) { model.summary.value.connectionId != null && !model.state.value.busy }
-            compose.onNodeWithText("启用接收", substring = false).performScrollTo().performClick()
-            compose.onNodeWithText("确认启用").performClick()
+            compose.onNodeWithText("Enable receiving", substring = false).performScrollTo().performClick()
+            compose.onNodeWithText("Confirm receiving").performClick()
             compose.waitUntil(5_000) { model.summary.value.enabled }
-            compose.onNodeWithText("立即同步").performScrollTo().performClick()
+            compose.onNodeWithText("Sync now").performScrollTo().performClick()
             compose.waitUntil(20_000) { noteId in model.summary.value.approved && !model.state.value.busy }
             if (arguments.getString("pb042ReadChrome") == "true") {
                 val values = runBlocking { memory.notes.first().flatMap { it.memory.facts.map(Fact::value) } }
@@ -105,16 +108,16 @@ class SyncLiveResponseTest {
                 memory.save(noteId, listOf(testFact("PB026 Android restored")), original.revision)
                 peerWrite(1, null)
             }
-            compose.onNodeWithText("立即同步").performScrollTo().performClick()
+            compose.onNodeWithText("Sync now").performScrollTo().performClick()
             compose.waitUntil(20_000) { noteId in model.summary.value.conflicts && !model.state.value.busy }
-            compose.onNodeWithText("查看待复核记录").performScrollTo().performClick()
-            compose.onNodeWithText("刷新版本并对比").performScrollTo().performClick()
+            compose.onNodeWithText("Review synced entry").performScrollTo().performClick()
+            compose.onNodeWithText("Refresh and compare").performScrollTo().performClick()
             compose.waitUntil(20_000) { model.state.value.review?.remote?.memory?.deleted == true && !model.state.value.busy }
-            compose.onNodeWithText("确认在 Hub 恢复预览内容").performScrollTo().performClick()
+            compose.onNodeWithText("Restore the previewed entry on the service").performScrollTo().performClick()
             compose.waitUntil(10_000) { model.summary.value.conflicts[noteId]?.resolutionOpId != null && !model.state.value.busy }
-            compose.onNodeWithText("关闭", substring = false).performClick()
+            compose.onNodeWithText("Close", substring = false).performClick()
             val restoreGate = Gate("restore").also { transport.gate = it }
-            compose.onNodeWithText("立即同步").performScrollTo().performClick()
+            compose.onNodeWithText("Sync now").performScrollTo().performClick()
             val delayedReceipt = runBlocking { withTimeout(15_000) { restoreGate.received.await() } }
             assertEquals(3L, MemoryContract.decodePushResult(delayedReceipt.toString(Charsets.UTF_8)).serverRevision)
             runBlocking { memory.erase() }
@@ -126,21 +129,21 @@ class SyncLiveResponseTest {
             assertEquals(3L, recovered.memory.revision)
             assertEquals("PB026 Android restored", recovered.memory.facts.single().value)
 
-            compose.onNodeWithText("启用接收", substring = false).performScrollTo().performClick()
-            compose.onNodeWithText("确认启用").performClick()
+            compose.onNodeWithText("Enable receiving", substring = false).performScrollTo().performClick()
+            compose.onNodeWithText("Confirm receiving").performClick()
             compose.waitUntil(5_000) { model.summary.value.enabled }
-            compose.onNodeWithText("立即同步").performScrollTo().performClick()
+            compose.onNodeWithText("Sync now").performScrollTo().performClick()
             compose.waitUntil(20_000) { noteId in model.summary.value.approved && !model.state.value.busy }
             runBlocking {
                 val local = checkNotNull(memory.get(noteId)).memory
                 memory.save(noteId, listOf(testFact("PB026 local unsynced")), local.revision)
                 peerWrite(3, "PB026 Android restored")
             }
-            compose.onNodeWithText("立即同步").performScrollTo().performClick()
+            compose.onNodeWithText("Sync now").performScrollTo().performClick()
             compose.waitUntil(20_000) { noteId in model.summary.value.conflicts && !model.state.value.busy }
-            compose.onNodeWithText("查看待复核记录").performScrollTo().performClick()
+            compose.onNodeWithText("Review synced entry").performScrollTo().performClick()
             val noteGate = Gate("note").also { transport.gate = it }
-            compose.onNodeWithText("刷新版本并对比").performScrollTo().performClick()
+            compose.onNodeWithText("Refresh and compare").performScrollTo().performClick()
             val delayedMirror = runBlocking { withTimeout(15_000) { noteGate.received.await() } }
             assertEquals(4L, MemoryContract.decodeNoteResult(delayedMirror.toString(Charsets.UTF_8)).memory.revision)
             runBlocking { memory.erase() }
@@ -154,36 +157,38 @@ class SyncLiveResponseTest {
 
             val privateCanary = "PB026 private live Hub canary"
             runBlocking { peerWrite(4, "PB026 Android before local deletion") }
-            compose.onNodeWithText("启用接收", substring = false).performScrollTo().performClick()
-            compose.onNodeWithText("确认启用").performClick()
+            compose.onNodeWithText("Enable receiving", substring = false).performScrollTo().performClick()
+            compose.onNodeWithText("Confirm receiving").performClick()
             compose.waitUntil(5_000) { model.summary.value.enabled }
-            compose.onNodeWithText("立即同步").performScrollTo().performClick()
+            compose.onNodeWithText("Sync now").performScrollTo().performClick()
             compose.waitUntil(20_000) { noteId in model.summary.value.approved && !model.state.value.busy }
-            compose.onNodeWithText("记忆", substring = false).performClick()
-            compose.onNodeWithText("搜索事实键、值或来源").performTextInput("PB026 Android before local deletion")
-            compose.onNodeWithText("删除", substring = false).performScrollTo().performClick()
-            compose.onNodeWithText("确认", substring = false).performClick()
+            compose.onNodeWithText("Saved info", substring = false).performClick()
+            compose.onNodeWithText("Search saved info").performTextInput("PB026 Android before local deletion")
+            compose.onNodeWithContentDescription("More options for Current status").performScrollTo().performClick()
+            compose.onNodeWithText("Delete", substring = false).performClick()
+            compose.onNodeWithText("Confirm", substring = false).performClick()
             compose.waitUntil(10_000) { runBlocking { database.memory().note(noteId)?.deleted == true } }
             runBlocking { peerWrite(5, privateCanary) }
 
-            compose.onNodeWithText("设置", substring = false).performClick()
-            compose.onNodeWithText("立即同步").performScrollTo().performClick()
+            compose.onNodeWithText("Settings", substring = false).performClick()
+            compose.onNodeWithText("Device sync").performClick()
+            compose.onNodeWithText("Sync now").performScrollTo().performClick()
             compose.waitUntil(20_000) { noteId in model.summary.value.conflicts && !model.state.value.busy }
             runBlocking {
                 assertNull(database.memory().conflict(checkNotNull(model.summary.value.connectionId), noteId)?.candidate)
                 assertTrue(database.memory().projections().none { it.noteId == noteId })
             }
-            compose.onNodeWithText("查看待复核记录").performScrollTo().performClick()
-            compose.onNodeWithText("刷新版本并对比").performScrollTo().performClick()
+            compose.onNodeWithText("Review synced entry").performScrollTo().performClick()
+            compose.onNodeWithText("Refresh and compare").performScrollTo().performClick()
             compose.waitUntil(20_000) {
                 model.state.value.review?.remote?.memory?.facts?.singleOrNull()?.value == privateCanary
             }
-            compose.onNodeWithText("本机已删除").assertExists()
-            compose.onNodeWithText("Hub 版本 6 · 最近更新设备 ${peer.deviceId}").assertExists()
+            compose.onNodeWithText("Deleted on this device").assertExists()
+            compose.onNodeWithText("Service version 6 · Last updated by ${peer.deviceId}").assertExists()
             assertTrue(model.state.value.review?.local?.memory?.deleted == true)
             Log.i("PB026Acceptance", "Compose keeps a local tombstone and presents the newer Hub value only after explicit review")
             if (BuildConfig.PROTECTED_MEMORY) {
-                compose.onNodeWithText("关闭", substring = false).performClick()
+                compose.onNodeWithText("Close", substring = false).performClick()
                 val approvedId = "pb042-android-published"
                 val marker = "PB042 from protected Android"
                 runBlocking {
@@ -193,7 +198,7 @@ class SyncLiveResponseTest {
                     repo.approve(Approval(connectionId, checkNotNull(memory.get(approvedId))))
                 }
                 compose.waitUntil(10_000) { approvedId in model.summary.value.queued }
-                compose.onNodeWithText("立即同步").performScrollTo().performClick()
+                compose.onNodeWithText("Sync now").performScrollTo().performClick()
                 compose.waitUntil(20_000) { !model.state.value.busy && approvedId !in model.summary.value.queued }
                 val published = runBlocking { transport.note(origin, peer.token, epoch, approvedId) }
                 assertEquals(marker, published.memory.facts.single().value)
@@ -430,7 +435,7 @@ class SyncLiveResponseTest {
             }
             compose.setContent { PaperBridgeScreen(task, memoryModel, syncModel = model, openDiagnostics = {}) }
             compose.waitUntil(5_000) { model.summary.value.enabled }
-            compose.onNodeWithText("设置").performClick()
+            compose.onNodeWithText("Settings").performClick()
             checkTokenBoundary(name, savedTask, checkNotNull(transport.pairedToken))
 
             exerciseClear(transport, model, repo, database, "pull") { response ->
@@ -476,9 +481,10 @@ class SyncLiveResponseTest {
         Log.i("PB025Acceptance", "real HTTPS " + path + " status=200 bytes=" + response.size + " sha256=" + sha)
         val requests = transport.requests.get()
 
-        compose.onNodeWithText("记忆").performClick()
-        compose.onNodeWithText("清空本机记忆").performScrollTo().performClick()
-        compose.onNodeWithText("确认").performClick()
+        compose.onNodeWithText("Saved info").performClick()
+        compose.onNodeWithContentDescription("Saved info options").performScrollTo().performClick()
+        compose.onNodeWithText("Delete device data").performClick()
+        compose.onNodeWithText("Confirm").performClick()
         compose.waitUntil(5_000) { !model.summary.value.enabled }
         assertCleared(database)
         runBlocking {
@@ -495,8 +501,9 @@ class SyncLiveResponseTest {
     }
 
     private fun startSync() {
-        compose.onNodeWithText("设置").performClick()
-        compose.onNodeWithText("立即同步").performScrollTo().performClick()
+        compose.onNodeWithText("Settings").performClick()
+        compose.onNodeWithText("Device sync").performClick()
+        compose.onNodeWithText("Sync now").performScrollTo().performClick()
     }
 
     private fun checkTokenBoundary(name: String, savedTask: SavedStateHandle, token: String) {

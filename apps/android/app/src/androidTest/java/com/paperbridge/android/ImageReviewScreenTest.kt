@@ -60,30 +60,31 @@ class ImageReviewScreenTest {
         importImage()
         await(ImportPhase.REVIEW)
         assertTrue(runBlocking { database.memory().activeNotes().isEmpty() })
-        node("确认图片事实").performScrollTo().assertIsNotEnabled()
-        press("高亮姓名来源")
-        node("高亮来源：Name: Alex Example").performScrollTo().assertIsDisplayed()
+        node("Save selected details").performScrollTo().assertIsNotEnabled()
+        press("Show source for Name")
+        node("Highlighted source · Name: Alex Example").performScrollTo().assertIsDisplayed()
         chooseNameAndSubject()
-        choose("保存范围 · 请选择", "保存到本机")
-        node("姓名候选值").performScrollTo().performTextReplacement("   ")
-        press("确认图片事实")
-        node("请选择需要保存的有效值（最多 2000 个字符）和主体。").performScrollTo().assertIsDisplayed()
+        choose("Where to save · Choose…", "Save on this device")
+        node("Suggested Name").performScrollTo().performTextReplacement("   ")
+        press("Save selected details")
+        node("Choose whose information this is and select values up to 2,000 characters.").performScrollTo().assertIsDisplayed()
         assertEquals(0, attempts)
-        node("姓名候选值").performScrollTo().performTextReplacement("Alex Example Reviewed")
-        press("确认图片事实")
-        node("本机保存失败，请重试。").performScrollTo().assertIsDisplayed()
+        node("Suggested Name").performScrollTo().performTextReplacement("Alex Example Reviewed")
+        press("Save selected details")
+        node("Could not save to this device. Try again.").performScrollTo().assertIsDisplayed()
         assertEquals("Alex Example Reviewed", importer.state.value.review?.candidates?.first()?.value)
-        press("确认图片事实")
+        press("Save selected details")
         compose.waitUntil(5_000) { memory.state.value.entries.size == 1 && importer.state.value.phase == ImportPhase.IDLE }
         assertEquals(2, attempts)
         val stored = memory.state.value.entries.single()
         assertEquals(1, stored.note.memory.revision)
         assertEquals("Alex Example Reviewed", stored.fact.value)
         assertEquals(image.id, stored.fact.source.id)
-        val imported = node("姓名 · Alex Example Reviewed · 查看来源")
+        val imported = node("Name · Alex Example Reviewed · View source")
         imported.performScrollTo().assertIsDisplayed()
-        press("来源详情")
-        compose.onNodeWithText("Name: Alex Example · 值经修正", substring = true).assertIsDisplayed()
+        compose.onNodeWithContentDescription("More options for Name").performScrollTo().performClick()
+        press("View source", scroll = false)
+        compose.onNodeWithText("Name: Alex Example · Value edited", substring = true).assertIsDisplayed()
         runBlocking {
             val notes = database.memory().activeNotes()
             assertEquals(1, notes.size)
@@ -92,7 +93,7 @@ class ImageReviewScreenTest {
             assertEquals(1, database.memory().projections().size)
             assertTrue(database.memory().pending().isEmpty())
         }
-        press("关闭", scroll = false)
+        press("Close", scroll = false)
         compose.runOnIdle { memory.delete(stored) }
         compose.waitUntil(5_000) { memory.state.value.entries.isEmpty() }
         imported.assertDoesNotExist()
@@ -101,9 +102,9 @@ class ImageReviewScreenTest {
     @Test
     fun pickerPauseEndsTaskAndStaleIdRejectsWholeBatch() {
         start()
-        press("当前任务", scroll = false)
-        press("开始手动任务")
-        press("记忆", scroll = false)
+        press("Start", scroll = false)
+        press("Start a temporary task")
+        press("Saved info", scroll = false)
         compose.runOnIdle { assertTrue(importer.beginPicker()) }
         compose.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
         compose.runOnIdle {
@@ -114,27 +115,27 @@ class ImageReviewScreenTest {
         compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
         await(ImportPhase.REVIEW)
         chooseNameAndSubject()
-        compose.onNodeWithContentDescription("勾选学校").performScrollTo().performClick()
-        choose("保存范围 · 请选择", "仅本次")
-        node("确认图片事实").performScrollTo().assertIsNotEnabled()
-        press("前往当前任务")
-        press("开始手动任务")
-        press("记忆", scroll = false)
-        selectTaskScope("保存范围 · 仅本次")
-        press("当前任务", scroll = false)
-        press("开始新手动任务")
-        press("记忆", scroll = false)
-        press("确认图片事实")
-        node("原手动任务已结束。请开始任务或重新选择保存范围。").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("Select School").performScrollTo().performClick()
+        choose("Where to save · Choose…", "This task only")
+        node("Save selected details").performScrollTo().assertIsNotEnabled()
+        press("Go to Start")
+        press("Start a temporary task")
+        press("Saved info", scroll = false)
+        selectTaskScope("Where to save · This task only")
+        press("Start", scroll = false)
+        press("Start a new task")
+        press("Saved info", scroll = false)
+        press("Save selected details")
+        node("The task ended. Start a new task or choose another place to save.").performScrollTo().assertIsDisplayed()
         assertTrue(task.state.value.manualTask!!.facts.isEmpty())
 
-        selectTaskScope("保存范围 · 请选择")
-        press("确认图片事实")
-        press("当前任务", scroll = false)
-        node("姓名 · Alex Example").performScrollTo().assertIsDisplayed()
-        node("学校 · Example University").performScrollTo().assertIsDisplayed()
+        selectTaskScope("Where to save · Choose…")
+        press("Save selected details")
+        press("Start", scroll = false)
+        node("Name · Alex Example").performScrollTo().assertIsDisplayed()
+        node("School · Example University").performScrollTo().assertIsDisplayed()
         assertTrue(task.state.value.manualTask!!.facts.all { it.source.id == image.id })
-        press("结束手动任务")
+        press("End task")
         assertNull(task.state.value.manualTask)
         runBlocking {
             assertTrue(database.memory().activeNotes().isEmpty())
@@ -165,7 +166,7 @@ class ImageReviewScreenTest {
         importImage()
         await(ImportPhase.ERROR)
         assertEquals(ImportProblem.TIMEOUT.message, importer.state.value.message)
-        press("重试识别")
+        press("Try again")
         await(ImportPhase.ERROR)
         assertEquals(ImportProblem.BUSY.message, importer.state.value.message)
         compose.runOnIdle {
@@ -211,7 +212,7 @@ class ImageReviewScreenTest {
         memory = MemoryViewModel(repository)
         importer = ImageImportViewModel(read, ocr, { id, facts -> save(repository, id, facts) }, timeoutMs)
         compose.setContent { PaperBridgeScreen(task, memory, importer, openDiagnostics = {}) }
-        press("记忆", scroll = false)
+        press("Saved info", scroll = false)
     }
 
     private fun importImage() = compose.runOnIdle {
@@ -220,11 +221,11 @@ class ImageReviewScreenTest {
     }
 
     private fun chooseNameAndSubject() {
-        compose.onNodeWithContentDescription("勾选姓名").performScrollTo().performClick()
-        choose("主体 · 请选择", "示例")
+        compose.onNodeWithContentDescription("Select Name").performScrollTo().performClick()
+        choose("Whose information? · Choose…", "Example only")
     }
 
-    private fun selectTaskScope(label: String) = choose(label, "仅本次")
+    private fun selectTaskScope(label: String) = choose(label, "This task only")
 
     private fun choose(label: String, option: String) {
         node(label).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)

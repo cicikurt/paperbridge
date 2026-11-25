@@ -1,3 +1,4 @@
+import { startNewCheck, openSavedInfo, openWorkspace } from "../sidepanel-navigation";
 import { test, expect, chromium, type Page } from "@playwright/test";
 import { cp, mkdtemp, readFile, writeFile, mkdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -102,17 +103,14 @@ test("independent form reports actual coverage, accuracy, cold/warm timing and c
     await panel.goto(
       `chrome-extension://${new URL(worker.url()).host}/sidepanel.html`,
     );
-    await panel.getByRole("button", { name: "Memory", exact: true }).click();
-    await panel
-      .getByText("Synthetic demonstration data", { exact: true })
-      .click();
+    await openSavedInfo(panel, "Manage saved info", "Practice data");
     await panel
       .getByRole("button", { name: "Load synthetic demo facts" })
       .click();
     await expect(panel.getByRole("status")).toContainText(
       "Synthetic demo facts saved",
     );
-    await panel.getByRole("button", { name: "Task", exact: true }).click();
+    await openWorkspace(panel, "Fill");
     const runs: unknown[] = [];
     for (const phase of [
       "cold-profile-first-task",
@@ -128,12 +126,8 @@ test("independent form reports actual coverage, accuracy, cold/warm timing and c
       }
       await form.bringToFront();
       const scanStart = performance.now();
-      await panel
-        .getByRole("button", { name: "Scan current page", exact: true })
-        .click();
-      await expect(panel.getByRole("status")).toContainText(
-        "Inspected 8 fields",
-      );
+      await startNewCheck(panel);
+      await expect(panel.getByRole("heading", { name: "Review this page", exact: true })).toBeVisible();
       const scanMs = performance.now() - scanStart;
       const state = await taskCounts(panel);
       const attempted = state.proposals.length;
@@ -144,11 +138,9 @@ test("independent form reports actual coverage, accuracy, cold/warm timing and c
       await panel.getByRole("checkbox").check();
       const fillStart = performance.now();
       await panel
-        .getByRole("button", { name: "Fill approved fields", exact: true })
+        .getByRole("button", { name: "Fill this page", exact: true })
         .click();
-      await expect(panel.getByRole("status")).toContainText(
-        `${attempted} fields filled and read back`,
-      );
+      await expect(panel.getByText(`${attempted} filled`, { exact: false })).toBeVisible();
       const fillMs = performance.now() - fillStart;
       const outcomes = [];
       for (const field of oracle.fields) {
@@ -191,7 +183,7 @@ test("independent form reports actual coverage, accuracy, cold/warm timing and c
         .getByRole("button", { name: "Undo last fill", exact: true })
         .click();
       await expect(panel.getByRole("status")).toContainText(
-        `Restored ${attempted - 1}; skipped 1`,
+        `Restored ${attempted - 1} fields. Skipped 1 changed field.`,
       );
       const undoMs = performance.now() - undoStart;
       await expect(

@@ -71,7 +71,7 @@ internal class MemoryViewModel(private val repository: MemoryRepository) : ViewM
         val facts = note?.facts?.map { if (it.id == fact.id) fact else it } ?: listOf(fact)
         updateMemory {
             repository.save(note?.id ?: UUID.randomUUID().toString(), facts, note?.revision ?: 0)
-            mutableState.update { it.copy(editor = null, message = "已保存到本机") }
+            mutableState.update { it.copy(editor = null, message = "Saved on this device.") }
         }
     }
 
@@ -83,7 +83,7 @@ internal class MemoryViewModel(private val repository: MemoryRepository) : ViewM
             mutableState.update { it.copy(error = ErrorCode.STALE) }
             return
         }
-        mutableState.update { it.copy(editor = null, error = null, message = "已加入当前任务") }
+        mutableState.update { it.copy(editor = null, error = null, message = "Added to this task.") }
     }
 
     fun reload() {
@@ -93,7 +93,7 @@ internal class MemoryViewModel(private val repository: MemoryRepository) : ViewM
             val fact = latest?.memory?.facts?.find { it.id == original.fact.id }
             if (latest == null || fact == null) {
                 closeEditor()
-                mutableState.update { it.copy(message = "该事实已删除") }
+                mutableState.update { it.copy(message = "This entry was deleted.") }
             } else {
                 edit(MemoryEntry(latest, fact, fact.conflict))
             }
@@ -107,13 +107,13 @@ internal class MemoryViewModel(private val repository: MemoryRepository) : ViewM
         } else {
             repository.save(note.id, note.facts.filterNot { it.id == entry.fact.id }, note.revision)
         }
-        mutableState.update { it.copy(editor = null, message = "已删除") }
+        mutableState.update { it.copy(editor = null, message = "Deleted.") }
     }
 
     fun erase(onErased: () -> Unit) = updateMemory {
         repository.erase()
         onErased()
-        mutableState.update { it.copy(query = "", editor = null, message = "已清空本机记忆") }
+        mutableState.update { it.copy(query = "", editor = null, message = "Saved information deleted from this device.") }
     }
 
     private fun validateEditor(editor: MemoryEditor): Fact? {

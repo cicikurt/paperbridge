@@ -3,6 +3,7 @@ package com.paperbridge.android
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -42,18 +43,18 @@ class MemoryScreenTest {
             repository.save("another", listOf(testFact("55555", id = "other")), 0)
         }
         waitForFacts(2)
-        press("记忆")
-        enter("搜索事实键、值或来源", "00123")
-        node("需复核").performScrollTo().assertIsDisplayed()
-        press("编辑")
-        enter("事实值", "UNSAVED_EDIT")
+        press("Saved info")
+        enter("Search saved info", "00123")
+        node("Needs review").performScrollTo().assertIsDisplayed()
+        entryAction("Edit")
+        enter("Value", "UNSAVED_EDIT")
 
         runBlocking { repository.save("original", listOf(first.copy(value = "00456")), 1) }
-        press("确认保存到本机")
+        press("Save on this device")
         compose.waitUntil(5_000) { memory.state.value.error == ErrorCode.CONFLICT }
-        node("版本已变更，请重新加载并核对。").performScrollTo().assertIsDisplayed()
+        node("This entry changed. Reload it and check again.").performScrollTo().assertIsDisplayed()
         node("UNSAVED_EDIT").performScrollTo().assertIsDisplayed()
-        press("重新加载已保存版本")
+        press("Reload saved version")
         compose.waitUntil(5_000) { memory.state.value.editor?.value == "00456" }
         node("00456").performScrollTo().assertIsDisplayed()
     }
@@ -72,17 +73,17 @@ class MemoryScreenTest {
             assertEquals(remote.source, MemoryContract.decodeMemory(payload).facts.single().source)
         }
         waitForFacts(2)
-        press("记忆")
-        enter("搜索事实键、值或来源", "示手")
-        press("来源详情")
+        press("Saved info")
+        enter("Search saved info", "示手")
+        entryAction("View source")
         node("演示手机").assertIsDisplayed()
-        node("打开原件").assertDoesNotExist()
+        node("Open original").assertDoesNotExist()
         node("content://", substring = true).assertDoesNotExist()
-        press("关闭", scroll = false)
-        enter("搜索事实键、值或来源", "PB020_UNKNOWN")
-        press("来源详情")
-        node("来源设备未知").assertIsDisplayed()
-        node("打开原件").assertDoesNotExist()
+        press("Close", scroll = false)
+        enter("Search saved info", "PB020_UNKNOWN")
+        entryAction("View source")
+        node("Unknown source device").assertIsDisplayed()
+        node("Open original").assertDoesNotExist()
     }
 
     @Test
@@ -91,8 +92,8 @@ class MemoryScreenTest {
         runBlocking { repository.save("ordinary", listOf(testFact("ORDINARY_FACT")), 0) }
         waitForFacts(1)
 
-        for (action in listOf("结束手动任务", "取消手动任务", "开始新手动任务")) {
-            if (task.state.value.manualTask == null) press("开始手动任务")
+        for (action in listOf("End task", "Start a new task")) {
+            if (task.state.value.manualTask == null) press("Start a temporary task")
             addTemporaryFact()
             press(action)
             node("TEMP_ONLY", substring = true).assertDoesNotExist()
@@ -100,7 +101,7 @@ class MemoryScreenTest {
         addTemporaryFact()
         compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
         compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
-        press("开始手动任务")
+        press("Start a temporary task")
         node("TEMP_ONLY", substring = true).assertDoesNotExist()
         assertNull(saved.get<String>("TEMP_ONLY"))
         assertTrue(saved.keys().all { it == "task_page" || it == "task_interruption_pending" })
@@ -112,11 +113,11 @@ class MemoryScreenTest {
     }
 
     private fun addTemporaryFact() {
-        press("添加仅本次资料")
-        press("添加事实")
-        enter("事实值", "TEMP_ONLY")
-        press("仅本次")
-        press("当前任务")
+        press("Add to this task")
+        press("Enter by hand")
+        enter("Value", "TEMP_ONLY")
+        press("This task only")
+        press("Start")
         node("TEMP_ONLY", substring = true).performScrollTo().assertIsDisplayed()
     }
 
@@ -132,10 +133,15 @@ class MemoryScreenTest {
 
     private fun node(text: String, substring: Boolean = false) = compose.onNodeWithText(text, substring = substring)
 
-    private fun press(text: String, scroll: Boolean = text !in listOf("记忆", "当前任务")) {
+    private fun press(text: String, scroll: Boolean = text !in listOf("Saved info", "Start")) {
         val button = node(text)
         if (scroll) button.performScrollTo()
         button.performClick()
+    }
+
+    private fun entryAction(action: String) {
+        compose.onNodeWithContentDescription("More options for Current status").performScrollTo().performClick()
+        node(action).performClick()
     }
 
     private fun enter(label: String, text: String) = node(label).performScrollTo().performTextReplacement(text)

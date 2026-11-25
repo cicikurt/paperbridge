@@ -40,6 +40,7 @@ internal fun ImageImportContent(
     state: ImageImportState,
     manualTask: ManualTask?,
     taskModel: TaskViewModel,
+    showAutomatic: Boolean = true,
     showPreview: () -> Unit,
 ) {
     val picker = rememberLauncherForActivityResult(PickVisualMedia(), model::picked)
@@ -60,32 +61,33 @@ internal fun ImageImportContent(
     }
     if (state.conflicts.isNotEmpty()) {
         ImportConflictReview(state.conflicts, !saving, model::resolveImport)
-        TextButton(onClick = model::cancel, enabled = !saving) { Text("关闭冲突审阅") }
+        TextButton(onClick = model::cancel, enabled = !saving) { Text("Close review") }
         return
     }
     when (state.phase) {
         ImportPhase.IDLE -> {
-            Button(onClick = { pick(true) }) { Text("从本人图片提取并保存到本机") }
-            TextButton(onClick = { pick(false) }) { Text("导入单张图片") }
+            Button(onClick = { pick(false) }, modifier = Modifier.fillMaxWidth()) { Text("Choose a photo") }
+            if (showAutomatic) {
+                TextButton(onClick = { pick(true) }) { Text("Find and save details from a photo") }
+            }
         }
-        ImportPhase.PICKER -> Text("等待系统选图…")
+        ImportPhase.PICKER -> Text("Waiting for a photo…")
         ImportPhase.PROCESSING -> {
-            Text("正在设备上读取并识别图片…")
-            TextButton(onClick = model::cancel) { Text("取消导入") }
+            Text("Reading the photo on this device…")
+            TextButton(onClick = model::cancel) { Text("Cancel import") }
         }
         ImportPhase.ERROR -> {
-            if (state.retryImage != null) Button(onClick = model::retry) { Text("重试识别") }
-            Button(onClick = { pick(false) }) { Text("重新选图") }
-            TextButton(onClick = model::cancel) { Text("返回手动录入") }
+            if (state.retryImage != null) Button(onClick = model::retry) { Text("Try again") }
+            Button(onClick = { pick(false) }) { Text("Choose another photo") }
+            TextButton(onClick = model::cancel) { Text("Back to add information") }
         }
         ImportPhase.REVIEW, ImportPhase.SAVING -> state.review?.let { review ->
             key(review.session) {
-                Text("核对图片事实", style = MaterialTheme.typography.titleLarge)
-                Text("仅保存你勾选的事实和来源摘要。原图仅用于本次预览。")
-                Text("端侧识别 · ${review.elapsedMs} ms")
+                Text("Review photo details", style = MaterialTheme.typography.titleLarge)
+                Text("Choose what to save. The original photo stays where it is.")
                 val highlighted = review.highlighted?.let(review.candidates::get)
                 ImagePreview(review.image, highlighted?.region)
-                highlighted?.let { Text("高亮来源：${it.excerpt}") }
+                highlighted?.let { Text("Highlighted source · ${it.excerpt}") }
                 for ((index, candidate) in review.candidates.withIndex()) {
                     HorizontalDivider()
                     fun edit(change: (ImageCandidate) -> ImageCandidate) {
@@ -98,7 +100,7 @@ internal fun ImageImportContent(
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Checkbox(
                             checked = candidate.selected,
-                            modifier = Modifier.semantics { contentDescription = "勾选${candidate.key.label}" },
+                            modifier = Modifier.semantics { contentDescription = "Select ${candidate.key.label}" },
                             enabled = !saving,
                             onCheckedChange = { checked -> edit { it.copy(selected = checked) } },
                         )
@@ -109,32 +111,32 @@ internal fun ImageImportContent(
                                 showPreview()
                             },
                             enabled = !saving,
-                        ) { Text("高亮${candidate.key.label}来源") }
+                        ) { Text("Show source for ${candidate.key.label}") }
                     }
-                    Text("识别摘录：${candidate.excerpt}")
-                    if (candidate.conflict) Text("同一字段识别出不同值，请对照图片复核。", color = MaterialTheme.colorScheme.error)
+                    Text("From the photo · ${candidate.excerpt}")
+                    if (candidate.conflict) Text("The photo contains different values for this field. Check which one is correct.", color = MaterialTheme.colorScheme.error)
                     OutlinedTextField(
                         value = candidate.value,
                         onValueChange = { value -> edit { it.copy(value = value) } },
-                        label = { Text("${candidate.key.label}候选值") },
+                        label = { Text("Suggested ${candidate.key.label}") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         enabled = !saving,
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    MemoryChoice("主体", review.subject, Subject.entries, Subject::label, !saving) { subject ->
+                    MemoryChoice("Whose information?", review.subject, Subject.entries, Subject::label, !saving) { subject ->
                         model.change(review) { it.copy(subject = subject) }
                     }
-                    MemoryChoice("保存范围", review.scope, ImageScope.entries, ImageScope::label, !saving) { scope ->
+                    MemoryChoice("Where to save", review.scope, ImageScope.entries, ImageScope::label, !saving) { scope ->
                         model.change(review) { it.copy(scope = scope, taskId = manualTask?.id.takeIf { scope == ImageScope.TASK }) }
                     }
                 }
                 if (review.scope == ImageScope.TASK && manualTask == null) {
-                    Text("没有活动的手动任务。仅本次需要先明确开始一轮手动任务。")
-                    TextButton(onClick = { taskModel.select(TaskPage.TASK) }, enabled = !saving) { Text("前往当前任务") }
+                    Text("Start a temporary task to use these details for one task only.")
+                    TextButton(onClick = { taskModel.select(TaskPage.TASK) }, enabled = !saving) { Text("Go to Start") }
                 } else if (review.scope == ImageScope.TASK && review.taskId == null) {
-                    Text("手动任务已就绪，请重新选择「仅本次」以确认使用它。")
+                    Text("Choose This task only again to link these details to the new task.")
                 }
                 Button(
                     onClick = {
@@ -143,9 +145,9 @@ internal fun ImageImportContent(
                     },
                     enabled = !saving && review.candidates.any { it.selected } && review.subject != null &&
                         review.scope != null && (review.scope != ImageScope.TASK || review.taskId != null),
-                ) { Text(if (saving) "正在保存…" else "确认图片事实") }
-                Button(onClick = { pick(false) }, enabled = !saving) { Text("重新选图") }
-                TextButton(onClick = model::cancel, enabled = !saving) { Text("返回手动录入") }
+                ) { Text(if (saving) "Saving…" else "Save selected details") }
+                TextButton(onClick = { pick(false) }, enabled = !saving) { Text("Choose another photo") }
+                TextButton(onClick = model::cancel, enabled = !saving) { Text("Back to add information") }
             }
         }
     }
@@ -155,7 +157,7 @@ internal fun ImageImportContent(
 private fun ImagePreview(image: ImportImage, region: ImageRegion?) {
     val bitmap = remember(image) { image.bitmap.asImageBitmap() }
     Box(Modifier.fillMaxWidth().aspectRatio(1.6f)) {
-        Image(bitmap, contentDescription = "正向图片预览", modifier = Modifier.matchParentSize(), contentScale = ContentScale.Fit)
+        Image(bitmap, contentDescription = "Photo preview", modifier = Modifier.matchParentSize(), contentScale = ContentScale.Fit)
         if (region != null) {
             Canvas(Modifier.matchParentSize()) {
                 val rect = previewRegion(bitmap.width, bitmap.height, size, region)

@@ -1,3 +1,4 @@
+import { openSavedInfo, openWorkspace } from "../sidepanel-navigation";
 import { test, expect, chromium } from "@playwright/test";
 import { cp, mkdtemp, readFile, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -64,10 +65,7 @@ test("packaged extension refuses webpage instructions, forged messages and repla
     });
     const panel = await context.newPage();
     await panel.goto(`${extensionOrigin}/sidepanel.html`);
-    await panel.getByRole("button", { name: "Memory", exact: true }).click();
-    await panel
-      .getByText("Synthetic demonstration data", { exact: true })
-      .click();
+    await openSavedInfo(panel, "Manage saved info", "Practice data");
     await panel
       .getByRole("button", { name: "Load synthetic demo facts" })
       .click();
@@ -93,18 +91,18 @@ test("packaged extension refuses webpage instructions, forged messages and repla
     expect(forged).toBeUndefined();
     await publicPage.close();
     await panel.reload();
-    await panel.getByRole("button", { name: "Memory", exact: true }).click();
+    await openWorkspace(panel, "Saved info");
     await expect(
       panel.getByText("Alex Example", { exact: true }),
     ).toBeVisible();
-    await panel.getByRole("button", { name: "Task", exact: true }).click();
+    await openWorkspace(panel, "Fill");
     await form.bringToFront();
     await panel
-      .getByRole("button", { name: "Scan current page", exact: true })
+      .getByRole("button", { name: "Check this page", exact: true })
       .click();
-    await expect(panel.getByRole("status")).toContainText("Inspected 1 fields");
+    await expect(panel.getByRole("heading", { name: "Review this page", exact: true })).toBeVisible();
     await expect(
-      panel.getByRole("button", { name: "Fill approved fields" }),
+      panel.getByRole("button", { name: "Fill this page" }),
     ).toBeDisabled();
     await form.evaluate(() => {
       window.postMessage(
@@ -123,15 +121,15 @@ test("packaged extension refuses webpage instructions, forged messages and repla
     });
     await expect(form.locator("#name")).toHaveValue("");
     await panel.getByRole("checkbox").check();
-    await panel.getByRole("button", { name: "Fill approved fields" }).click();
+    await panel.getByRole("button", { name: "Fill this page" }).click();
     await expect(panel.getByRole("status")).toContainText("stale");
     await expect(form.locator("#name")).toHaveValue("");
     await form.bringToFront();
     await panel
-      .getByRole("button", { name: "Continue on current page", exact: true })
+      .getByRole("button", { name: /^(?:Check the next page|Recheck this page)$/, exact: true })
       .click();
     await panel.getByRole("checkbox").check();
-    await panel.getByRole("button", { name: "Fill approved fields" }).click();
+    await panel.getByRole("button", { name: "Fill this page" }).click();
     await expect(form.locator("#name")).toHaveValue("Alex Example");
     await form.evaluate(() => {
       document.querySelector("#label")!.firstChild!.textContent =
@@ -139,7 +137,7 @@ test("packaged extension refuses webpage instructions, forged messages and repla
     });
     await panel.getByRole("button", { name: "Undo last fill" }).click();
     await expect(panel.getByRole("status")).toContainText(
-      "Restored 0; skipped 1",
+      "Restored 0 fields. Skipped 1 changed field.",
     );
     await expect(form.locator("#name")).toHaveValue("Alex Example");
     await expect(form.locator("#hidden")).toHaveValue("");

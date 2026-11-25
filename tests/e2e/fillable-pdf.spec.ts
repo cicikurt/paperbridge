@@ -1,3 +1,4 @@
+import { openSavedInfo, openWorkspace } from "../sidepanel-navigation";
 import { test, expect, chromium } from "@playwright/test";
 import { cp, mkdtemp, readFile, mkdir, writeFile, rm } from "node:fs/promises";
 import path from "node:path";
@@ -38,10 +39,11 @@ test("packaged PDF editor exports only explicit edits, preserves source and work
     await page.goto(
       `chrome-extension://${new URL(worker.url()).host}/sidepanel.html`,
     );
-    await page.getByRole("button", { name: "Memory", exact: true }).click();
+    await openSavedInfo(page, "Add information", "Enter by hand");
     await page.getByLabel("Value", { exact: true }).fill("Ada Example");
-    await page.getByRole("button", { name: "Confirm and remember" }).click();
-    await expect(page.getByLabel("Edit name")).toHaveValue("Ada Example");
+    await page.getByRole("button", { name: "Save on this device" }).click();
+    await expect(page.getByRole("status")).toContainText("Saved on this device.");
+    await openWorkspace(page, "Fill");
     await page.getByRole("button", { name: "Fill a PDF", exact: true }).click();
     const source = Buffer.from(await makeFillablePdf());
     const snapshot = Buffer.from(source);
@@ -51,9 +53,7 @@ test("packaged PDF editor exports only explicit edits, preserves source and work
       buffer: source,
     });
     await expect(
-      page.getByText(
-        "Review the original values and choose only the fields you want in the new copy.",
-      ),
+      page.getByRole("heading", { name: "Review PDF fields" }),
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Create filled PDF copy" }),
@@ -96,7 +96,9 @@ test("packaged PDF editor exports only explicit edits, preserves source and work
       .check();
     await page.getByRole("button", { name: "Create filled PDF copy" }).click();
     const link = page.getByRole("link", { name: "Download filled PDF copy" });
+    await expect(page.getByRole("heading", { name: "PDF copy ready" })).toBeFocused();
     await expect(link).toBeVisible();
+    await expect(page.getByLabel("New value for Full name")).toHaveCount(0);
     const downloadPromise = page.waitForEvent("download");
     await link.click();
     const download = await downloadPromise;
@@ -126,6 +128,8 @@ test("packaged PDF editor exports only explicit edits, preserves source and work
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
+    await page.getByRole("button", { name: "Edit fields" }).click();
+    await expect(page.getByRole("heading", { name: "Review PDF fields" })).toBeFocused();
     await page
       .getByLabel("New value for Full name", { exact: true })
       .fill("Changed draft");
@@ -141,11 +145,12 @@ test("packaged PDF editor exports only explicit edits, preserves source and work
       .check();
     const second = await context.newPage();
     await second.goto(page.url());
-    await second.getByRole("button", { name: "Memory", exact: true }).click();
+    await openWorkspace(second, "Saved info");
+    await second.getByRole("button", { name: /Ada Example/ }).click();
     await second.getByLabel("Edit name").fill("Newer source");
     await second.getByLabel("Edit name").press("Tab");
     await expect(second.getByRole("status")).toContainText(
-      "Updated. Previous plans invalidated.",
+      "Changes saved.",
     );
     await page.getByRole("button", { name: "Create filled PDF copy" }).click();
     await expect(

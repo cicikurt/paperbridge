@@ -53,19 +53,19 @@ class DiagnosticActivity : Activity() {
         }
         setContentView(scroll)
 
-        column.addText("PaperBridge · 已启动").textSize = 22f
+        column.addText("PaperBridge diagnostics").textSize = 22f
         modelStatus = column.addText(
             (if (adapter.configured) ModelStatus.NOT_CHECKED else ModelStatus.NOT_CONFIGURED).label,
         )
         downloadProgress = column.addText("")
-        checkButton = column.addButton("检查模型", ::checkModel)
-        downloadButton = column.addButton("下载模型", ::downloadModel)
-        textButton = column.addButton("文本测试") { testModel(withImage = false) }
-        imageButton = column.addButton("图片测试") { testModel(withImage = true) }
-        result = column.addText("最近一次推理：尚未运行")
+        checkButton = column.addButton("Check availability", ::checkModel)
+        downloadButton = column.addButton("Download model", ::downloadModel)
+        textButton = column.addButton("Test text") { testModel(withImage = false) }
+        imageButton = column.addButton("Test photo") { testModel(withImage = true) }
+        result = column.addText("Last test · Not run yet")
         column.addView(EditText(this).apply {
             id = R.id.manual_input
-            hint = "手动输入"
+            hint = "Enter by hand"
             minLines = 2
         })
         updateButtons()
@@ -80,7 +80,7 @@ class DiagnosticActivity : Activity() {
     override fun onPause() {
         foreground?.cancel()
         foreground = null
-        if (requestPending) result.text = "已离开前台，本次推理已中止。返回后可重新运行。"
+        if (requestPending) result.text = "Test stopped when the app left the foreground. You can run it again."
         requestPending = false
         busy = false
         updateButtons()
@@ -107,15 +107,15 @@ class DiagnosticActivity : Activity() {
     }
 
     private fun downloadModel() = runOperation(downloadProgress) {
-        downloadProgress.text = "正在启动模型下载…"
+        downloadProgress.text = "Starting model download…"
         adapter.download { downloadProgress.text = it }
         refreshModelStatus()
     }
 
     private fun testModel(withImage: Boolean) = runOperation(result) {
         requestPending = true
-        val label = if (withImage) "图片" else "文本"
-        result.text = "正在运行${label}测试…"
+        val label = if (withImage) "Photo" else "Text"
+        result.text = "Running test · $label…"
         val response = withTimeout(INFERENCE_TIMEOUT_MS) {
             if (withImage) {
                 val bitmap = BitmapFactory.decodeResource(resources, R.drawable.red_circle)
@@ -130,13 +130,13 @@ class DiagnosticActivity : Activity() {
         val correct = output.trimEnd('.', '!').equals(expected, ignoreCase = true)
         val local = response.source == ModelSource.ON_DEVICE
         val outcome = when {
-            !local -> "推理来源未通过核验"
-            !correct -> "输出与预期 $expected 不符"
-            else -> "通过"
+            !local -> "Source could not be verified"
+            !correct -> "Expected $expected"
+            else -> "Passed"
         }
-        val version = response.modelVersion ?: "未能读取"
+        val version = response.modelVersion ?: "Unknown"
         result.text =
-            "${label}测试 · $outcome\n来源 ${response.source} · ${response.elapsedMs} ms\n模型 $version\n输出 ${output.ifEmpty { "空" }}"
+            "$label test · $outcome\nSource ${response.source} · ${response.elapsedMs} ms\nModel $version\nOutput ${output.ifEmpty { "Empty" }}"
     }
 
     private fun runOperation(errorView: TextView, block: suspend () -> Unit) {
@@ -149,12 +149,12 @@ class DiagnosticActivity : Activity() {
                 block()
             } catch (error: TimeoutCancellationException) {
                 currentCoroutineContext().ensureActive()
-                errorView.text = "操作超时，可手动继续或重试。"
+                errorView.text = "The operation took too long. Try again or continue by hand."
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
                 currentCoroutineContext().ensureActive()
-                errorView.text = "操作失败（${error.javaClass.simpleName}），可手动继续或重试。"
+                errorView.text = "Operation failed (${error.javaClass.simpleName}). Try again or continue by hand."
             } finally {
                 if (currentCoroutineContext().isActive) {
                     busy = false

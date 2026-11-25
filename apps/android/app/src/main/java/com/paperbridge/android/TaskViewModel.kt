@@ -1,5 +1,6 @@
 package com.paperbridge.android
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -17,8 +18,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-internal enum class TaskPage(val label: String) {
-    TASK("当前任务"), MEMORY("记忆"), SETTINGS("设置"),
+internal enum class TaskPage(@StringRes val label: Int) {
+    TASK(R.string.start), MEMORY(R.string.saved_info), SETTINGS(R.string.settings),
 }
 
 internal enum class TaskPhase { IDLE, RUNNING, FINISHED, CANCELLED, INTERRUPTED }
@@ -159,7 +160,7 @@ internal class TaskViewModel(
                 mutableState.update {
                     it.copy(
                         capability = ModelStatus.CHECK_FAILED,
-                        downloadProgress = if (download) "下载失败，可重新检查或手动继续" else null,
+                        downloadProgress = if (download) "Download failed. Check again or continue by hand." else null,
                     )
                 }
             } finally {
@@ -175,11 +176,11 @@ internal class TaskViewModel(
         if (before.sdkBusy || before.phase == TaskPhase.RUNNING) return
         val input = before.input.trim()
         if (input.isEmpty() || input.length > MAX_INPUT_LENGTH) {
-            showResult(TaskResult(Outcome.needs_user, ErrorCode.INVALID_INPUT, "请输入 1 到 ${MAX_INPUT_LENGTH} 个字符"))
+            showResult(TaskResult(Outcome.needs_user, ErrorCode.INVALID_INPUT, "Enter 1 to ${MAX_INPUT_LENGTH} characters."))
             return
         }
         if (!before.canStart) {
-            showResult(unavailable("端侧模型尚未就绪，可查看设置或手动继续"))
+            showResult(unavailable("Automatic suggestions aren’t ready. Check Settings or continue by hand."))
             return
         }
 
@@ -194,7 +195,7 @@ internal class TaskViewModel(
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
-                unavailable("端侧推理失败，可重试或手动继续")
+                unavailable("Automatic suggestions failed. Try again or continue by hand.")
             }
             currentCoroutineContext().ensureActive()
             if (activeRunId == runId && state.value.foreground) showResult(result)
@@ -215,7 +216,7 @@ internal class TaskViewModel(
         deadlineJob = viewModelScope.launch {
             delay(INFERENCE_TIMEOUT_MS)
             if (activeRunId == runId) {
-                showResult(unavailable("端侧推理超时，可重试或手动继续"))
+                showResult(unavailable("Automatic suggestions timed out. Try again or continue by hand."))
                 request.cancel()
             }
         }
@@ -263,7 +264,7 @@ private val listSeparator = Regex(" (and|or) ", RegexOption.IGNORE_CASE)
 
 private fun validateLocation(input: String, response: LocalModelResponse): TaskResult {
     if (response.source != ModelSource.ON_DEVICE) {
-        return TaskResult(Outcome.rejected, ErrorCode.REJECTED, "推理来源未通过核验，可手动继续")
+        return TaskResult(Outcome.rejected, ErrorCode.REJECTED, "The result could not be verified. You can continue by hand.")
     }
     val output = response.text?.trim()?.removeSuffix(".").orEmpty()
     if (
@@ -275,7 +276,7 @@ private fun validateLocation(input: String, response: LocalModelResponse): TaskR
             return TaskResult(
                 Outcome.success,
                 null,
-                "待核对建议",
+                "Suggestion to review",
                 output,
                 response.source,
                 response.elapsedMs,
@@ -283,5 +284,5 @@ private fun validateLocation(input: String, response: LocalModelResponse): TaskR
             )
         }
     }
-    return TaskResult(Outcome.needs_user, null, "没有可从原文核对的单一地点，可手动继续")
+    return TaskResult(Outcome.needs_user, null, "No single place could be verified in the text. You can continue by hand.")
 }

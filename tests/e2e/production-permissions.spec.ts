@@ -26,7 +26,7 @@ test("production manifest refuses page access without a browser action grant", a
     const panel = await context.newPage();
     await panel.goto(`chrome-extension://${id}/sidepanel.html`);
     await page.bringToFront();
-    await panel.getByRole("button", { name: "Scan current page" }).click();
+    await panel.getByRole("button", { name: "Check this page" }).click();
     await expect(panel.getByRole("status")).toContainText("unavailable");
     await expect(page.locator("[name=name]")).toHaveValue("");
 
@@ -49,8 +49,9 @@ test("production manifest refuses page access without a browser action grant", a
     });
     expect(result.origins).toEqual([]);
     expect(result.error).toContain("Authorize the selected Hub host");
+    await panel.getByRole("button", { name: "Settings", exact: true }).click();
     const opened = context.waitForEvent("page");
-    await panel.getByRole("link", { name: "Public lookup" }).click();
+    await panel.getByRole("link", { name: "Look up public information" }).click();
     const lookup = await opened;
     await expect(
       lookup.getByRole("heading", { name: "Exact text to send" }),
@@ -58,6 +59,7 @@ test("production manifest refuses page access without a browser action grant", a
     await expect(lookup.getByRole("status")).toContainText(
       "unavailable in this build",
     );
+    await lookup.getByText("Service details", { exact: true }).click();
     await expect(
       lookup.getByRole("button", { name: "Check App Check" }),
     ).toBeDisabled();

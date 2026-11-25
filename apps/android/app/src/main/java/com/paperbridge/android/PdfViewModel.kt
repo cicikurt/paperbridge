@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 
-internal enum class PdfPhase { IDLE, PICK, BUSY, REVIEW, READY, SAVE_AS }
+internal enum class PdfPhase { IDLE, PICK, BUSY, REVIEW, READY, SAVE_AS, DONE }
 internal enum class PdfMode { IMPORT, AUTO_IMPORT, FILL, SOURCE }
 internal data class PdfEdit(val value: String, val binding: PdfFactBinding? = null, val approved: Boolean = false)
 internal data class PdfPagePreview(val page: Int, val bitmap: Bitmap)
@@ -67,7 +67,7 @@ internal class PdfViewModel(
         val request = state.value
         if (request.phase != PdfPhase.PICK) return
         if (uri == null) {
-            reset(PdfState(message = "已取消选择 PDF。", savedFacts = request.savedFacts))
+            reset(PdfState(message = "PDF selection cancelled.", savedFacts = request.savedFacts))
             return
         }
         val automatic = request.mode == PdfMode.AUTO_IMPORT
@@ -75,21 +75,21 @@ internal class PdfViewModel(
             val epoch = if (automatic) repository.extractionEpoch() else 0
             val review = files.open(uri, request.mode == PdfMode.FILL, request.location, automatic)
             if (automatic) {
-                val model = generate ?: throw DocumentExtractionFailure("端侧模型不可用，可手动导入。")
+                val model = generate ?: throw DocumentExtractionFailure("Automatic import is unavailable. You can enter details by hand.")
                 val extracted = extractDocumentValues(review.text?.lines.orEmpty(), model)
                 if (extracted.isEmpty()) {
-                    mutableState.value = PdfState(message = "没有找到可从 PDF 原文核对的事实。")
+                    mutableState.value = PdfState(message = "No details could be verified in the PDF.")
                     return@runOperation
                 }
                 val facts = extracted.map { (key, value, source) ->
                     val digest = review.input.digest
-                    val label = "${review.input.name} · SHA-256 $digest · PDF 第 ${source.page} 页，第 ${source.line} 行" +
-                        " · 摘录：${source.text} · 端侧模型提取"
+                    val label = "${review.input.name} · SHA-256 $digest · PDF page ${source.page}, line ${source.line}" +
+                        " · Excerpt: ${source.text} · Found on this device"
                     confirmedFact(key, Subject.self, value).copy(source = Source("pdf:$digest", label, 1, true))
                 }
                 files.checkSource(review.input)
                 val result = repository.saveExtraction(facts, epoch)
-                val message = "已在本机新增 ${result.saved} 条事实。"
+                val message = "New entries saved on this device · ${result.saved}"
                 if (result.conflicts.isEmpty()) mutableState.value = PdfState(message = message, savedFacts = result.savedFacts)
                 else finish(request.copy(review = review.copy(text = null), conflicts = result.conflicts,
                     message = message, extractionEpoch = epoch, savedFacts = result.savedFacts))
@@ -110,25 +110,25 @@ internal class PdfViewModel(
             val result = repository.saveExtraction(choice.conflict.incoming, snapshot.extractionEpoch, choice)
             val remaining = snapshot.conflicts - choice.conflict
             val savedFacts = snapshot.savedFacts + result.savedFacts
-            if (remaining.isEmpty()) mutableState.value = PdfState(message = "已保存所选值。", savedFacts = savedFacts)
-            else finish(snapshot.copy(conflicts = remaining, message = "已保存所选值。", savedFacts = savedFacts))
+            if (remaining.isEmpty()) mutableState.value = PdfState(message = "Selected values saved.", savedFacts = savedFacts)
+            else finish(snapshot.copy(conflicts = remaining, message = "Selected values saved.", savedFacts = savedFacts))
         }
     }
 
     fun pickerUnavailable() {
         if (state.value.phase == PdfPhase.SAVE_AS) {
             prepared = null
-            finish(state.value.copy(message = "系统保存选择器不可用。"))
+            finish(state.value.copy(message = "The save dialog is unavailable on this device."))
         } else if (state.value.phase == PdfPhase.PICK) {
-            reset(PdfState(message = "系统 PDF 选择器不可用。"))
+            reset(PdfState(message = "The PDF picker is unavailable on this device."))
         }
     }
 
     fun cancel() = reset(PdfState(savedFacts = state.value.savedFacts))
 
     fun leaveForeground() {
-        if (state.value.phase !in setOf(PdfPhase.IDLE, PdfPhase.PICK, PdfPhase.SAVE_AS)) {
-            reset(PdfState(message = "PDF 操作已中断，请重新选择文件。"))
+        if (state.value.phase !in setOf(PdfPhase.IDLE, PdfPhase.PICK, PdfPhase.SAVE_AS, PdfPhase.DONE)) {
+            reset(PdfState(message = "The PDF operation was interrupted. Choose the file again."))
         }
     }
 
@@ -137,6 +137,13 @@ internal class PdfViewModel(
         runOperation {
             val bitmap = files.preview(review.input, number)
             finish(state.value.copy(page = PdfPagePreview(number, bitmap)))
+        }
+    }
+
+    fun closePage() {
+        val snapshot = state.value
+        if (snapshot.phase == PdfPhase.REVIEW && snapshot.mode == PdfMode.IMPORT) {
+            mutableState.value = snapshot.copy(page = null, message = null)
         }
     }
 
@@ -164,15 +171,15 @@ internal class PdfViewModel(
         val scope = snapshot.scope ?: return
         val selected = review.text?.candidates.orEmpty().filter { it.selected }
         if (selected.isEmpty() || selected.any { it.value.isBlank() || it.value.length > 2000 }) {
-            finish(snapshot.copy(message = "请选择有效的事实值。"))
+            finish(snapshot.copy(message = "Choose a valid value."))
             return
         }
         val facts = selected.map { candidate ->
             val value = candidate.value.trim()
             val conflict = selected.any { it.key == candidate.key && it.value.trim() != value }
-            val correction = if (value != candidate.original) " · 值经修正" else ""
-            val label = "${review.input.name} · SHA-256 ${review.input.digest} · PDF 第 ${candidate.page} 页，第 ${candidate.line} 行" +
-                " · 摘录：${candidate.excerpt}$correction"
+            val correction = if (value != candidate.original) " · Value edited" else ""
+            val label = "${review.input.name} · SHA-256 ${review.input.digest} · PDF page ${candidate.page}, line ${candidate.line}" +
+                " · Excerpt: ${candidate.excerpt}$correction"
             confirmedFact(candidate.key, subject, value).copy(
                 conflict = conflict, source = Source("pdf:${review.input.digest}", label, 1, true),
             )
@@ -184,15 +191,15 @@ internal class PdfViewModel(
             if (scope == ImageScope.TASK) {
                 val task = snapshot.taskId
                 if (task == null || !addToTask(task, facts)) {
-                    finish(snapshot.copy(scope = null, taskId = null, message = "原手动任务已结束，请重新选择保存范围。"))
+                    finish(snapshot.copy(scope = null, taskId = null, message = "The task ended. Choose where to save again."))
                     return@runOperation
                 }
             } else {
                 repository.save(id, facts, expectedRevision = 0)
             }
             currentCoroutineContext().ensureActive()
-            mutableState.value = if (scope == ImageScope.TASK) PdfState(message = "PDF 事实已加入当前任务。")
-                else PdfState(message = "PDF 事实已保存到本机。", savedFacts = facts)
+            mutableState.value = if (scope == ImageScope.TASK) PdfState(message = "PDF details added to this task.")
+                else PdfState(message = "PDF details saved on this device.", savedFacts = facts)
         }
     }
 
@@ -216,13 +223,14 @@ internal class PdfViewModel(
     }
 
     fun resumeForm() {
-        if (active()?.form == null) return
+        val snapshot = state.value
+        if (snapshot.phase !in setOf(PdfPhase.REVIEW, PdfPhase.DONE) || snapshot.review?.form == null) return
         runOperation {
             val current = repository.pdfFacts()
             val expired = state.value.edits.filterValues { it.binding != null && it.binding !in current }.keys
             finish(clearApprovals(state.value, expired).copy(
                 availableFacts = current, showMemory = false,
-                message = "资料版本或值已变化，请重新选择来源并批准。".takeIf { expired.isNotEmpty() },
+                message = "Saved information changed. Choose the source and approve the value again.".takeIf { expired.isNotEmpty() },
             ))
         }
     }
@@ -246,7 +254,8 @@ internal class PdfViewModel(
         if (snapshot.phase != PdfPhase.READY || prepared == null) return null
         val filename = snapshot.review?.input?.name ?: return null
         mutableState.value = snapshot.copy(phase = PdfPhase.SAVE_AS)
-        return if (filename.endsWith(".pdf", ignoreCase = true)) filename else "$filename.pdf"
+        val stem = if (filename.endsWith(".pdf", ignoreCase = true)) filename.dropLast(4) else filename
+        return "$stem-filled.pdf"
     }
 
     fun savedAs(uri: Uri?) {
@@ -255,7 +264,7 @@ internal class PdfViewModel(
         val output = prepared ?: return
         prepared = null
         if (uri == null) {
-            finish(snapshot.copy(message = "已取消保存副本。"))
+            finish(snapshot.copy(message = "Saving the copy was cancelled."))
             return
         }
         val input = snapshot.review?.input ?: return
@@ -263,7 +272,7 @@ internal class PdfViewModel(
         runOperation {
             files.deliver(input, output, uri) { validateBindings(approved) }
             currentCoroutineContext().ensureActive()
-            finish(snapshot.copy(edits = emptyMap(), message = "PDF 副本已保存并回读。"))
+            mutableState.value = snapshot.copy(phase = PdfPhase.DONE, edits = emptyMap(), message = null)
         }
     }
 
@@ -305,11 +314,11 @@ internal class PdfViewModel(
                 val message = when (error) {
                     is PdfFailure -> error.message
                     is DocumentExtractionFailure -> error.message
-                    is PdfApprovalExpired -> "资料版本或值已变化，请重新选择来源并批准。"
-                    is TimeoutCancellationException -> "PDF 操作超时，请重试或重新选取。"
-                    is InvalidPasswordException -> "此 PDF 有密码，当前无法打开。"
-                    is MemoryFailure -> "本机记忆操作失败，请重试。"
-                    else -> "无法读取或写入 PDF。请检查文件和授权。"
+                    is PdfApprovalExpired -> "Saved information changed. Choose the source and approve the value again."
+                    is TimeoutCancellationException -> "The PDF operation took too long. Try again or choose the file again."
+                    is InvalidPasswordException -> "This PDF is password-protected."
+                    is MemoryFailure -> "Could not open or save information. Try again."
+                    else -> "Could not read or save the PDF. Check the file and its permissions."
                 }
                 val next = if (error is PdfApprovalExpired) clearApprovals(current, error.affected) else current
                 if (current.review == null) mutableState.value = PdfState(message = message)

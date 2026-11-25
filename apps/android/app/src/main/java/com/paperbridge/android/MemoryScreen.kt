@@ -1,6 +1,8 @@
 package com.paperbridge.android
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,6 +11,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -16,11 +19,18 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
@@ -35,10 +45,60 @@ internal fun ImportedFacts(
     Text(title, style = MaterialTheme.typography.titleMedium)
     for (fact in facts) {
         TextButton(onClick = { selected = fact.source }) {
-            Text("${fact.key.label} · ${fact.value} · 查看来源")
+            Text("${fact.key.label} · ${fact.value} · View source")
         }
     }
     selected?.let { source -> SourceDetails(source, null, verifyPdfSource) { selected = null } }
+}
+
+@Composable
+internal fun SavedInfoHeader(
+    showDraft: Boolean,
+    toggleDraft: () -> Unit,
+    canDelete: Boolean,
+    deleteAll: () -> Unit,
+) {
+    var clearing by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            stringResource(R.string.saved_info),
+            style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.weight(1f),
+        )
+        MemoryActionsMenu("Saved info options") { close ->
+            DropdownMenuItem(
+                text = { Text(if (showDraft) "Hide draft" else "Draft") },
+                onClick = { close(); toggleDraft() },
+            )
+            DropdownMenuItem(
+                text = { Text("Delete device data", color = MaterialTheme.colorScheme.error) },
+                enabled = canDelete,
+                onClick = { close(); clearing = true },
+            )
+        }
+    }
+    if (clearing) {
+        MemoryConfirmation("Delete saved information and the current task?", { clearing = false }) {
+            clearing = false
+            deleteAll()
+        }
+    }
+}
+
+@Composable
+private fun MemoryActionsMenu(description: String, items: @Composable (close: () -> Unit) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(
+            onClick = { expanded = true },
+            modifier = Modifier.semantics { contentDescription = description },
+        ) {
+            Text("⋮", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.clearAndSetSemantics {})
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            items { expanded = false }
+        }
+    }
 }
 
 @Composable
@@ -46,7 +106,6 @@ internal fun MemoryContent(
     model: MemoryViewModel,
     manualTask: ManualTask?,
     addManualFact: (String, Fact) -> Boolean,
-    endManualTask: () -> Unit,
     syncModel: SyncViewModel? = null,
     verifyPdfSource: ((PdfLocation) -> Unit)? = null,
 ) {
@@ -56,7 +115,6 @@ internal fun MemoryContent(
     val focus = LocalFocusManager.current
     var details by remember { mutableStateOf<MemoryEntry?>(null) }
     var deletion by remember { mutableStateOf<MemoryEntry?>(null) }
-    var clearing by remember { mutableStateOf(false) }
     val isolated = hub?.takeIf { it.observedEpoch != null }?.approved.orEmpty()
     LaunchedEffect(isolated) {
         if (state.editor?.original?.note?.memory?.id in isolated) model.closeEditor()
@@ -64,40 +122,39 @@ internal fun MemoryContent(
         if (deletion?.note?.memory?.id in isolated) deletion = null
     }
 
-    Text("本机记忆", style = MaterialTheme.typography.titleLarge)
     state.message?.let { Text(it) }
     sync?.message?.let { Text(it) }
     state.error?.let { error ->
         Text(
             when (error) {
-                ErrorCode.CONFLICT -> "版本已变更，请重新加载并核对。"
-                ErrorCode.STALE -> "该记忆或手动任务已不存在。"
-                ErrorCode.INVALID_INPUT -> "请输入有效的事实值（最多 2000 个字符）。"
-                else -> "读取或写入本机记忆失败，请重试。"
+                ErrorCode.CONFLICT -> "This entry changed. Reload it and check again."
+                ErrorCode.STALE -> "This entry or task is no longer available."
+                ErrorCode.INVALID_INPUT -> "Enter a value of up to 2,000 characters."
+                else -> "Could not open or save this information. Try again."
             },
             color = MaterialTheme.colorScheme.error,
         )
         if (error == ErrorCode.CONFLICT && state.editor?.original != null) {
-            TextButton(onClick = model::reload, enabled = !state.busy) { Text("重新加载已保存版本") }
+            TextButton(onClick = model::reload, enabled = !state.busy) { Text("Reload saved version") }
         }
     }
 
     val editor = state.editor
-    if (editor == null) {
-        Button(onClick = { model.edit() }, enabled = !state.busy) { Text("添加事实") }
-    } else {
-        Text(if (editor.original == null) "确认新事实" else "编辑已保存事实")
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MemoryChoice("事实键", editor.key, FactKey.entries, FactKey::label, !state.busy) {
+    if (editor != null) {
+        BackHandler(enabled = !state.busy, onBack = model::closeEditor)
+        Text(if (editor.original == null) "Add an entry" else "Edit saved entry",
+            style = MaterialTheme.typography.headlineMedium)
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            MemoryChoice("Information type", editor.key, FactKey.entries, FactKey::label, !state.busy) {
                 model.changeEditor(editor.copy(key = it))
             }
-            MemoryChoice("主体", editor.subject, Subject.entries, Subject::label, !state.busy) {
+            MemoryChoice("Whose information?", editor.subject, Subject.entries, Subject::label, !state.busy) {
                 model.changeEditor(editor.copy(subject = it))
             }
         }
         OutlinedTextField(
             value = editor.value, onValueChange = { model.changeEditor(editor.copy(value = it)) },
-            label = { Text("事实值") }, modifier = Modifier.fillMaxWidth(), enabled = !state.busy,
+            label = { Text("Value") }, modifier = Modifier.fillMaxWidth(), enabled = !state.busy,
         )
         Button(
             onClick = {
@@ -105,7 +162,7 @@ internal fun MemoryContent(
                 model.save()
             },
             enabled = !state.busy && state.error != ErrorCode.CONFLICT,
-        ) { Text("确认保存到本机") }
+        ) { Text("Save on this device") }
         if (editor.original == null && manualTask != null) {
             Button(
                 onClick = {
@@ -113,14 +170,15 @@ internal fun MemoryContent(
                     model.saveForTask(manualTask.id, addManualFact)
                 },
                 enabled = !state.busy,
-            ) { Text("仅本次") }
+            ) { Text("This task only") }
         }
-        TextButton(onClick = model::closeEditor, enabled = !state.busy) { Text("关闭编辑") }
+        TextButton(onClick = model::closeEditor, enabled = !state.busy) { Text("Close editor") }
+        return
     }
 
     OutlinedTextField(
         value = state.query, onValueChange = model::search,
-        label = { Text("搜索事实键、值或来源") }, modifier = Modifier.fillMaxWidth(),
+        label = { Text("Search saved info") }, modifier = Modifier.fillMaxWidth(),
     )
     val query = state.query.trim()
     val matches = state.entries.filter { entry ->
@@ -130,36 +188,47 @@ internal fun MemoryContent(
                 .any { it.contains(query, ignoreCase = true) }
         }
     }
-    if (matches.isEmpty()) Text(if (query.isEmpty()) "暂无本机记忆" else "未找到匹配事实")
+    if (matches.isEmpty()) Text(if (query.isEmpty()) "Nothing saved yet." else "No matching information.")
     val displayedNotes = mutableSetOf<String>()
     for (entry in matches) {
-        HorizontalDivider()
-        Text("${entry.fact.key.label} · ${entry.fact.value}")
-        if (entry.needsReview) Text("需复核", color = MaterialTheme.colorScheme.error)
-        Row {
-            TextButton(onClick = { details = entry }) { Text("来源详情") }
-            TextButton(onClick = { model.edit(entry) }, enabled = !state.busy && editor == null) { Text("编辑") }
-            TextButton(onClick = { deletion = entry }, enabled = !state.busy && editor == null) { Text("删除") }
-        }
-        if (hub != null && displayedNotes.add(entry.note.memory.id)) {
-            MemorySyncControls(entry.note, hub, syncModel)
+        key(entry.note.memory.id, entry.fact.id) {
+            HorizontalDivider()
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(entry.fact.key.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(entry.fact.value, style = MaterialTheme.typography.bodyLarge)
+                    if (entry.needsReview) Text("Needs review", color = MaterialTheme.colorScheme.error)
+                }
+                MemoryActionsMenu("More options for ${entry.fact.key.label}") { close ->
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.view_source)) },
+                        onClick = { close(); details = entry },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Edit") },
+                        enabled = !state.busy,
+                        onClick = { close(); model.edit(entry) },
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Delete", color = MaterialTheme.colorScheme.error) },
+                        enabled = !state.busy,
+                        onClick = { close(); deletion = entry },
+                    )
+                }
+            }
+            if (hub != null && displayedNotes.add(entry.note.memory.id)) {
+                MemorySyncControls(entry.note, hub, syncModel)
+            }
         }
     }
-    TextButton(onClick = { clearing = true }, enabled = !state.busy) { Text("清空本机记忆") }
 
     details?.let { entry ->
         SourceDetails(entry.fact.source, entry.sourceDevice(), verifyPdfSource) { details = null }
     }
     deletion?.let { entry ->
-        MemoryConfirmation("删除这条事实？", { deletion = null }) {
+        MemoryConfirmation("Delete this entry?", { deletion = null }) {
             deletion = null
             model.delete(entry)
-        }
-    }
-    if (clearing) {
-        MemoryConfirmation("清空本机记忆和当前任务资料？", { clearing = false }) {
-            clearing = false
-            model.erase(endManualTask)
         }
     }
 }
@@ -167,7 +236,7 @@ internal fun MemoryContent(
 private fun MemoryEntry.sourceDevice(): String? {
     val id = fact.source.id
     return if (id in note.sourceDevices) {
-        note.sourceDevices[id]?.takeIf(String::isNotBlank) ?: "来源设备未知"
+        note.sourceDevices[id]?.takeIf(String::isNotBlank) ?: "Unknown source device"
     } else {
         null
     }
@@ -179,22 +248,22 @@ internal fun SourceDetails(
 ) {
     AlertDialog(
         onDismissRequest = dismiss,
-        title = { Text("事实来源") },
+        title = { Text("Information source") },
         text = {
             Column {
                 Text(source.label)
-                Text("来源版本 ${source.revision}")
+                Text("Source version ${source.revision}")
                 device?.let { Text(it) }
-                if (!source.available) Text("来源不可用")
-                if (source.id.startsWith("image:")) Text("原图仅用于导入时预览。")
+                if (!source.available) Text("Source unavailable")
+                if (source.id.startsWith("image:")) Text("The original photo can be viewed during import.")
                 val location = source.pdfLocation()
                 if (location != null && verifyPdfSource != null) {
-                    Text("重新选择原 PDF 可核对 SHA-256 并定位来源页。")
-                    TextButton(onClick = { dismiss(); verifyPdfSource(location) }) { Text("重选 PDF 原件") }
+                    Text("Choose the original PDF again to verify the file and open the source page.")
+                    TextButton(onClick = { dismiss(); verifyPdfSource(location) }) { Text("Choose the original PDF") }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = dismiss) { Text("关闭") } },
+        confirmButton = { TextButton(onClick = dismiss) { Text("Close") } },
     )
 }
 
@@ -204,7 +273,7 @@ internal fun <T> MemoryChoice(
 ) {
     var expanded by remember { mutableStateOf(false) }
     Column {
-        TextButton(onClick = { expanded = true }, enabled = enabled) { Text("$label · ${selected?.let(text) ?: "请选择"}") }
+        TextButton(onClick = { expanded = true }, enabled = enabled) { Text("$label · ${selected?.let(text) ?: "Choose…"}") }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             for (item in options) {
                 DropdownMenuItem(text = { Text(text(item)) }, onClick = {
@@ -221,7 +290,7 @@ private fun MemoryConfirmation(title: String, dismiss: () -> Unit, confirm: () -
     AlertDialog(
         onDismissRequest = dismiss,
         title = { Text(title) },
-        dismissButton = { TextButton(onClick = dismiss) { Text("取消") } },
-        confirmButton = { TextButton(onClick = confirm) { Text("确认") } },
+        dismissButton = { TextButton(onClick = dismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = confirm) { Text("Confirm") } },
     )
 }

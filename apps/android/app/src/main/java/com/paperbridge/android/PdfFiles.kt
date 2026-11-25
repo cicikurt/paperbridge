@@ -46,8 +46,11 @@ internal data class PdfLocation(val digest: String, val page: Int)
 internal fun Source.pdfLocation(): PdfLocation? {
     val digest = id.removePrefix("pdf:")
     if (digest == id || !digest.matches(Regex("[0-9a-f]{64}"))) return null
-    val page = label.substringAfterLast(" · SHA-256 $digest · PDF 第 ", "")
-        .substringBefore(" 页").toIntOrNull() ?: return null
+    val page = label.substringAfterLast(" · SHA-256 $digest · PDF page ", "")
+        .substringBefore(", line ").toIntOrNull()
+        ?: label.substringAfterLast(" · SHA-256 $digest · PDF 第 ", "")
+            .substringBefore(" 页").toIntOrNull()
+        ?: return null
     return PdfLocation(digest, page).takeIf { page in 1..PDF_MAX_PAGES }
 }
 
@@ -90,9 +93,9 @@ internal class PdfFiles(private val context: Context) {
         access(input.uri, input.digest) { file, _ ->
             renderer(file).use { renderer ->
                 checkPages(renderer.pageCount)
-                if (page !in 1..renderer.pageCount) throw PdfFailure("来源页已不可用，请重新选择原件。")
+                if (page !in 1..renderer.pageCount) throw PdfFailure("The source page is unavailable. Choose the original PDF again.")
                 renderer.openPage(page - 1).use {
-                    if (it.width <= 0 || it.height <= 0) throw PdfFailure("PDF 页面尺寸无效。")
+                    if (it.width <= 0 || it.height <= 0) throw PdfFailure("The PDF page size is invalid.")
                     val scale = minOf(1f, 900f / maxOf(it.width, it.height))
                     val bitmap = Bitmap.createBitmap(
                         (it.width * scale).toInt().coerceAtLeast(1),
@@ -112,7 +115,7 @@ internal class PdfFiles(private val context: Context) {
         access(input.uri, input.digest) { file, _ ->
             val output = ByteArrayOutputStream()
             val original = load(file).use { writePdfCopy(it, values, output) }
-            if (output.size().toLong() !in 1..PDF_MAX_BYTES) throw PdfFailure("填写后的副本超出大小限制。")
+            if (output.size().toLong() !in 1..PDF_MAX_BYTES) throw PdfFailure("The filled copy is too large.")
             val bytes = output.toByteArray()
             PDDocument.load(bytes.inputStream(), scratch()).use { verifyPdfCopy(it, original, values) }
             bytes
@@ -120,19 +123,19 @@ internal class PdfFiles(private val context: Context) {
 
     suspend fun deliver(input: PdfInput, output: ByteArray, target: Uri, validate: suspend () -> Unit) {
         withContext(Dispatchers.IO) {
-            if (target == input.uri) throw PdfFailure("请选择一个新文件，原件不会被覆盖。")
+            if (target == input.uri) throw PdfFailure("Choose a new file to keep the original.")
             var ownsOutput = false
             try {
                 val empty = resolver.openInputStream(target)?.use { it.read() == -1 } == true
-                if (!empty) throw PdfFailure("目标已有内容或无法回读，请选择新文件。")
+                if (!empty) throw PdfFailure("Choose a new file. This one already has data or could not be verified.")
                 ownsOutput = true
                 checkSource(input)
                 validate()
                 val expected = resolver.openOutputStream(target, "wt")?.use { to ->
                     output.inputStream().use { from -> transfer(from, to) }
-                } ?: throw PdfFailure("所选位置无法写入。")
+                } ?: throw PdfFailure("Could not save to this location.")
                 val delivered = resolver.openInputStream(target)?.use { transfer(it) }
-                if (delivered != expected) throw PdfFailure("已保存文件回读不一致。")
+                if (delivered != expected) throw PdfFailure("The saved file could not be verified.")
                 checkSource(input)
                 validate()
             } catch (error: Exception) {
@@ -152,14 +155,14 @@ internal class PdfFiles(private val context: Context) {
             renderer.openPage(index).use { page ->
                 val content = page.textContents.joinToString("\n") { it.text }
                 if (content.isBlank()) empty += index + 1
-                if (content.length > 40_000) throw PdfFailure("单页文字超过处理限制。")
+                if (content.length > 40_000) throw PdfFailure("A page has too much text to process.")
                 content.lineSequence().forEachIndexed { line, text ->
                     if (automatic) {
                         if (text.isNotBlank()) lines += DocumentLine(index + 1, line + 1, text)
                         return@forEachIndexed
                     }
                     val (key, value) = labeledFact(text) ?: return@forEachIndexed
-                    if (files.size >= 50) throw PdfFailure("PDF 事实候选超过 50 条。")
+                    if (files.size >= 50) throw PdfFailure("The PDF contains more than 50 possible matches.")
                     files += PdfCandidate(key, index + 1, line + 1, text.trim().take(256), value)
                 }
             }
@@ -173,7 +176,7 @@ internal class PdfFiles(private val context: Context) {
         block: suspend (ParcelFileDescriptor, String) -> T,
     ): T = withContext(Dispatchers.IO) {
         try {
-            val source = resolver.openFileDescriptor(uri, "r") ?: throw PdfFailure("PDF 无法打开，请重新选取。")
+            val source = resolver.openFileDescriptor(uri, "r") ?: throw PdfFailure("Could not open the PDF. Choose it again.")
             source.use {
                 val seekable = try {
                     rewind(source)
@@ -185,9 +188,9 @@ internal class PdfFiles(private val context: Context) {
                 val file = if (seekable) source else spoolInMemory(source)
                 try {
                     val digest = fingerprint(file)
-                    if (expected != null && expected != digest) throw PdfFailure("PDF 内容已变化，SHA-256 不匹配。请重新选择原件。")
+                    if (expected != null && expected != digest) throw PdfFailure("This copy does not match the original PDF. Choose the original file.")
                     val value = block(file, digest)
-                    if (fingerprint(file) != digest) throw PdfFailure("读取期间 PDF 内容改变，请重新选取。")
+                    if (fingerprint(file) != digest) throw PdfFailure("The PDF changed while it was open. Choose it again.")
                     value
                 } finally {
                     if (file !== source) file.close()
@@ -196,7 +199,7 @@ internal class PdfFiles(private val context: Context) {
         } catch (error: CancellationException) {
             throw error
         } catch (error: SecurityException) {
-            throw PdfFailure("PDF 需要密码或读取授权失效，请重新选取。")
+            throw PdfFailure("This PDF needs a password or permission to open. Choose the file again.")
         }
     }
 
@@ -216,16 +219,16 @@ internal class PdfFiles(private val context: Context) {
         return read(file) {
             val magic = ByteArray(5)
             if (it.read(magic) != magic.size || magic.decodeToString() != "%PDF-") {
-                throw PdfFailure("选择的文件不是受支持的 PDF。")
+                throw PdfFailure("Choose a supported PDF file.")
             }
             rewind(file)
             val size = Os.lseek(file.fileDescriptor, 0, OsConstants.SEEK_END)
-            if (size !in 1..PDF_MAX_BYTES) throw PdfFailure("PDF 超过 8 MiB 或内容为空。")
+            if (size !in 1..PDF_MAX_BYTES) throw PdfFailure("Choose a nonempty PDF up to 8 MiB.")
             Os.lseek(file.fileDescriptor, (size - 2048).coerceAtLeast(0), OsConstants.SEEK_SET)
             val tail = ByteArray(minOf(size, 2048).toInt())
             val count = it.read(tail)
             if (count <= 0 || !tail.decodeToString(0, count).trimEnd().endsWith("%%EOF")) {
-                throw PdfFailure("PDF 已损坏或未完整下载。")
+                throw PdfFailure("This PDF is damaged or has not finished downloading.")
             }
             rewind(file)
             transfer(it)
@@ -265,7 +268,7 @@ internal class PdfFiles(private val context: Context) {
             val size = input.read(bytes)
             if (size == -1) break
             total += size
-            if (total > PDF_MAX_BYTES) throw PdfFailure("PDF 超过 8 MiB。")
+            if (total > PDF_MAX_BYTES) throw PdfFailure("Choose a PDF up to 8 MiB.")
             hash.update(bytes, 0, size)
             output?.write(bytes, 0, size)
         }
@@ -274,5 +277,5 @@ internal class PdfFiles(private val context: Context) {
 }
 
 internal fun checkPages(count: Int) {
-    if (count !in 1..PDF_MAX_PAGES) throw PdfFailure("PDF 页数须在 1 到 $PDF_MAX_PAGES 之间。")
+    if (count !in 1..PDF_MAX_PAGES) throw PdfFailure("Choose a PDF with 1 to $PDF_MAX_PAGES pages.")
 }

@@ -25,14 +25,14 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 
 internal enum class ImportProblem(val message: String) {
-    READ("无法读取所选图片。请重新选图或手动录入。"),
-    FORMAT("请选择完整的单帧 PNG 或 JPEG 图片。"),
-    SIZE("图片超限：最多 5 MiB、400 万像素、单边 4096 像素。"),
-    BUSY("识别器正在处理上一张图，请稍后重试。"),
-    TIMEOUT("图片处理超时，请重试或手动录入。"),
-    OCR("端侧识别失败，请重试或手动录入。"),
-    EMPTY("没有找到可定位的带标签事实，可以换图或手动录入。"),
-    CANDIDATES("可识别的内容过多，请选择一张内容更少的图片。"),
+    READ("Could not read the photo. Choose another or enter details by hand."),
+    FORMAT("Choose a complete PNG or JPEG image."),
+    SIZE("Choose an image up to 5 MiB, 4 million pixels, and 4,096 px on each side."),
+    BUSY("The previous photo is still processing. Try again in a moment."),
+    TIMEOUT("The photo took too long to process. Try again or enter details by hand."),
+    OCR("Could not read details on this device. Try again or enter them by hand."),
+    EMPTY("No labeled details found. Choose another photo or enter them by hand."),
+    CANDIDATES("Choose a photo with less text."),
 }
 
 internal class ImageImportFailure(val problem: ImportProblem) : Exception(problem.name)

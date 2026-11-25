@@ -53,7 +53,7 @@ internal fun imageCandidates(width: Int, height: Int, lines: List<RecognizedLine
     }
 }
 
-internal enum class ImageScope(val label: String) { LOCAL("保存到本机"), TASK("仅本次") }
+internal enum class ImageScope(val label: String) { LOCAL("Save on this device"), TASK("This task only") }
 
 internal data class ImageReview(
     val session: Long,
@@ -76,13 +76,13 @@ internal data class ImageReview(
             val region = candidate.region
             val value = candidate.value.trim()
             val conflicts = chosen.any { it.key == candidate.key && it.value.trim() != value }
-            val corrected = if (extractedLocally) " · 端侧模型提取"
-                else if (value != candidate.recognized) " · 值经修正" else ""
+            val corrected = if (extractedLocally) " · Found on this device"
+                else if (value != candidate.recognized) " · Value edited" else ""
             val source = Source(
                 image.id,
                 "${image.format} ${image.bitmap.width}×${image.bitmap.height} · " +
-                    "区域 [${region.left}, ${region.top}, ${region.right}, ${region.bottom}] · " +
-                    "原摘录：${candidate.excerpt}$corrected",
+                    "Image area [${region.left}, ${region.top}, ${region.right}, ${region.bottom}] · " +
+                    "Excerpt: ${candidate.excerpt}$corrected",
                 1,
                 true,
             )
@@ -162,7 +162,7 @@ internal class ImageImportViewModel(
             ImportPhase.IDLE, ImportPhase.PICKER, ImportPhase.SAVING -> Unit
             ImportPhase.PROCESSING -> {
                 invalidate()
-                mutableState.value = ImageImportState(ImportPhase.ERROR, message = "导入已中断，请重新选图或手动录入。")
+                mutableState.value = ImageImportState(ImportPhase.ERROR, message = "Import was interrupted. Choose the photo again or enter details by hand.")
             }
             else -> cancel()
         }
@@ -200,7 +200,7 @@ internal class ImageImportViewModel(
                     val lines = ocr.recognize(loaded.bitmap)
                     val elapsed = SystemClock.elapsedRealtime() - started
                     val candidates = if (automatic) {
-                        val model = generate ?: throw DocumentExtractionFailure("端侧模型不可用，可手动导入。")
+                        val model = generate ?: throw DocumentExtractionFailure("Automatic import is unavailable. You can enter details by hand.")
                         val located = lines.mapIndexedNotNull { index, (text, region) ->
                             if (text.isBlank() || region?.fits(loaded.bitmap.width, loaded.bitmap.height) != true) null
                             else DocumentLine(1, index + 1, text, region)
@@ -215,14 +215,14 @@ internal class ImageImportViewModel(
                 currentCoroutineContext().ensureActive()
                 if (foreground && id == session) {
                     if (!automatic) mutableState.value = ImageImportState(ImportPhase.REVIEW, review)
-                    else if (review.candidates.isEmpty()) finish("没有找到可从原文核对的事实。")
+                    else if (review.candidates.isEmpty()) finish("No details could be verified in the photo.")
                     else {
                         val facts = review.copy(subject = Subject.self).confirmedFacts(extractedLocally = true)
                         mutableState.value = ImageImportState(ImportPhase.SAVING)
                         val result = extractionRepository().saveExtraction(facts, epoch)
                         mutableState.value = ImageImportState(
                             phase = if (result.conflicts.isEmpty()) ImportPhase.IDLE else ImportPhase.REVIEW,
-                            message = "已在本机新增 ${result.saved} 条事实。",
+                            message = "New entries saved on this device · ${result.saved}",
                             conflicts = result.conflicts,
                             extractionEpoch = epoch,
                             savedFacts = result.savedFacts,
@@ -239,8 +239,8 @@ internal class ImageImportViewModel(
                 }
                 val message = when (error) {
                     is DocumentExtractionFailure -> error.message
-                    is MemoryFailure -> "本机保存失败，请重试。"
-                    else -> if (automatic && error !is ImageImportFailure) "端侧提取失败，可重试或手动导入。" else problem.message
+                    is MemoryFailure -> "Could not save to this device. Try again."
+                    else -> if (automatic && error !is ImageImportFailure) "Automatic import failed. Try again or enter details by hand." else problem.message
                 }
                 mutableState.value = ImageImportState(ImportPhase.ERROR, retryImage = retry, message = message)
             }
@@ -248,7 +248,7 @@ internal class ImageImportViewModel(
     }
 
     private fun extractionRepository(): MemoryRepository =
-        repository ?: throw DocumentExtractionFailure("本机保存不可用。")
+        repository ?: throw DocumentExtractionFailure("Saving on this device is unavailable.")
 
     fun resolveImport(choice: ImportChoice) {
         val snapshot = state.value
@@ -260,7 +260,7 @@ internal class ImageImportViewModel(
                 val remaining = snapshot.conflicts - choice.conflict
                 mutableState.value = ImageImportState(
                     phase = if (remaining.isEmpty()) ImportPhase.IDLE else ImportPhase.REVIEW,
-                    message = "已保存所选值。",
+                    message = "Selected values saved.",
                     conflicts = remaining,
                     extractionEpoch = snapshot.extractionEpoch,
                     savedFacts = snapshot.savedFacts + result.savedFacts,
@@ -269,7 +269,7 @@ internal class ImageImportViewModel(
                 throw error
             } catch (error: Exception) {
                 mutableState.value = snapshot.copy(message =
-                    if (error is DocumentExtractionFailure) error.message else "保存所选值失败，请重试。")
+                    if (error is DocumentExtractionFailure) error.message else "Could not save the selected values. Try again.")
             }
         }
     }
@@ -285,15 +285,15 @@ internal class ImageImportViewModel(
         val facts = try {
             review.confirmedFacts()
         } catch (_: MemoryFailure) {
-            errorMessage("请选择需要保存的有效值（最多 2000 个字符）和主体。")
+            errorMessage("Choose whose information this is and select values up to 2,000 characters.")
             return
         }
         if (scope == ImageScope.TASK) {
             if (review.taskId == null || !addToTask(review.taskId, facts)) {
                 change(review) { it.copy(scope = null, taskId = null) }
-                errorMessage("原手动任务已结束。请开始任务或重新选择保存范围。")
+                errorMessage("The task ended. Start a new task or choose another place to save.")
             } else {
-                finish("图片事实已加入当前任务")
+                finish("Photo details added to this task.")
             }
             return
         }
@@ -302,9 +302,9 @@ internal class ImageImportViewModel(
         viewModelScope.launch {
             try {
                 save(review.noteId, facts)
-                finish("图片事实已保存到本机", facts)
+                finish("Photo details saved on this device.", facts)
             } catch (_: MemoryFailure) {
-                mutableState.value = ImageImportState(ImportPhase.REVIEW, review, message = "本机保存失败，请重试。")
+                mutableState.value = ImageImportState(ImportPhase.REVIEW, review, message = "Could not save to this device. Try again.")
             }
         }
     }

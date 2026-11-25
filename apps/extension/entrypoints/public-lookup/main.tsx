@@ -13,9 +13,7 @@ import { GroundedAnswer } from "./grounding";
 import "./style.css";
 
 function PublicLookup() {
-  const [status, setStatus] = useState(
-    publicCloudNotice ?? "Review the public question before sending.",
-  );
+  const [status, setStatus] = useState(publicCloudNotice ?? "");
   const [busy, setBusy] = useState(false);
   const [result, setResult] =
     useState<Awaited<ReturnType<typeof sendPublicQuery>>>();
@@ -37,24 +35,18 @@ function PublicLookup() {
 
   function clearAnswer() {
     setResult(undefined);
-    setStatus(
-      publicCloudNotice ?? "Review the public question before sending.",
-    );
+    setStatus(publicCloudNotice ?? "");
   }
 
   async function run(send: boolean) {
     if (busy || publicCloudNotice || !prepared) return;
     setBusy(true);
     setResult(undefined);
-    setStatus(
-      send
-        ? "Checking App Check and waiting for the cloud response…"
-        : "Checking App Check…",
-    );
+    setStatus(send ? "Sending the public question…" : "Checking App Check…");
     try {
       if (send) {
         setResult(await sendPublicQuery(prepared.query, search));
-        setStatus("Cloud response received · IN_CLOUD");
+        setStatus("Public answer received");
       } else {
         await checkPublicApp();
         setStatus("App Check token obtained. No public question sent.");
@@ -69,12 +61,8 @@ function PublicLookup() {
   return (
     <main>
       <h1>Public lookup</h1>
-      <p>Provider: Firebase AI Logic · {publicBackendLabel}</p>
-      <p>
-        Model: <code>{publicModel}</code>
-      </p>
       <fieldset disabled={busy}>
-        <legend>Choose a public question</legend>
+        <legend>Question</legend>
         <p>
           <label>
             Public question catalog{" "}
@@ -125,11 +113,6 @@ function PublicLookup() {
             : "Choose a catalog question to preview its exact text."}
         </p>
       )}
-      {entry && prepared && (
-        <p>
-          Catalog version {entry.version} · Reviewed {entry.reviewedAt}
-        </p>
-      )}
       {entry && "reference" in entry && (
         <p>
           <a href={entry.reference} target="_blank" rel="noreferrer">
@@ -137,32 +120,52 @@ function PublicLookup() {
           </a>
         </p>
       )}
-      <p>
-        Only the reviewed catalog text is sent. This page does not use your
-        memory, form values, page URL or browsing history. Even a public
-        question reveals your topic and intent to the cloud provider. Review the
-        text before sending; close this tab to cancel before sending.
+      <p className="privacy-note">
+        The provider can see the question shown here. Your saved information and
+        browsing activity stay private.
       </p>
-      <fieldset disabled={busy || !!publicCloudNotice || !prepared}>
-        <legend>Public cloud diagnostic</legend>
-        <label>
-          <input
-            type="checkbox"
-            checked={search}
-            onChange={(event) => {
-              setSearch(event.target.checked);
-              clearAnswer();
-            }}
-          />{" "}
-          Enable Google Search Grounding (verify project billing and quota
-          first)
-        </label>
-        <div className="actions">
+      {search && (
+        <p className="privacy-note">Google Search will be included.</p>
+      )}
+      <button
+        className="primary"
+        disabled={busy || !!publicCloudNotice || !prepared}
+        onClick={() => void run(true)}
+      >
+        Send public question
+      </button>
+      {status && (
+        <p className="notice" role="status">
+          {status}
+        </p>
+      )}
+      <details>
+        <summary>Service details</summary>
+        <p>Firebase AI Logic · {publicBackendLabel}</p>
+        <p>
+          Model <code>{publicModel}</code>
+        </p>
+        {entry && prepared && (
+          <p>
+            Catalog version {entry.version} · Reviewed {entry.reviewedAt}
+          </p>
+        )}
+        <fieldset disabled={busy || !!publicCloudNotice || !prepared}>
+          <legend>Search and diagnostics</legend>
+          <label className="check-option">
+            <input
+              type="checkbox"
+              checked={search}
+              onChange={(event) => {
+                setSearch(event.target.checked);
+                clearAnswer();
+              }}
+            />
+            Include Google Search. Check billing and quota first.
+          </label>
           <button onClick={() => void run(false)}>Check App Check</button>
-          <button onClick={() => void run(true)}>Send public question</button>
-        </div>
-      </fieldset>
-      <p role="status">{status}</p>
+        </fieldset>
+      </details>
       {result && (
         <section aria-labelledby="answer">
           <h2 id="answer">Result</h2>

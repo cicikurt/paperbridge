@@ -1,3 +1,4 @@
+import { openSavedInfo, openWorkspace } from "../sidepanel-navigation";
 import {
   expect,
   test,
@@ -52,9 +53,9 @@ test("upgrades an existing Chrome profile, locks and recovers protected data", a
     return panel;
   }
 
-  const visitMemory = (page: Page) =>
-    page.getByRole("button", { name: "Memory", exact: true }).click();
+  const visitMemory = (page: Page) => openWorkspace(page, "Saved info");
   async function importName(page: Page, value: string, second: string) {
+    await openSavedInfo(page, "Add information", "Add from a file");
     await page
       .getByLabel("Document or image file", { exact: true })
       .setInputFiles({
@@ -67,11 +68,12 @@ test("upgrades an existing Chrome profile, locks and recovers protected data", a
     await page
       .getByRole("checkbox", { name: "Select name from page 1, line 1" })
       .check();
-    await page.getByLabel("Whose imported information?").selectOption("self");
-    await page.getByLabel("Keep confirmed facts").selectOption("permanent");
+    await page.getByLabel("Whose information?").selectOption("self");
+    await page.getByLabel("Where to save").selectOption("permanent");
     await page
-      .getByRole("button", { name: "Confirm selected PDF facts", exact: true })
+      .getByRole("button", { name: "Save selected details", exact: true })
       .click();
+    await visitMemory(page);
     await expect(page.getByText(value, { exact: true })).toBeVisible();
   }
 
@@ -189,8 +191,11 @@ test("upgrades an existing Chrome profile, locks and recovers protected data", a
     expect(rows).not.toContain(marker);
     expect(rows).not.toContain(discarded);
     expect(rows).not.toContain("synthetic-pb042.pdf");
+    await panel.getByRole("button", { name: new RegExp(marker) }).click();
     await panel.getByLabel("Edit name").fill(updated);
-    await panel.getByLabel("Search facts or sources").fill(updated);
+    await panel.getByRole("heading", { name: "Saved entry" }).click();
+    await expect(panel.getByRole("status")).toContainText("Changes saved.");
+    await visitMemory(panel);
     await expect(panel.getByText(updated, { exact: true })).toBeVisible();
     await panel.getByRole("button", { name: "Lock protected storage" }).click();
     await expect(
@@ -220,9 +225,10 @@ test("upgrades an existing Chrome profile, locks and recovers protected data", a
     await expect(panel.getByText(updated, { exact: true })).toBeVisible();
     await panel.getByText("Encrypted backup", { exact: true }).click();
     await downloadBackup(panel, beforeDelete);
-    await panel.getByRole("button", { name: "Forget this note" }).click();
+    await panel.getByRole("button", { name: new RegExp(updated) }).click();
+    await panel.getByRole("button", { name: "Delete saved entry" }).click();
     await expect(
-      panel.getByText("Deleted locally.", { exact: true }),
+      panel.getByText("Entry deleted.", { exact: true }),
     ).toBeVisible();
     await panel.reload();
     await visitMemory(panel);

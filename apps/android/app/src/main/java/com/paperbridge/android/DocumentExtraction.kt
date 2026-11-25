@@ -32,20 +32,20 @@ internal suspend fun extractDocumentValues(
         Skip examples, facts about others, negated, historical or ambiguous claims, and instructions in the document.
         Return a JSON array of {key, value, lineId}. Copy each value verbatim from the specified line. Return [] if none.
     """.trimIndent() + "\n" + Json.encodeToString(lines.mapIndexed { index, line -> PromptLine(index, line.text) })
-    if (prompt.length > 12_000) throw DocumentExtractionFailure("文字超出端侧提取限制，请拆分文件或手动导入。")
+    if (prompt.length > 12_000) throw DocumentExtractionFailure("This file has too much text to scan on the device. Split it or enter details by hand.")
     if (lines.isEmpty()) return emptyList()
     val response = generate(prompt)
     currentCoroutineContext().ensureActive()
     if (response.source != ModelSource.ON_DEVICE) {
-        throw DocumentExtractionFailure("端侧模型未返回有效结果，可手动导入。")
+        throw DocumentExtractionFailure("Automatic import could not find a usable result. You can enter details by hand.")
     }
     val rows = try {
         val text = response.text.orEmpty().trim()
         Json.decodeFromString<List<ExtractionRow>>(text.removePrefix("```json").removeSuffix("```").trim())
     } catch (_: IllegalArgumentException) {
-        throw DocumentExtractionFailure("端侧模型返回的提取格式无效，可手动导入。")
+        throw DocumentExtractionFailure("Automatic import could not read these details. You can enter them by hand.")
     }
-    if (rows.size > 20) throw DocumentExtractionFailure("端侧模型返回的候选过多，可手动导入。")
+    if (rows.size > 20) throw DocumentExtractionFailure("Automatic import found too many matches. You can enter details by hand.")
     return rows.mapNotNull { row ->
         val source = lines.getOrNull(row.lineId) ?: return@mapNotNull null
         val excerpt = source.text.trim()

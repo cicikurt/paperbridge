@@ -1,3 +1,4 @@
+import { openSavedInfo, openWorkspace } from "../sidepanel-navigation";
 import { test, expect, chromium } from "@playwright/test";
 import { cp, mkdtemp, readFile, writeFile, rm } from "node:fs/promises";
 import path from "node:path";
@@ -89,15 +90,15 @@ test("packaged image OCR is local, cancellable, opt-in and stores only confirmed
     };
     await form.bringToFront();
     await panel
-      .getByRole("button", { name: "Scan current page", exact: true })
+      .getByRole("button", { name: "Check this page", exact: true })
       .click();
     await expect(
-      panel.getByText("0 suggestions", { exact: true }),
+      panel.getByText(/There are no new values ready to fill/),
     ).toBeVisible();
-    await panel.getByRole("button", { name: "Memory", exact: true }).click();
+    await openSavedInfo(panel, "Add information", "Add from a file");
     const upload = panel.getByLabel("Document or image file", { exact: true });
     const confirm = panel.getByRole("button", {
-      name: "Confirm selected image facts",
+      name: "Save selected details",
       exact: true,
     });
     await upload.setInputFiles(png);
@@ -143,10 +144,10 @@ test("packaged image OCR is local, cancellable, opt-in and stores only confirmed
     });
     expect(before).toEqual([]);
     await name.check();
-    await panel.getByLabel("Whose imported information?").selectOption("self");
-    await panel.getByLabel("Keep confirmed facts").selectOption("task");
+    await panel.getByLabel("Whose information?").selectOption("self");
+    await panel.getByLabel("Where to save").selectOption("task");
     await confirm.click();
-    await expect(panel.getByText(/Confirmed for this task only/)).toBeVisible();
+    await expect(panel.getByText(/Added to this task/)).toBeVisible();
     const durable = await panel.evaluate(async () => {
       const db = await new Promise<IDBDatabase>((resolve, reject) => {
         const open = indexedDB.open("paperbridge");
@@ -169,10 +170,11 @@ test("packaged image OCR is local, cancellable, opt-in and stores only confirmed
     expect(durable).not.toContain("synthetic.png");
     expect(durable).not.toContain("image OCR region");
     await panel.reload();
-    await panel.getByRole("button", { name: "Memory", exact: true }).click();
+    await openWorkspace(panel, "Saved info");
     await expect(panel.getByText("Alex Example", { exact: true })).toHaveCount(
       0,
     );
+    await openSavedInfo(panel, "Add information", "Add from a file");
     // Actual JPEG OCR is also checked, with a fresh worker and no cloud fallback.
     await upload.setInputFiles(jpeg);
     await expect(
@@ -202,9 +204,9 @@ test("packaged image OCR is local, cancellable, opt-in and stores only confirmed
     ).toHaveValue("Alex Example", { timeout: 60000 });
     await name.check();
     await expect(confirm).toBeDisabled();
-    await panel.getByLabel("Whose imported information?").selectOption("self");
+    await panel.getByLabel("Whose information?").selectOption("self");
     await expect(confirm).toBeDisabled();
-    await panel.getByLabel("Keep confirmed facts").selectOption("permanent");
+    await panel.getByLabel("Where to save").selectOption("permanent");
     await confirm.click();
     await expect(
       panel.getByText(

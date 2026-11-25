@@ -43,7 +43,7 @@ internal fun documentGenerator(context: Context): suspend (String) -> LocalModel
         withContext(Dispatchers.IO) {
             lock.withLock {
                 if (!model.isFile) {
-                    throw DocumentExtractionFailure("本机缺少 Qwen 模型文件，请按开发版说明导入。")
+                    throw DocumentExtractionFailure("The Qwen model file is missing. Follow the development build setup to add it.")
                 }
                 val start = SystemClock.elapsedRealtime()
                 val config = EngineConfig(modelPath = model.absolutePath, backend = Backend.CPU(), cacheDir = cacheDir)

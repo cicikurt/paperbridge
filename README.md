@@ -20,22 +20,22 @@ pnpm build
 pnpm dev:demo
 ```
 
-- **Chrome 侧栏**：在 Chrome 114 或更新版本打开 `chrome://extensions`，开启开发者模式，点「加载已解压的扩展程序」，选择 `apps/extension/.output/chrome-mv3`。从工具栏的扩展菜单找到 PaperBridge，可先固定到工具栏，再点击图标。未设置本地环境变量时，侧栏显示「Firebase 尚未配置」。
-- **Demo**：访问终端打印的回环地址，默认是 `http://127.0.0.1:5173/`。页面显示「PaperBridge Demo」，构建产物是 `apps/demo-forms/dist/index.html`。
+- **Chrome 侧栏**：在 Chrome 114 或更新版本打开 `chrome://extensions`，开启开发者模式，点「加载已解压的扩展程序」，选择 `apps/extension/.output/chrome-mv3`。从工具栏的扩展菜单找到 PaperBridge，可先固定到工具栏，再点击图标。点 **Check this page** 开始检查当前页。
+- **Demo**：访问终端打印的回环地址，默认是 `http://127.0.0.1:5173/`。页面显示 **Practice filling a form**，构建产物是 `apps/demo-forms/dist/index.html`。
 
 开发时可单独执行 `pnpm dev:extension`、`pnpm build:extension` 或 `pnpm build:demo`。Web 安装和构建无需 Android SDK、JDK、Docker 或 Firebase 凭证。Firebase 客户端配置示例见 [扩展示例](apps/extension/.env.example)。私密内容固定 ONLY_ON_DEVICE；模型不可用时提示，不回退云。
 
 ## 运行单页闭环
 
 1. 打开本地 demo，从 Chrome 工具栏点击 PaperBridge（或 Ctrl+Shift+Y），授予当前标签页的临时访问权。
-2. 在 Memory 展开 Synthetic demonstration data，加载虚构事实。只在本地测试表格使用。
-3. 回到 Task，点 Scan current page。应有五项建议、一项 Current status 缺失。
-4. 查看每项值和来源，勾选网站披露授权，点 Fill approved fields。
+2. 在 **Saved info** → **Manage saved info** → **Practice data**，加载虚构资料。只在本地测试表格使用。
+3. 回到 **Fill**，点 **Check this page**。核对五项建议，在 **Needs your attention** 中查看缺失的 Current status。
+4. 用 **View source** 查看来源，勾选网站披露授权，点 **Fill this page**。
 5. 手工修改姓名，再点 Undo last fill：保留手工姓名，恢复其他未改字段。
 
-在 Demo 的两页样表中，手动点击网页上的下一步，再用 **Continue on current page** 重扫。侧栏汇总已检查页的「已填／待补／待查」，新页面仍需单独授权。遇到待查的学生身份，可在任务内比较本机事实与合成规则。公开目录入口先显示将要发送的原文，只有已配置的调试构建可手动发送。
+在 Demo 的两页样表中，手动点击网页上的下一步，再用 **Check the next page** 重扫。侧栏汇总已检查页的「已填／待补／待查」，新页面仍需单独授权。遇到待查的学生身份，可在任务内比较本机事实与合成规则。公开目录入口先显示将要发送的原文，只有已配置的调试构建可手动发送。
 
-在 Chrome 的 **Memory → Import a document or image** 中可选择人工复核或端侧提取。自动提取成功会保存有原文定位的无冲突事实。导入后回 **Task** 重扫才会生成填写建议。在 Android 的「记忆」中，导入完成后可点击本次事实查看来源，再点「填写 PDF 副本」。
+在 Chrome 的 **Saved info** 中通过 **Add information** → **Add from a file** 导入资料。自动提取成功会保存有原文定位的无冲突资料。导入后回 **Fill** 重新检查表单。在 Android 的 **Add information**中选照片或 PDF，导入完成后可点击本次资料查看来源，再点**Fill a PDF**。
 
 表单覆盖与 [PB-036 第三方公开表单只读验证](https://github.com/cicikurt/paperbridge/issues/35)单独跟踪。固定虚构样表首轮为 3/3 正确／尝试、3/5 正确／有资料目标，补充别名后的同样表复测为 4/4、4/5。第三方公开表单验证待执行。 [覆盖测量](team-doc/M4/FORM-COVERAGE.md) · [别名复测](team-doc/M4/FIELD-ADAPTATION.md)
 

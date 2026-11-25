@@ -1,3 +1,4 @@
+import { panelButton, openWorkspace } from "../sidepanel-navigation";
 import { test, expect, chromium } from "@playwright/test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -30,7 +31,8 @@ test("date/source findings are read-only, reversible display and stale-safe in t
     await panel.goto(
       `chrome-extension://${new URL(worker.url()).host}/sidepanel.html`,
     );
-    await panel.getByRole("button", { name: "Memory", exact: true }).click();
+    await openWorkspace(panel, "Saved info");
+    await panel.getByText("Manage saved info", { exact: true }).click();
     const note: Memory = {
       schemaVersion: 1,
       id: "date-source-fixture",
@@ -71,7 +73,8 @@ test("date/source findings are read-only, reversible display and stale-safe in t
       db.close();
     }, note);
     await panel.reload();
-    await panel.getByRole("button", { name: "Memory", exact: true }).click();
+    await openWorkspace(panel, "Saved info");
+    await panel.getByText("Manage saved info", { exact: true }).click();
     const allData = () =>
       panel.evaluate(async () => {
         const db = await new Promise<IDBDatabase>((resolve) => {
@@ -94,7 +97,7 @@ test("date/source findings are read-only, reversible display and stale-safe in t
     const review = panel.getByRole("region", {
       name: "Date and source review",
     });
-    await review.locator("summary").first().click();
+    await panelButton(panel, "Review dates and sources").click();
     await review
       .getByRole("button", { name: "Scan dates and sources" })
       .click();
@@ -110,7 +113,7 @@ test("date/source findings are read-only, reversible display and stale-safe in t
       .first()
       .click();
     await expect(review).toContainText(
-      "Finding temporarily hidden. Original facts are unchanged.",
+      "Finding hidden.",
     );
     expect(await allData()).toEqual(before);
     await review.getByRole("button", { name: "Show this finding" }).click();

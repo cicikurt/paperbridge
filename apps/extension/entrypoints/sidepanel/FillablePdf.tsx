@@ -50,9 +50,7 @@ export function FillablePdf({
   const [pdf, setPdf] = useState<PdfInspection>();
   const [rows, setRows] = useState<Row[]>([]);
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState(
-    "Choose a fillable PDF. Nothing is changed until you select fields and create a copy.",
-  );
+  const [message, setMessage] = useState("");
   const [output, setOutput] = useState<{
     url: string;
     fileName: string;
@@ -114,9 +112,7 @@ export function FillablePdf({
           selected: false,
         })),
       );
-      setMessage(
-        "Review the original values and choose only the fields you want in the new copy.",
-      );
+      setMessage("");
     } catch (error) {
       if (version === generation.current) {
         file.current = undefined;
@@ -200,9 +196,7 @@ export function FillablePdf({
         }),
       );
       setOutput({ url, fileName: result.fileName, key });
-      setMessage(
-        `${result.verifiedFieldNames.length} selected fields verified in the new copy. Download it and review the PDF yourself.`,
-      );
+      setMessage("");
     } catch (error) {
       if (version === generation.current) {
         setRows((previous) =>
@@ -232,14 +226,60 @@ export function FillablePdf({
           source.id === row.source && source.value === row.sourceValue,
       ),
   );
+  function discard() {
+    generation.current++;
+    operation.current?.abort();
+    file.current = undefined;
+    if (fileInput.current) fileInput.current.value = "";
+    setPdf(undefined);
+    setRows([]);
+    setOutput(undefined);
+    setMessage("PDF discarded.");
+  }
+
+  const readyCopy = output?.key === inputKey ? output : undefined;
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (pdf) heading.current?.focus();
+  }, [pdf, readyCopy]);
+
   return (
     <section aria-label="Fillable PDF editor">
-      <h2>Fill a PDF</h2>
-      <p>
-        Review fields, then export a new copy. No AI, upload or submission. Your
-        original stays unchanged.
-      </p>
-      <label>
+      <h2 ref={heading} tabIndex={-1}>
+        {readyCopy
+          ? "PDF copy ready"
+          : pdf
+            ? "Review PDF fields"
+            : "Fill a PDF"}
+      </h2>
+      {readyCopy && (
+        <>
+          <p className="lede">
+            Download your copy and check it before using it.
+          </p>
+          <a
+            className="download-copy"
+            href={readyCopy.url}
+            download={readyCopy.fileName}
+          >
+            Download filled PDF copy
+          </a>
+          <div className="actions">
+            <button className="quiet" onClick={() => setOutput(undefined)}>
+              Edit fields
+            </button>
+            <button className="quiet" onClick={discard}>
+              Discard PDF
+            </button>
+          </div>
+        </>
+      )}
+      {!pdf && (
+        <p className="lede">
+          Choose a fillable PDF. PaperBridge saves any edits in a copy.
+        </p>
+      )}
+      <label hidden={!!pdf}>
         Fillable PDF file
         <input
           ref={fileInput}
@@ -255,20 +295,21 @@ export function FillablePdf({
           }}
         />
       </label>
-      <p aria-live="polite">{message}</p>
+      {message && <p aria-live="polite">{message}</p>}
       {busy && <button onClick={cancel}>Cancel PDF operation</button>}
-      {pdf && (
+      {pdf && !readyCopy && (
         <>
           <p className="origin">
-            {pdf.fileName} · {pdf.pageCount} pages
-            <br />
-            SHA-256: {pdf.digest}
+            {pdf.fileName} · {pdf.pageCount}{" "}
+            {pdf.pageCount === 1 ? "page" : "pages"}
           </p>
-          {pdf.warnings.map((warning, index) => (
-            <p className="warning" key={index}>
-              {warning}
-            </p>
-          ))}
+          <details className="field-source">
+            <summary>File details</summary>
+            <p className="origin">SHA-256: {pdf.digest}</p>
+            {pdf.warnings.map((warning) => (
+              <p key={warning}>{warning}</p>
+            ))}
+          </details>
           <ol className="suggestions">
             {pdf.fields.map((field) => {
               const row = rows.find(
@@ -453,9 +494,9 @@ export function FillablePdf({
               A selected source changed. Choose it again before exporting.
             </p>
           )}
-          <p>
-            {chosen.length} fields selected. Unselected and unsupported fields
-            keep their original values. Editing a value clears its selection.
+          <p className="muted">
+            {chosen.length} {chosen.length === 1 ? "field" : "fields"} selected
+            for the copy.
           </p>
           <button
             className="primary"
@@ -464,28 +505,7 @@ export function FillablePdf({
           >
             Create filled PDF copy
           </button>
-          {output?.key === inputKey && (
-            <p>
-              <a href={output.url} download={output.fileName}>
-                Download filled PDF copy
-              </a>
-            </p>
-          )}
-          <button
-            disabled={busy}
-            onClick={() => {
-              generation.current++;
-              operation.current?.abort();
-              file.current = undefined;
-              if (fileInput.current) fileInput.current.value = "";
-              setPdf(undefined);
-              setRows([]);
-              setOutput(undefined);
-              setMessage(
-                "PDF discarded. No file or field values were saved to memory.",
-              );
-            }}
-          >
+          <button className="quiet" disabled={busy} onClick={discard}>
             Discard PDF
           </button>
         </>

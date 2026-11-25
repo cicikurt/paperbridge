@@ -65,12 +65,12 @@ class PdfProductTest {
                 }
                 return withTimeout(15_000) { model.state.first { it.phase in setOf(PdfPhase.REVIEW, PdfPhase.IDLE) } }
             }
-            assertEquals("已在本机新增 2 条事实。", importName("Avery Sample").message)
+            assertEquals("New entries saved on this device · 2", importName("Avery Sample").message)
             val old = repository.pdfFacts().single { it.fact.key == FactKey.NAME }
             assertEquals("Avery Sample", old.fact.value)
             assertTrue(old.fact.source.label.contains("Avery Sample is applying."))
             assertEquals(1, old.fact.source.pdfLocation()?.page)
-            assertEquals("已在本机新增 0 条事实。", importName("Avery Sample").message)
+            assertEquals("New entries saved on this device · 0", importName("Avery Sample").message)
             val conflicts = importName("Avery Revised").conflicts
             assertEquals(listOf(FactKey.NAME, FactKey.school), conflicts.map { it.key })
             val conflict = conflicts.first()
@@ -101,7 +101,7 @@ class PdfProductTest {
             assertEquals("Avery Revised", binding.fact.value)
             withContext(Dispatchers.Main) { model.edit(field, binding.fact.value, binding) }
             assertEquals("Avery Revised", model.state.value.edits[field.name]?.value)
-            assertEquals("本机记忆已清空或重置，请重新选择文件。", importName("Avery Late").message)
+            assertEquals("Saved information was removed or reset. Choose the file again.", importName("Avery Late").message)
             assertTrue(repository.pdfFacts().isEmpty())
         } finally {
             input.delete()
@@ -148,11 +148,11 @@ class PdfProductTest {
             source = ModelSource.ON_DEVICE
             importImage()
             val result = withTimeout(15_000) { model.state.first { it.phase == ImportPhase.IDLE } }
-            assertEquals("已在本机新增 1 条事实。", result.message)
+            assertEquals("New entries saved on this device · 1", result.message)
             val fact = repository.pdfFacts().single().fact
             assertEquals("Art", fact.value)
             assertTrue(fact.confirmed)
-            assertTrue(fact.source.label.contains("区域 ["))
+            assertTrue(fact.source.label.contains("Image area ["))
             assertTrue(fact.source.label.contains(sentence))
             assertTrue(database.memory().pending().isEmpty())
         } finally {
@@ -180,7 +180,7 @@ class PdfProductTest {
             files.preview(original.input, 2).recycle()
             makeText(input, "Avery Changed")
             val error = runCatching { files.open(Uri.fromFile(input), false, PdfLocation(original.input.digest, 2)) }.exceptionOrNull()
-            assertTrue(error?.message.orEmpty().contains("SHA-256 不匹配"))
+            assertTrue(error?.message.orEmpty().contains("does not match the original PDF"))
         } finally {
             input.delete()
         }
@@ -246,7 +246,7 @@ class PdfProductTest {
             withContext(Dispatchers.Main) { model.prepareCopy() }
             val rejected = withTimeout(15_000) { model.state.first { it.phase == PdfPhase.REVIEW } }
             assertNotNull(rejected.message)
-            assertTrue(rejected.message.orEmpty().contains("资料版本或值已变化"))
+            assertTrue(rejected.message.orEmpty().contains("Saved information changed"))
             assertFalse(requireNotNull(rejected.edits[field.name]).approved)
             assertEquals(null, withContext(Dispatchers.Main) { model.beginSaveAs() })
             withContext(Dispatchers.Main) { model.cancel() }
