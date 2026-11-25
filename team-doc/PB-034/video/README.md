@@ -25,3 +25,15 @@ python team-doc/PB-034/video/render.py
 ```
 
 The renderer outputs H.264/AAC MP4 with burned-in captions and a separate SRT. To use the FFmpeg and fonts of another editing machine, set `IMAGEIO_FFMPEG_EXE`, `PB_VIDEO_FONT` or `PB_VIDEO_BOLD_FONT` as needed. The Python renderer uses independently replaceable scene, media, narration and caption layers. [Remotion video and audio workflow reference](https://www.remotion.dev/docs/video-and-audio)
+
+## Replace narration and adjust highlights
+
+`timeline.review-v2.json` adds the architecture scene and named highlights. `media/architecture.wav` is replaceable English reference narration generated with Microsoft Zira. To replace any line, replace that scene's WAV and update its `voice` text. Keep the take within the scene after `voiceStart`. The SRT is generated from the updated take and text.
+
+Each highlight has a `label`, a scene-relative `time` range in seconds and a `box` of `[x, y, width, height]` in source pixels after any crop. Change or remove a highlight in the JSON to change or remove it from the next render.
+
+```powershell
+python team-doc/PB-034/video/render.py --timeline team-doc/PB-034/video/timeline.review-v2.json --output tmp/PaperBridge-picture.mp4 --clean --edit-tracks
+```
+
+This exports a muted picture without added highlights or burned captions, an aligned 48 kHz WAV, an English SRT, marker CSV, a voice script and an XML interchange timeline. The XML references the picture and WAV at their current paths. After moving the files, relink them in the editor or regenerate the XML with `postproduction.py <timeline> <picture> <narration> <xml>`. Import the SRT separately.

@@ -12,6 +12,7 @@ import wave
 
 from PIL import Image, ImageDraw, ImageFont
 from imageio_ffmpeg import get_ffmpeg_exe
+from postproduction import export_edit_tracks
 
 
 ROOT = Path(__file__).resolve().parent
@@ -116,7 +117,7 @@ def frame(scene, width, height, time):
     return picture
 
 
-def render_scene(scene, destination, work, canvas):
+def render_scene(scene, destination, work, canvas, *, clean=False):
     width, height, fps = canvas
     seconds = scene["seconds"]
     voice_path = ROOT / "media" / f"{scene['id']}.wav"
@@ -137,10 +138,10 @@ def render_scene(scene, destination, work, canvas):
         command("-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
                 "-t", str(seconds), str(track))
     frames = round(seconds * fps)
-    encode = ["-map", "0:v", "-map", "1:a", "-t", str(seconds),
+    audio = ["-an"] if clean else ["-map", "1:a", "-c:a", "aac", "-b:a", "128k"]
+    encode = ["-map", "0:v", *audio, "-t", str(seconds),
               "-c:v", "libx264", "-preset", "veryfast", "-tune", "zerolatency",
-              "-crf", "22", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k",
-              "-threads", "1", str(destination)]
+              "-crf", "22", "-pix_fmt", "yuv420p", "-threads", "1", str(destination)]
     if "file" in scene:
         source = ROOT / scene["file"]
         if not source.is_file():
@@ -153,15 +154,16 @@ def render_scene(scene, destination, work, canvas):
         if "crop" in scene:
             crop = "crop=" + ":".join(str(value) for value in scene["crop"]) + ","
         highlights = ""
-        for highlight in scene.get("highlights", []):
+        for highlight in [] if clean else scene.get("highlights", []):
             x, y, w, h = highlight["box"]
             start_at, end_at = highlight["time"]
             highlights += (f"drawbox=x={x}:y={y}:w={w}:h={h}:color=0x006EDB:t=5:"
                            f"enable='between(t,{start_at},{end_at})',")
-        # Fit the screen capture to the stage and hold its last frame if needed.
+        # Time overlays after holding the last frame so their end times still apply.
         stage_height = scene.get("stageHeight", height - 170)
-        stage = (f"[2:v]trim=duration={take},setpts=PTS-STARTPTS,{crop}{highlights}scale={width - 68}:{stage_height}:"
-                 f"force_original_aspect_ratio=decrease,fps={fps},tpad=stop_mode=clone:stop_duration={seconds}[shot];"
+        stage = (f"[2:v]trim=duration={take},setpts=PTS-STARTPTS,{crop}fps={fps},"
+                 f"tpad=stop_mode=clone:stop_duration={seconds},{highlights}"
+                 f"scale={width - 68}:{stage_height}:force_original_aspect_ratio=decrease[shot];"
                  f"[0:v][shot]overlay=(W-w)/2:74:shortest=1[v]")
         encode[1] = "[v]"
         command("-threads", "1", "-loop", "1", "-framerate", str(fps), "-i", str(top),
@@ -185,7 +187,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--timeline", type=Path, default=ROOT / "timeline.json")
     parser.add_argument("--output", type=Path, default=ROOT / "PaperBridge-review.mp4")
+    parser.add_argument("--clean", action="store_true",
+                        help="Export muted picture with no added highlights or burned-in captions.")
+    parser.add_argument("--edit-tracks", action="store_true",
+                        help="Also export aligned narration, markers and Premiere XML beside the clean picture.")
     options = parser.parse_args()
+    if options.edit_tracks and not options.clean:
+        parser.error("--edit-tracks requires --clean")
     timeline = json.loads(options.timeline.read_text(encoding="utf-8-sig"))
     canvas = (timeline["width"], timeline["height"], timeline["fps"])
     seconds = sum(scene["seconds"] for scene in timeline["scenes"])
@@ -201,7 +209,7 @@ def main():
         work = Path(directory)
         for scene in timeline["scenes"]:
             destination = work / f"{scene['id']}.mp4"
-            scene_cues = render_scene(scene, destination, work, canvas)
+            scene_cues = render_scene(scene, destination, work, canvas, clean=options.clean)
             cues.extend((elapsed + start, elapsed + end, text) for start, end, text in scene_cues)
             segments.append(f"file '{destination.name}'")
             elapsed += scene["seconds"]
@@ -211,7 +219,20 @@ def main():
         captions.write_text("\n\n".join(f"{index}\n{stamp(start)} --> {stamp(end)}\n{text}"
                                       for index, (start, end, text) in enumerate(cues, 1)) + "\n",
                             encoding="utf-8")
-        (work / "captions.srt").write_bytes(captions.read_bytes())
+        if options.clean:
+            command("-f", "concat", "-safe", "1", "-i", str(listing),
+                    "-c", "copy", "-movflags", "+faststart", str(output))
+            if options.edit_tracks:
+                export_edit_tracks(timeline, work, output)
+            print(f"{output} · {seconds:g}s")
+            return
+        if cues:
+            (work / "captions.srt").write_bytes(captions.read_bytes())
+        else:
+            command("-f", "concat", "-safe", "1", "-i", str(listing),
+                    "-c", "copy", "-movflags", "+faststart", str(output))
+            print(f"{output} · {seconds:g}s")
+            return
         joined = work / "joined.mp4"
         command("-f", "concat", "-safe", "1", "-i", str(listing), "-c", "copy", str(joined))
         subtitle_style = ("FontName=Arial,FontSize=15,PrimaryColour=&H00FFFFFF,"
