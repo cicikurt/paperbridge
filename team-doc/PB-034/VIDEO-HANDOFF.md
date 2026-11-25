@@ -1,6 +1,13 @@
 # PaperBridge 决赛视频接力
 
-主线按 **Web（Chrome）** 提交。当前 `video/PaperBridge-review.mp4` 是有英文配音和字幕的审阅版，Chrome 实录覆盖授权、写入回读和撤销。它还需要两段成功的 Firebase AI Logic 画面才能用于最终投稿。
+主线按 **Web（Chrome）** 提交。仓库中的 `video/PaperBridge-review.mp4` 是较早的审阅版，展示 Chrome 界面的授权、写入回读和撤销。正式投稿仍需完整的 Chrome 实录和两段成功的 Firebase AI Logic 画面。
+
+## 11 月 25 日交接
+
+- **剪辑。** 本地 2:32 审阅版已完成全片解码验证。开场先介绍 PaperBridge 如何复用已核对的个人资料，再用付款样表展示授权填写。工程保留独立配音、配乐、英文字幕和时间线标记。W‑9 主片仅保留发送前预览，403 原素材留在本地工程中。
+- **Chrome（投稿优先）。** 优先找回旧 2:03 原片补剪完整 Chrome 窗口、原生侧栏和两条 AI 成功路径。最终候选仍需复跑 PB-005 `ON_DEVICE` 和 PB-007 `IN_CLOUD`。本机 PB-007 调试包缺 Firebase Web 配置。旧 W‑9 的 403 发生在 App Check 令牌交换，模型请求未发出。先恢复 Web App 配置并登记当前 Chrome 测试配置生成的调试令牌，保持 Search 关闭并验证普通云查询。 [配置说明](../PB-007/FIREBASE-SETUP.md) · [历史成功记录](VALIDATION-2026-11-21.md#同日复验)
+- **Android。** 主 APK 和仪器测试 APK 已构建、验签，16 项单测通过。本机未发现运行中的设备，自动审批拦截了模拟器后台启动，真实离线 Qwen、PDF 预览与录屏待复跑。 [历史验收](VALIDATION-2026-11-23-ANDROID-QWEN.md)
+- **iPad。** 已恢复 Web App 与原生实验源码。Web App 构建及 91 项测试通过，并在桌面 Chromium 实测断网 Qwen 提取和资料保存、重开、编辑、删除。iPad 真机录屏、原生签名安装和 Apple Foundation Models 仍待验收。
 
 ## P0：先补 Chrome 成功原片
 
@@ -44,5 +51,5 @@
 
 - 先排成一条 Chrome 故事线：重复填表 → 本机找人的资料 → 人来确认 → 给陌生术语查公开解释。保留成功所需的一次点击和结果，剪掉重复扫描、等待与重复静帧。Android、iPad 仅在有实际画面时附在片尾前。
 - 产品录屏在点击、候选出现、审批和结果处用干净直切。跨构建时换标识，旁白交代为何从私人资料切到公开问题。标题卡和尾卡可保留柔和位移。
-- 旁白用用户的处境串起每一段。第一句交代新工作要填表的麻烦，术语出现时自然转向公共查询。按钮文字交给画面，状态和限制用字幕点明。 [Chrome Autofill 产品介绍](https://blog.google/products-and-platforms/products/chrome/enhanced-autofill/) · [Wistia 视频脚本指南](https://wistia.com/blog/video-production)
+- 旁白先说明反复填表时如何复用已核对的资料，再进入付款样表。术语出现时自然转向公共查询。按钮文字交给画面，状态和限制用字幕点明。 [Chrome Autofill 产品介绍](https://blog.google/products-and-platforms/products/chrome/enhanced-autofill/) · [Wistia 视频脚本指南](https://wistia.com/blog/video-production)
 - [工程说明](video/README.md)列出素材、独立 WAV、字幕和渲染命令。更换成功录屏时同步修改 `video/timeline.json` 的旁白和对应 WAV。最后整片播放一遍，核对实际录屏、旁白、字幕和链接一致。
