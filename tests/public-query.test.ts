@@ -6,7 +6,7 @@ import {
   preparePublicQuery,
   publicCatalog,
 } from "../apps/extension/lib/public-query";
-import { validatePublicQuery } from "@paperbridge/contracts";
+import { validatePublicQuery } from "../packages/contracts/src";
 
 describe("PB-007 public query boundary", () => {
   it.each([

@@ -1,6 +1,13 @@
 # PaperBridge 决赛视频接力
 
-主线按 **Web（Chrome）** 提交。当前 `video/PaperBridge-review.mp4` 是有英文配音和字幕的审阅版，Chrome 实录覆盖授权、写入回读和撤销。它还需要两段成功的 Firebase AI Logic 画面才能用于最终投稿。
+主线按 **Web（Chrome）** 提交。仓库中的 `video/PaperBridge-review.mp4` 是较早的审阅版，展示 Chrome 界面的授权、写入回读和撤销。正式投稿仍需完整的 Chrome 实录和两段成功的 Firebase AI Logic 画面。
+
+## 11 月 25 日交接
+
+- **剪辑。** 本地 2:32 审阅版已完成全片解码验证。开场先介绍 PaperBridge 如何复用已核对的个人资料，再用付款样表展示授权填写。工程保留独立配音、配乐、英文字幕和时间线标记。W‑9 主片仅保留发送前预览，403 原素材留在本地工程中。
+- **Chrome（投稿优先）。** 优先找回旧 2:03 原片补剪完整 Chrome 窗口、原生侧栏和两条 AI 成功路径。最终候选仍需复跑 PB-005 `ON_DEVICE` 和 PB-007 `IN_CLOUD`。本机 PB-007 调试包缺 Firebase Web 配置。旧 W‑9 的 403 发生在 App Check 令牌交换，模型请求未发出。先恢复 Web App 配置并登记当前 Chrome 测试配置生成的调试令牌，保持 Search 关闭并验证普通云查询。 [配置说明](../PB-007/FIREBASE-SETUP.md) · [历史成功记录](VALIDATION-2026-11-21.md#同日复验)
+- **Android。** 主 APK 和仪器测试 APK 已构建、验签，16 项单测通过。本机未发现运行中的设备，自动审批拦截了模拟器后台启动，真实离线 Qwen、PDF 预览与录屏待复跑。 [历史验收](VALIDATION-2026-11-23-ANDROID-QWEN.md)
+- **iPad。** 已恢复 Web App 与原生实验源码。Web App 构建及 91 项测试通过，并在桌面 Chromium 实测断网 Qwen 提取和资料保存、重开、编辑、删除。iPad 真机录屏、原生签名安装和 Apple Foundation Models 仍待验收。
 
 ## P0：先补 Chrome 成功原片
 
@@ -16,6 +23,22 @@
 
 如果两段成功镜头找不到，就按 [评委试装说明](JUDGE-TESTING.md) 重录。PB-005 可用证书样表做已验证路径。PB-007 可用旧的学生状态目录项做云查证。保留实际状态、输入和输出。端侧和云端是两个标注清楚的测试构建。旧成功录像可以先剪，最终候选仍须独立复跑。
 
+## Chrome 投稿版的时间预算
+
+[三端脚本](DEMO-SCRIPT.md)的 2:50 时间线包含 Android 导入、跨端同步和 iPad 资料管理。Chrome 主片先排到约 2:15，等成功原片到齐后按实际镜头微调。
+
+| 时间 | 画面和剪辑重点 |
+| --- | --- |
+| 0:00–0:08 | 用完整 Chrome 窗口打开虚构表单。保留地址栏、工具栏和侧栏，展示用户怎样开始。 |
+| 0:08–0:20 | 扫描后停在规则候选和待匹配的空字段。先高亮按钮，再高亮出现的结果。 |
+| 0:20–0:55 | PB-005 显示真实 `ON_DEVICE`、姓名建议和来源。保留授权前空白表单。 |
+| 0:55–1:20 | 批准填写、回读、手改和撤销。先给观众看表单变化，再点明侧栏确认。 |
+| 1:20–1:35 | 架构图先讲设备端候选、用户授权和填写回读。切到 PB-007 时解释审核过的公开问题如何经 App Check 送给 Firebase AI Logic。 |
+| 1:35–2:05 | PB-007 依次展示精确预览、一次发送和可读的 `IN_CLOUD` 回答。使用旧成功片时，题目和旁白都用学生在读状态。 |
+| 2:05–2:15 | 显示同一候选的评委试装入口和片尾。 |
+
+如有核验过的伴随镜头，可在云端结果之后插入 Android PDF 预览 10–15 秒或 iPad 真机资料管理 8–12 秒。最终片含英文字幕，至少覆盖实际 Chrome 操作和可复验的 Firebase 使用。 [官方规则及评分标准](https://firebasehybridaihackathon.devpost.com/rules)
+
 ## P0：投稿前验收
 
 - **评委安装。** 准备最终候选 SHA、可匿名下载的试装包或可访问的入口。找另一台机器或干净 Chrome 配置，从下载开始照说明走到扩展加载、样表扫描、授权写入、回读和撤销。离线包通过和两个 AI 构建通过分别记录。
@@ -28,5 +51,5 @@
 
 - 先排成一条 Chrome 故事线：重复填表 → 本机找人的资料 → 人来确认 → 给陌生术语查公开解释。保留成功所需的一次点击和结果，剪掉重复扫描、等待与重复静帧。Android、iPad 仅在有实际画面时附在片尾前。
 - 产品录屏在点击、候选出现、审批和结果处用干净直切。跨构建时换标识，旁白交代为何从私人资料切到公开问题。标题卡和尾卡可保留柔和位移。
-- 旁白用用户的处境串起每一段。第一句交代新工作要填表的麻烦，术语出现时自然转向公共查询。按钮文字交给画面，状态和限制用字幕点明。 [Chrome Autofill 产品介绍](https://blog.google/products-and-platforms/products/chrome/enhanced-autofill/) · [Wistia 视频脚本指南](https://wistia.com/blog/video-production)
+- 旁白先说明反复填表时如何复用已核对的资料，再进入付款样表。术语出现时自然转向公共查询。按钮文字交给画面，状态和限制用字幕点明。 [Chrome Autofill 产品介绍](https://blog.google/products-and-platforms/products/chrome/enhanced-autofill/) · [Wistia 视频脚本指南](https://wistia.com/blog/video-production)
 - [工程说明](video/README.md)列出素材、独立 WAV、字幕和渲染命令。更换成功录屏时同步修改 `video/timeline.json` 的旁白和对应 WAV。最后整片播放一遍，核对实际录屏、旁白、字幕和链接一致。
