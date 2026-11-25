@@ -86,6 +86,22 @@ def frame(scene, width, height, time):
                 y = top + 42 + line * 28
                 draw.rounded_rectangle((start_x + 28, y, start_x + 28 + extent, y + 8),
                                        radius=4, fill=("#7ca791" if index == 0 else "#a9bdb1"))
+    elif motion == "architecture":
+        draw.text((76, 92 + offset), scene["title"], fill=INK, font=font(54, True))
+        draw.text((78, 172 + offset), scene["label"], fill=MUTED, font=font(25))
+        gutter = 28
+        card_width = (width - 152 - gutter) // 2
+        for index, lane in enumerate(scene["lanes"]):
+            x = 76 + index * (card_width + gutter)
+            y = 251 + offset
+            fill = LIGHT if index == 0 else "#ffffff"
+            draw.rounded_rectangle((x, y, x + card_width, y + 257), radius=22,
+                                   fill=fill, outline="#c6d9cc", width=2)
+            draw.text((x + 28, y + 30), lane["mode"], fill=MUTED, font=font(19, True))
+            draw.text((x + 28, y + 68), lane["title"], fill=INK, font=font(36, True))
+            draw.multiline_text((x + 28, y + 136), lane["flow"], fill=INK,
+                                font=font(23), spacing=10)
+        draw.text((78, 558 + offset), scene["note"], fill=MUTED, font=font(23, True))
     elif motion == "closing":
         x, y = width // 2, 254 + offset
         draw.rounded_rectangle((x - 35, y - 35, x + 35, y + 35), radius=17, fill=INK)
@@ -104,16 +120,22 @@ def render_scene(scene, destination, work, canvas):
     width, height, fps = canvas
     seconds = scene["seconds"]
     voice_path = ROOT / "media" / f"{scene['id']}.wav"
-    if not voice_path.is_file():
-        raise FileNotFoundError(f"Missing narration: {voice_path}")
     lead = scene.get("voiceStart", 0.45)
-    spoken = speech_length(voice_path)
-    if lead + spoken + 0.18 > seconds:
-        raise ValueError(f"Scene {scene['id']} speech needs {lead + spoken + 0.18:.2f}s, has {seconds}s")
     track = work / f"{scene['id']}-audio.wav"
-    delay = round(lead * 1000)
-    command("-i", str(voice_path), "-af", f"adelay={delay}:all=1,apad",
-            "-t", str(seconds), "-ar", "48000", "-ac", "2", str(track))
+    cues = []
+    if "voice" in scene:
+        if not voice_path.is_file():
+            raise FileNotFoundError(f"Missing narration: {voice_path}")
+        spoken = speech_length(voice_path)
+        if lead + spoken + 0.18 > seconds:
+            raise ValueError(f"Scene {scene['id']} speech needs {lead + spoken + 0.18:.2f}s, has {seconds}s")
+        delay = round(lead * 1000)
+        command("-i", str(voice_path), "-af", f"adelay={delay}:all=1,apad",
+                "-t", str(seconds), "-ar", "48000", "-ac", "2", str(track))
+        cues = list(subtitle_cues(lead, min(seconds, lead + spoken + 0.14), scene["voice"]))
+    else:
+        command("-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
+                "-t", str(seconds), str(track))
     frames = round(seconds * fps)
     encode = ["-map", "0:v", "-map", "1:a", "-t", str(seconds),
               "-c:v", "libx264", "-preset", "veryfast", "-tune", "zerolatency",
@@ -130,8 +152,15 @@ def render_scene(scene, destination, work, canvas):
         crop = ""
         if "crop" in scene:
             crop = "crop=" + ":".join(str(value) for value in scene["crop"]) + ","
+        highlights = ""
+        for highlight in scene.get("highlights", []):
+            x, y, w, h = highlight["box"]
+            start_at, end_at = highlight["time"]
+            highlights += (f"drawbox=x={x}:y={y}:w={w}:h={h}:color=0x006EDB:t=5:"
+                           f"enable='between(t,{start_at},{end_at})',")
         # Fit the screen capture to the stage and hold its last frame if needed.
-        stage = (f"[2:v]trim=duration={take},setpts=PTS-STARTPTS,{crop}scale={width - 68}:{height - 170}:"
+        stage_height = scene.get("stageHeight", height - 170)
+        stage = (f"[2:v]trim=duration={take},setpts=PTS-STARTPTS,{crop}{highlights}scale={width - 68}:{stage_height}:"
                  f"force_original_aspect_ratio=decrease,fps={fps},tpad=stop_mode=clone:stop_duration={seconds}[shot];"
                  f"[0:v][shot]overlay=(W-w)/2:74:shortest=1[v]")
         encode[1] = "[v]"
@@ -149,7 +178,7 @@ def render_scene(scene, destination, work, canvas):
             render.stdin.close()
             if render.wait():
                 raise RuntimeError(f"Failed to render scene {scene['id']}")
-    return subtitle_cues(lead, min(seconds, lead + spoken + 0.14), scene["voice"])
+    return cues
 
 
 def main():
