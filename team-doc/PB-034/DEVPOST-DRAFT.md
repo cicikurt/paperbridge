@@ -14,7 +14,7 @@ The PB-005 test build asks the browser's on-device model to match ambiguous form
 
 ## How to try it
 
-Start with the offline package and the fictional example in the [Chrome test instructions](JUDGE-TESTING.md). For the AI scenes, follow the separate PB-005 and PB-007 setup steps. The campus payment review cut and [video handoff](VIDEO-HANDOFF.md) track the publication work. Update this description and the test entry to match the published recording once the candidate passes rehearsal. Model availability depends on Chrome and the device. Cloud lookup requires a test project configured by the team.
+The current demo shows first use, local rule-based filling and a real public answer in Chrome. Use the offline package and fictional sample form for the basic workflow, then follow the AI build setup to test the model paths. Chrome model availability depends on the device, and the public lookup uses a test project configured by the team. [Watch the demo](video/PaperBridge-demo.mp4) · [Chrome test instructions](JUDGE-TESTING.md) · [Release checks](VIDEO-HANDOFF.md)
 
 ## Scope
 

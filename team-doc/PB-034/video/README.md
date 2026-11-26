@@ -1,4 +1,18 @@
-# PaperBridge demo review cut
+# PaperBridge product demonstration
+
+Watch the [2:59 PaperBridge demo](PaperBridge-demo.mp4) or download its [English captions](PaperBridge-demo.en.srt).
+
+| Time | What to watch |
+| --- | --- |
+| 0:15 | A new user starts with an empty sidebar, adds information, checks its source, approves filling and undoes a change. |
+| 1:38 | The browser test opens a public question from an unanswered form field. |
+| 1:43 | A native Chrome recording shows the approved public question and a real Gemini answer through Firebase AI Logic. |
+| 1:54 | The diagrams explain App Check, public requests, local matching and approval before filling. |
+| 2:30 | The Android emulator shows offline manual entry and source review. The iPad Web App appears next in a recording from the device. |
+
+The field workflow and the full-window cloud answer are separate takes. The first-use walkthrough shows rule-based matching. The cloud answer was recorded with a configured development build. The standard offline package has cloud lookup disabled. The latest Chrome on-device model run and the final judge installation still need verification. [Recording and release handoff](../VIDEO-HANDOFF.md)
+
+## Earlier review cut
 
 The [59-second Chrome review cut](PaperBridge-review.mp4) follows a campus job form from reuse and approval to an unfamiliar field. It includes original title animation, captured product UI, local English neural narration and [English subtitles](PaperBridge-review.en.srt). The [video handoff](../VIDEO-HANDOFF.md) identifies the missing footage and release checks. The [full submission script](../DEMO-SCRIPT.md) covers the longer cut.
 

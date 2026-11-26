@@ -1,6 +1,6 @@
 # PaperBridge 决赛视频接力
 
-主线按 **Web（Chrome）** 提交。仓库中的 `video/PaperBridge-review.mp4` 是较早的审阅版。2026 年 11 月 26 日剪辑已加入新版 Chrome 实录。评委候选还需复验 Chrome 端侧和试装入口。
+主线按 **Web（Chrome）** 提交。2026 年 11 月 26 日剪辑已加入新版 Chrome 实录。评委候选还需复验 Chrome 端侧和试装入口。 [最新演示视频](video/PaperBridge-demo.mp4) · [英文字幕](video/PaperBridge-demo.en.srt)
 
 ## 11 月 26 日剪辑与验收
 
