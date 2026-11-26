@@ -1,6 +1,20 @@
 # PaperBridge 决赛视频接力
 
-主线按 **Web（Chrome）** 提交。仓库中的 `video/PaperBridge-review.mp4` 是较早的审阅版，展示 Chrome 界面的授权、写入回读和撤销。正式投稿仍需完整的 Chrome 实录和两段成功的 Firebase AI Logic 画面。
+主线按 **Web（Chrome）** 提交。2026 年 11 月 26 日剪辑已加入新版 Chrome 实录。评委候选还需复验 Chrome 端侧和试装入口。 [最新演示视频](video/PaperBridge-demo.mp4) · [英文字幕](video/PaperBridge-demo.en.srt)
+
+## 11 月 26 日剪辑与验收
+
+- **成片。** 2:59，含英文旁白和字幕。0:15 从空侧栏开始，演示保存资料、查看来源、多字段确认和撤销。1:38 补入表格字段打开公开问题的浏览器测试录制，1:43 接新版 Chrome 的实际公开请求。之后说明公开请求、端侧匹配和授权填写。Android 使用英文离线手动保存和来源核对画面，iPad 使用真机 Web App。
+- **Chrome 云端。** 在 13:12:35（北京时间）收到英文公开问题的新结果。实录包含标签栏、地址栏和右侧原生侧栏。新增的独立浏览器测试实际操作待确认字段，验证了查证入口会预选英文在读状态问题，原表单保持空白。成片以标明的剪辑连接两段画面。搜索开关状态只保留在验收记录和产品原画面。
+- **待补。** 先用最终 Chrome 候选录证书样表的端侧推理、确认和填写。Chrome 整窗从字段到云端答复的同一条录屏仍未取得。发布前用干净配置独立试装，并检查 Devpost 所需的公开链接。 [官方规则](https://firebasehybridaihackathon.devpost.com/rules)
+
+## iPad 下一步
+
+优先把 iPad 做成文件里的资料进入 PaperBridge 的入口。新版实验构建在横屏并排显示原文和待确认字段，窄屏用单列。用户可以从真实文件选中需要的字段，核对原文并保存。明确的「字段：值」可直接复核，额外的本地模型提取需要用户主动启动。正式试玩应使用受信任的 HTTPS 入口，便于从 Safari 添加到主屏幕。 [Apple 主屏幕 Web App 操作](https://support.apple.com/en-gb/guide/ipad/ipad8f1f7a29/27/ipados/27)
+
+- **真机试录。** 2:59 审阅版已换成 iPad 真机画面。新版 Web App 从 Files 导入了虚构 TXT，核对并保存两项，重开解锁后将可用时间改为 `Sunday mornings`，原始 `Saturday mornings` 仍显示。现有录像没有清楚拍到系统断网状态，片中使用本机保存和重开后的编辑结果。
+- **界面验收。** 首次解锁后打开导入，检查文件入口是否好找。真机应在横竖屏测试文件选择、软键盘、备选字段和选中数量，确认手指可以在不误触的情况下滚动原文、修改值和保存。
+- **后续验收。** 用同一条虚构记录验证用户明确分享、Hub 收到、Chrome 查收和批准填入。原生端单独在兼容设备上验收。Firebase 端侧模型要求启用 Apple Intelligence，并在本项目中使用 iPadOS 26 或更新版本的原生构建。保存和整理流程应在模型不可用时仍然可用。 [Firebase Apple 端侧模型说明](https://firebase.google.com/docs/ai-logic/hybrid/ios/get-started)
 
 ## 11 月 25 日交接
 

@@ -1,6 +1,43 @@
 # PaperBridge demo script
 
-The [editable review cut](video/README.md) records the Chrome flow and the real W-9 preview and App Check outcome. The [video handoff](VIDEO-HANDOFF.md) sets the Chrome submission baseline and lists the verified takes to recover. Use the longer running order below only when the companion footage is ready.
+## November 26 demonstration · 2:59
+
+This cut uses the UI merged in `ed6df41`. The platforms share the same background, highlights and caption style. [Watch the demo](video/PaperBridge-demo.mp4) · [English captions](video/PaperBridge-demo.en.srt)
+
+The Chrome walkthrough shows five local rule-based matches, write and read-back, and undo preserving a manually edited value. In a separate browser test, the unanswered status field leads to the preselected public question. The cut then shows a successful Gemini answer in a native Chrome window. Android shows English offline manual entry on an emulator. The iPad Web App footage shows a user reviewing an imported document, saving two details, and editing a saved value alongside the original source.
+
+Before submission, verify on-device inference and the public query with the judge candidate. Capture the complete field-to-answer flow in a single native Chrome recording if it is used as evidence of that journey. Confirm access to the judge build, source repository and English-captioned public YouTube video. [Official rules](https://firebasehybridaihackathon.devpost.com/rules) · [Judge testing instructions](JUDGE-TESTING.md)
+
+| Time | Screen action | English narration |
+| --- | --- | --- |
+| 0:00–0:08 | Introduce PaperBridge and reusable checked details. | Meet PaperBridge. Fill web forms and supported PDFs with details you’ve already checked. |
+| 0:08–0:15 | Show the redesigned extension in the full Chrome window. Highlight the tabs and address bar, then the native side panel. | Here’s Chrome. PaperBridge opens beside the page. |
+| 0:15–0:23 | Current English first-use screen and sample form. | Start on a form. Check the page, or add your first detail. |
+| 0:23–0:29 | Show the two data entry options. | Add details from a file, or enter them by hand. |
+| 0:29–0:37 | Enter a fictional name by hand and choose where to use it. | I’ll start with a name. I can save it on this device for the next form. |
+| 0:37–0:44 | Open the saved entry and point to its source. | Saved info shows that I entered and confirmed this name myself. |
+| 0:44–0:49 | Show the five example records in Saved info. | I’ve now saved five example details on this device. |
+| 0:49–0:57 | Review five suggestions on the sample form. | PaperBridge uses local rules to match those five details to this form. |
+| 0:57–1:03 | Open the source of a suggested value. | I can open any suggestion to see the detail and its source. |
+| 1:03–1:09 | Show the blank current-status field. | I haven’t saved a current status, so PaperBridge leaves it blank. |
+| 1:09–1:17 | Highlight the site disclosure checkbox, then Fill this page. | I give this site permission to read the filled values. Then I choose Fill this page. |
+| 1:17–1:25 | Show the written values and five-field read-back. | PaperBridge reads the page back to confirm five fields were filled. I decide when to submit. |
+| 1:25–1:31 | Show the edited name on the website. | I can still change any value directly on the form. |
+| 1:31–1:38 | Show four cleared fields and the preserved name. | Undo removes the other four values and keeps the name I changed. |
+| 1:38–1:43.50 | Open the question from the unanswered current-status field in the browser test. | I open the public question from the field that needs my attention. |
+| 1:43.50–1:47.25 | Cut to the full Chrome window, the exact question and the send action. | I review the question and send it. |
+| 1:47.25–1:54.25 | Highlight the fresh cloud answer. | Gemini gives me a general explanation of the term. |
+| 1:54.25–2:10.25 | Explain the approved question, App Check and the Gemini request. | I review the question and choose to send it. Firebase App Check runs before the model request. The lookup sends only the approved public question to Gemini. |
+| 2:10.25–2:30.25 | Explain how the extension scans visible fields, suggests matches and validates them before filling. | When you check a page, a Chrome content script reads its visible form fields. I can ask Firebase AI Logic to suggest more matches on this device. The extension checks the field and the saved record before it lets you approve the fill. |
+| 2:30.25–2:44.25 | Show the English Android emulator footage. Highlight offline save and the source dialog. | On Android, I can save a detail by hand while offline. I can see its source. |
+| 2:44.25–2:47.50 | On the iPad, highlight the original volunteer document and equipment detail. | I check the source. |
+| 2:47.50–2:50 | Highlight Save 2 selected details and the confirmation. | I save those two. |
+| 2:50–2:53.25 | Show the changed value next to its unchanged source. | The original source stays. |
+| 2:53.25–2:59.25 | Close on the product and its benefit. | PaperBridge. Reuse the details you’ve checked. |
+
+## Earlier multi-platform rehearsal plan
+
+The [earlier review cut](video/PaperBridge-review.mp4) records the original Chrome flow and the W-9 preview and App Check outcome. The [video handoff](VIDEO-HANDOFF.md) tracks the latest approved footage and remaining release checks.
 
 Use English captions and fictional records. Target **under 3:00**, including the end card. Introduce PaperBridge as a way to reuse personal details you have checked across web forms and supported PDFs, with visible sources and control over what to share. The Chrome demo uses a fictional campus payment form to illustrate the workflow. With verified companion footage, the longer cut can show an Android emulator or a physical iPad Web App. The two Firebase AI Logic scenes use separate test builds of the same Chrome candidate.
 

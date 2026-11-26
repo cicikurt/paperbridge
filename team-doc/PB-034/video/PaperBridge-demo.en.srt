@@ -1,0 +1,163 @@
+1
+00:00:00,950 --> 00:00:06,445
+Meet PaperBridge. Fill web forms and
+supported PDFs with details you’ve
+
+2
+00:00:06,445 --> 00:00:07,683
+already checked.
+
+3
+00:00:08,850 --> 00:00:10,459
+Here’s Chrome.
+
+4
+00:00:11,200 --> 00:00:13,969
+PaperBridge opens beside the page.
+
+5
+00:00:15,850 --> 00:00:21,174
+Start on a form. Check the page, or add
+your first detail.
+
+6
+00:00:23,850 --> 00:00:27,834
+Add details from a file, or enter them
+by hand.
+
+7
+00:00:29,850 --> 00:00:31,829
+I’ll start with a name.
+
+8
+00:00:33,100 --> 00:00:36,344
+I can save it on this device for the
+next form.
+
+9
+00:00:37,900 --> 00:00:42,269
+Saved info shows that I entered and
+confirmed this name myself.
+
+10
+00:00:44,850 --> 00:00:48,789
+I’ve now saved five example details on
+this device.
+
+11
+00:00:49,900 --> 00:00:54,743
+PaperBridge uses local rules to match
+those five details to this form.
+
+12
+00:00:57,900 --> 00:01:01,959
+I can open any suggestion to see the
+detail and its source.
+
+13
+00:01:03,850 --> 00:01:08,649
+I haven’t saved a current status, so
+PaperBridge leaves it blank.
+
+14
+00:01:09,850 --> 00:01:13,369
+I give this site permission to read the
+filled values.
+
+15
+00:01:14,150 --> 00:01:16,559
+Then I choose Fill this page.
+
+16
+00:01:17,850 --> 00:01:22,134
+PaperBridge reads the page back to
+confirm five fields were filled.
+
+17
+00:01:22,400 --> 00:01:24,644
+I decide when to submit.
+
+18
+00:01:25,850 --> 00:01:29,509
+I can still change any value directly on
+the form.
+
+19
+00:01:31,850 --> 00:01:36,224
+Undo removes the other four values and
+keeps the name I changed.
+
+20
+00:01:38,350 --> 00:01:40,200
+I open the public question
+
+21
+00:01:40,200 --> 00:01:42,549
+from the field that needs my attention.
+
+22
+00:01:43,850 --> 00:01:46,504
+I review the question and send it.
+
+23
+00:01:48,000 --> 00:01:51,824
+Gemini gives me a general explanation of the term.
+
+24
+00:01:54,900 --> 00:01:57,879
+I review the question and choose to send
+it.
+
+25
+00:01:59,550 --> 00:02:03,264
+Firebase App Check runs before the model
+request.
+
+26
+00:02:04,150 --> 00:02:08,299
+The lookup sends only the approved
+public question to Gemini.
+
+27
+00:02:10,900 --> 00:02:16,203
+When you check a page, a Chrome content
+script reads its visible form fields.
+
+28
+00:02:17,650 --> 00:02:22,614
+I can ask Firebase AI Logic to suggest
+more matches on this device.
+
+29
+00:02:24,900 --> 00:02:27,250
+The extension checks the field and the saved record
+
+30
+00:02:27,250 --> 00:02:29,930
+before it lets you approve the fill.
+
+31
+00:02:31,200 --> 00:02:35,644
+On Android, I can save a detail by hand
+while offline.
+
+32
+00:02:41,300 --> 00:02:43,414
+I can see its source.
+
+33
+00:02:44,670 --> 00:02:46,579
+I check the source.
+
+34
+00:02:47,870 --> 00:02:49,729
+I save those two.
+
+35
+00:02:50,380 --> 00:02:52,699
+The original source stays.
+
+36
+00:02:54,200 --> 00:02:58,489
+PaperBridge. Reuse the details you’ve
+checked.
