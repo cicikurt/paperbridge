@@ -1,6 +1,12 @@
 # PaperBridge 决赛视频接力
 
-主线按 **Web（Chrome）** 提交。仓库中的 `video/PaperBridge-review.mp4` 是较早的审阅版，展示 Chrome 界面的授权、写入回读和撤销。正式投稿仍需完整的 Chrome 实录和两段成功的 Firebase AI Logic 画面。
+主线按 **Web（Chrome）** 提交。仓库中的 `video/PaperBridge-review.mp4` 是较早的审阅版。2026 年 11 月 26 日剪辑已加入新版 Chrome 实录。评委候选还需复验 Chrome 端侧和试装入口。
+
+## 11 月 26 日剪辑与验收
+
+- **成片。** 2:57，含英文旁白和字幕。0:15 从空侧栏开始，演示保存资料、查看来源、多字段确认和撤销。1:38 播放新版 Chrome 实录。1:52 说明公开请求，2:08 说明端侧匹配与授权填写。Android 使用英文离线手动保存和来源核对画面，iPad 使用真机 Web App。
+- **Chrome 云端。** 在 13:12:35（北京时间）收到英文公开问题的新结果。实录包含标签栏、地址栏和右侧原生侧栏。片中介绍确认公开问题和收到 Gemini 解释，搜索开关状态只保留在验收记录和产品原画面。当前录屏从查询页开始。
+- **待补。** 先用最终 Chrome 候选录证书样表的端侧推理、确认和填写。若补连续用户旅程，再从待确认字段打开公开查询。发布前用干净配置独立试装，并检查 Devpost 所需的公开链接。 [官方规则](https://firebasehybridaihackathon.devpost.com/rules)
 
 ## iPad 下一步
 
