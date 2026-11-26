@@ -4,7 +4,7 @@
 
 This cut uses the UI merged in `ed6df41`. Use the English narration and captions below. Keep internal identifiers in test notes. The blue outlines lead each cue, and all platforms share the same background and caption placement.
 
-The newest Chrome workflow is a replay of two real browser captures placed side by side. The full Chrome window and the cloud reply come from earlier captures. The browser test verified five local rule-based matches, the corresponding write and read-back, and undo preserving the manually edited name. An enabled on-device model can suggest additional matches when the user asks. The cloud preview used the current UI, and the earlier development build received a Gemini reply with Google Search off. Android shows English offline manual entry on an emulator. The iPad web app shows a real document import and a saved record reopened offline in a desktop browser test.
+The newest Chrome workflow is a replay of two real browser captures placed side by side. The full Chrome window and the cloud reply come from earlier captures. The browser test verified five local rule-based matches, the corresponding write and read-back, and undo preserving the manually edited name. An enabled on-device model can suggest additional matches when the user asks. The cloud preview used the current UI, and the earlier development build received a Gemini reply with Google Search off. Android shows English offline manual entry on an emulator. The iPad web app uses a physical-device recording of reviewing an imported plaintext document, saving two details, and editing a saved value with its original source still visible.
 
 Before submission, record the current build in a full Chrome window and verify both AI paths with the judge candidate. Confirm anonymous access to the source, trial build and English-captioned public YouTube video. See the [official rules](https://firebasehybridaihackathon.devpost.com/rules) and [judge testing instructions](JUDGE-TESTING.md).
 
@@ -29,8 +29,9 @@ Before submission, record the current build in a full Chrome window and verify b
 | 2:05–2:21 | Explain user approval, App Check and the separate Gemini request. | I review the question and choose to send it. Firebase App Check runs before the model request. The lookup sends only the approved public question to Gemini. |
 | 2:21–2:30 | Show the earlier Chrome success message and the notice that Search was off. Mask the internal result code in the historical image. | This earlier Chrome run received a Gemini answer with Search turned off. The answer is unverified. |
 | 2:30–2:44 | Show current English Android emulator footage. Highlight offline save and the source dialog. | On Android, I can save a detail by hand while offline. I can see its source. |
-| 2:44–2:49 | In the iPad web app desktop test, highlight the suggested field beside the source of an imported volunteer document. | On iPad, I check suggestions against the source. |
-| 2:49–2:53 | Highlight the saved record in the library after reopening the app offline. | I can reopen the saved record offline. |
+| 2:44–2:47.25 | On the iPad, highlight the original volunteer document and the confirmation for the equipment detail. | I check the source. |
+| 2:47.25–2:49.75 | Highlight Save 2 selected details and the resulting local-save confirmation. | I save those two. |
+| 2:49.75–2:53 | Show the changed value next to its unchanged source after the library was reopened. | The original source stays. |
 | 2:53–2:59 | Close on the product and its benefit. | PaperBridge. Reuse the details you’ve checked. |
 
 ## Earlier multi-platform rehearsal plan

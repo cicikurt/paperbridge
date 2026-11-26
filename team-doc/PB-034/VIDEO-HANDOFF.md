@@ -6,7 +6,7 @@
 
 优先把 iPad 做成文件里的资料进入 PaperBridge 的入口。新版实验构建在横屏并排显示原文和待确认字段，窄屏用单列。用户可以从真实文件选中需要的字段，核对原文并保存。明确的「字段：值」可直接复核，额外的本地模型提取需要用户主动启动。正式试玩应使用受信任的 HTTPS 入口，便于从 Safari 添加到主屏幕。 [Apple 主屏幕 Web App 操作](https://support.apple.com/en-gb/guide/ipad/ipad8f1f7a29/27/ipados/27)
 
-- **真机试录。** 在主屏幕启动 Web App，等离线界面缓存完成。用 Files 选一份实际的虚构文档，核对 `Availability` 和 `Equipment needed` 等字段的原文，只保存所选字段。断网、关闭并重开 App，找到记录并修改可用时间，验证原文仍在。录下勾选后保存和重开后查到记录两个结果。记录设备、iPadOS 版本和是否从主屏幕启动。现有 2:59 审阅版的 iPad 镜头来自真实桌面浏览器测试。
+- **真机试录。** 2:59 审阅版已换成 iPad 真机画面。新版 Web App 从 Files 导入了虚构 TXT，核对并保存两项，重开解锁后将可用时间改为 `Sunday mornings`，原始 `Saturday mornings` 仍显示。现有录像没有清楚拍到系统断网状态，片中使用本机保存和重开后的编辑结果。
 - **界面验收。** 首次解锁后打开导入，检查文件入口是否好找。真机应在横竖屏测试文件选择、软键盘、备选字段和选中数量，确认手指可以在不误触的情况下滚动原文、修改值和保存。
 - **后续验收。** 用同一条虚构记录验证用户明确分享、Hub 收到、Chrome 查收和批准填入。原生端单独在兼容设备上验收。Firebase 端侧模型要求启用 Apple Intelligence，并在本项目中使用 iPadOS 26 或更新版本的原生构建。保存和整理流程应在模型不可用时仍然可用。 [Firebase Apple 端侧模型说明](https://firebase.google.com/docs/ai-logic/hybrid/ios/get-started)
 
