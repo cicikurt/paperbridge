@@ -119,7 +119,10 @@
         }
       ],
       "voiceStart": 0.22,
-      "voice": "I enter a name by hand and save it for my next form."
+      "voice": "I'll save a name I can use again.",
+      "captions": [
+        "I'll save a name I can use again."
+      ]
     },
     {
       "id": "06-saved-source",
@@ -147,7 +150,10 @@
         }
       ],
       "voiceStart": 0.22,
-      "voice": "The saved entry shows that I confirmed it myself."
+      "voice": "Here I can see that I added it myself.",
+      "captions": [
+        "Here I can see that I added it myself."
+      ]
     },
     {
       "id": "07-proposals",
@@ -175,9 +181,10 @@
         }
       ],
       "voiceStart": 0.22,
-      "voice": "With more details saved, PaperBridge finds five matches using local rules.",
+      "voice": "I've saved a few more details. The built-in rules find five matches.",
       "captions": [
-        "With more details saved, PaperBridge\nfinds five matches using local rules."
+        "I've saved a few more details.",
+        "The built-in rules find five matches."
       ]
     },
     {
@@ -247,8 +254,11 @@
           "stroke": 5
         }
       ],
-      "voiceStart": 0.22,
-      "voice": "When I'm ready, I let this site read the values and fill the page."
+      "voiceStart": 1.3,
+      "voice": "I'll let the site read these, then hit Fill.",
+      "captions": [
+        "I'll let the site read these,\nthen hit Fill."
+      ]
     },
     {
       "id": "11-filled",
@@ -290,7 +300,10 @@
         }
       ],
       "voiceStart": 0.22,
-      "voice": "PaperBridge checks that all five values made it into the form."
+      "voice": "All five are in. PaperBridge checks each one.",
+      "captions": [
+        "All five are in. PaperBridge checks each one."
+      ]
     },
     {
       "id": "12-manual-correction",
@@ -318,7 +331,10 @@
         }
       ],
       "voiceStart": 0.22,
-      "voice": "I make one correction on the form."
+      "voice": "I'll change the name right here.",
+      "captions": [
+        "I'll change the name right here."
+      ]
     },
     {
       "id": "13-undo",
@@ -360,7 +376,10 @@
         }
       ],
       "voiceStart": 0.22,
-      "voice": "Undo clears the four other values and keeps my edit."
+      "voice": "Undo clears the other four and keeps the name I changed.",
+      "captions": [
+        "Undo clears the other four\nand keeps the name I changed."
+      ]
     },
     {
       "id": "native-field",
@@ -373,7 +392,7 @@
       "clipSeconds": 7.25,
       "seconds": 7.25,
       "voiceStart": 0.2,
-      "voice": "Current status is still blank. I open the suggested question from the sidebar.",
+      "voice": "This form asks for my current status. What does that mean here?",
       "highlights": [
         {
           "label": "Blank current status",
@@ -433,8 +452,8 @@
         }
       ],
       "captions": [
-        "Current status is still blank.",
-        "I open the suggested question\nfrom the sidebar."
+        "This form asks for my current status.",
+        "What does that mean here?"
       ]
     },
     {
@@ -448,7 +467,7 @@
       "clipSeconds": 6.25,
       "seconds": 6.25,
       "voiceStart": 0.2,
-      "voice": "PaperBridge opens the question I chose. I read the exact text, then send it.",
+      "voice": "Here's what Gemini will see. I can read it before I send it.",
       "highlights": [
         {
           "label": "Exact question preview",
@@ -480,8 +499,8 @@
         }
       ],
       "captions": [
-        "PaperBridge opens the question I chose.",
-        "I read the exact text, then send it."
+        "Here's what Gemini will see.",
+        "I can read it before I send it."
       ]
     },
     {
@@ -495,7 +514,7 @@
       "clipSeconds": 4,
       "seconds": 4.25,
       "voiceStart": 0.2,
-      "voice": "The question goes to Gemini through Firebase AI Logic.",
+      "voice": "That question goes to Gemini.",
       "highlights": [
         {
           "label": "Sending the question",
@@ -511,6 +530,9 @@
           ],
           "stroke": 7
         }
+      ],
+      "captions": [
+        "That question goes to Gemini."
       ]
     },
     {
@@ -524,7 +546,7 @@
       "clipSeconds": 5.25,
       "seconds": 5.25,
       "voiceStart": 0.45,
-      "voice": "Gemini explains what student enrollment status usually means.",
+      "voice": "Gemini explains what schools usually mean by enrollment status.",
       "highlights": [
         {
           "label": "Public answer received",
@@ -542,7 +564,7 @@
         }
       ],
       "captions": [
-        "Gemini explains what student\nenrollment status usually means."
+        "Gemini explains what schools usually\nmean by enrollment status."
       ]
     },
     {
@@ -556,7 +578,7 @@
       "clipSeconds": 4,
       "seconds": 4.5,
       "voiceStart": 0.2,
-      "voice": "I can use this explanation to check my school's rules.",
+      "voice": "I can use that to check my school's rules.",
       "highlights": [
         {
           "label": "Start of the answer",
@@ -574,7 +596,7 @@
         }
       ],
       "captions": [
-        "I can use this explanation to\ncheck my school's rules."
+        "I can use that to check my school's rules."
       ]
     },
     {
@@ -587,18 +609,18 @@
       "clipStart": 0.0,
       "clipSeconds": 6.25,
       "seconds": 6.5,
-      "voice": "On this form, only my saved email matches. The name is still missing.",
+      "voice": "Only the saved email matches so far. The name box is still empty.",
       "voiceStart": 0.22,
       "captions": [
-        "On this form, only my saved email matches.",
-        "The name is still missing."
+        "Only the saved email matches so far.",
+        "The name box is still empty."
       ],
       "highlights": [
         {
           "label": "Email is the only suggestion",
           "time": [
             0.18,
-            3.98
+            3.49
           ],
           "box": [
             1398,
@@ -611,7 +633,7 @@
         {
           "label": "Empty certificate name",
           "time": [
-            4.01,
+            3.55,
             5.25
           ],
           "box": [
@@ -657,10 +679,10 @@
       "clipStart": 6.25,
       "clipSeconds": 5.25,
       "seconds": 5.25,
-      "voice": "I ask PaperBridge to look for another match on this device.",
-      "voiceStart": 0.22,
+      "voice": "I'll ask Chrome to look for a match on this computer.",
+      "voiceStart": 0.85,
       "captions": [
-        "I ask PaperBridge to look for\nanother match on this device."
+        "I'll ask Chrome to look for\na match on this computer."
       ],
       "highlights": [
         {
@@ -712,10 +734,10 @@
       "clipStart": 30.5,
       "clipSeconds": 5.25,
       "seconds": 5.25,
-      "voice": "The browser's model suggests my saved name.",
+      "voice": "There it is. Chrome found the name I saved.",
       "voiceStart": 1.12,
       "captions": [
-        "The browser's model suggests my saved name."
+        "There it is. Chrome found the name I saved."
       ],
       "highlights": [
         {
@@ -753,10 +775,10 @@
       "clipStart": 43.85,
       "clipSeconds": 4.5,
       "seconds": 4.5,
-      "voice": "The source shows I confirmed that name myself.",
+      "voice": "That's the name I entered earlier.",
       "voiceStart": 0.76,
       "captions": [
-        "The source shows I confirmed\nthat name myself."
+        "That's the name I entered earlier."
       ],
       "highlights": [
         {
@@ -794,10 +816,10 @@
       "clipStart": 64.35,
       "clipSeconds": 3.5,
       "seconds": 4.5,
-      "voice": "I choose to let this site read these two values.",
+      "voice": "These look right. I'll let the site read both.",
       "voiceStart": 0.22,
       "captions": [
-        "I choose to let this site\nread these two values."
+        "These look right. I'll let the site read both."
       ],
       "highlights": [
         {
@@ -835,11 +857,11 @@
       "clipStart": 79.5,
       "clipSeconds": 6.75,
       "seconds": 6.75,
-      "voice": "I click Fill. PaperBridge checks that both values made it into the form.",
+      "voice": "I'll hit Fill. Both values are in. PaperBridge confirms it here.",
       "voiceStart": 0.22,
       "captions": [
-        "I click Fill.",
-        "PaperBridge checks that both values\nmade it into the form."
+        "I'll hit Fill.",
+        "Both values are in.\nPaperBridge confirms it here."
       ],
       "highlights": [
         {
@@ -898,12 +920,12 @@
         [
           0.22,
           1.43,
-          "I click Fill."
+          "I'll hit Fill."
         ],
         [
           2.22,
-          6.003875,
-          "PaperBridge checks that both values\nmade it into the form."
+          6.634875,
+          "Both values are in.\nPaperBridge confirms it here."
         ]
       ]
     },
@@ -912,14 +934,12 @@
       "motion": "data-paths",
       "seconds": 23.75,
       "voiceStart": 0.2,
-      "voice": "PaperBridge uses Firebase AI Logic for both model calls. Firebase App Check verifies the app. For private matching, Chrome uses field labels and saved details to suggest a match on this device. For public lookup, Gemini receives the question I approved. My saved details and form values stay out of that cloud request.",
+      "voice": "Both model calls use Firebase AI Logic. App Check verifies the app. On my computer, Chrome matches form labels to the details I've saved. When I send a public question, Gemini gets the text I've approved. My saved details and form values stay out of that request.",
       "captions": [
-        "PaperBridge uses Firebase AI Logic\nfor both model calls.",
-        "Firebase App Check verifies the app.",
-        "For private matching, Chrome uses\nfield labels and saved details",
-        "to suggest a match on this device.",
-        "For public lookup, Gemini receives\nthe question I approved.",
-        "My saved details and form values\nstay out of that cloud request."
+        "Both model calls use Firebase AI Logic.\nApp Check verifies the app.",
+        "On my computer, Chrome matches\nform labels to the details I've saved.",
+        "When I send a public question, Gemini\ngets the text I've approved.",
+        "My saved details and form values\nstay out of that request."
       ]
     },
     {
@@ -962,7 +982,11 @@
         }
       ],
       "voiceStart": 0.22,
-      "voice": "On Android, I enter a detail while I'm offline, then tap Save on this device."
+      "voice": "I'm offline on Android. I can still type in a name and save it.",
+      "captions": [
+        "I'm offline on Android.",
+        "I can still type in a name and save it."
+      ]
     },
     {
       "id": "android-source",
@@ -990,14 +1014,20 @@
       ],
       "voiceStart": 0.38,
       "clipStart": 10.46,
-      "voice": "The entry shows how it was added."
+      "voice": "The source says I added it by hand.",
+      "captions": [
+        "The source says I added it by hand."
+      ]
     },
     {
       "id": "ipad-transition",
       "motion": "platform-bridge",
       "seconds": 3.75,
       "voiceStart": 0.2,
-      "voice": "On the iPad, I start with a document."
+      "voice": "On the iPad, I've got a volunteer handout.",
+      "captions": [
+        "On the iPad, I've got a volunteer handout."
+      ]
     },
     {
       "id": "ipad-review",
@@ -1039,7 +1069,10 @@
         }
       ],
       "voiceStart": 0.08,
-      "voice": "I compare both details with the original."
+      "voice": "I'll check the times and equipment.",
+      "captions": [
+        "I'll check the times and equipment."
+      ]
     },
     {
       "id": "ipad-save",
@@ -1081,7 +1114,10 @@
         }
       ],
       "voiceStart": 0.08,
-      "voice": "I save the two I checked."
+      "voice": "I'll keep those two.",
+      "captions": [
+        "I'll keep those two."
+      ]
     },
     {
       "id": "ipad-edit",
@@ -1109,7 +1145,10 @@
         }
       ],
       "voiceStart": 0.12,
-      "voice": "I change my availability to Sunday."
+      "voice": "Sunday mornings work better, so I'll change that.",
+      "captions": [
+        "Sunday mornings work better, so I'll change that."
+      ]
     },
     {
       "id": "ipad-keep-original",
@@ -1166,7 +1205,10 @@
       "motion": "closing",
       "voiceStart": 0.22,
       "highlights": [],
-      "voice": "I can check where my details came from and choose when to use them."
+      "voice": "Next time, I can reuse what I've already checked.",
+      "captions": [
+        "Next time, I can reuse what I've already checked."
+      ]
     }
   ]
 }
