@@ -162,16 +162,16 @@ I'll check the times and equipment.
 I'll keep those two.
 
 39
-00:02:36,370 --> 00:02:39,119
-Sunday mornings work better, so I'll change that.
+00:02:36,370 --> 00:02:39,888
+I'll change my availability to Sunday mornings.
 
 40
-00:02:40,550 --> 00:02:42,290
-I save the change.
+00:02:40,550 --> 00:02:42,050
+I'll save it here.
 
 41
-00:02:42,290 --> 00:02:45,480
-The original still says Saturday.
+00:02:42,050 --> 00:02:45,272
+The handout still says Saturday mornings.
 
 42
 00:02:45,970 --> 00:02:49,116
