@@ -2,11 +2,11 @@
 
 ## November 27 submission cut · 2:30
 
-The opening introduces PaperBridge for people re-entering details on school forms. The demo opens a native Chrome side panel, shows a first-use example, then runs the private match and public lookup in separate Chrome test builds. Android and iPadOS show offline manual entry and reviewing a saved edit against its source. [Watch the demo](video/PaperBridge-demo.mp4) · [English captions](video/PaperBridge-demo.en.srt) · [Judge testing](JUDGE-TESTING.md)
+The opening introduces PaperBridge for people who reuse details across different web forms. The demo opens a native Chrome side panel, shows a first-use example, then runs the private match and public lookup in separate Chrome test builds. Android and iPadOS show offline manual entry and reviewing a saved edit against its source. [Watch the demo](video/PaperBridge-demo.mp4) · [English captions](video/PaperBridge-demo.en.srt) · [Judge testing](JUDGE-TESTING.md)
 
 | Time | Scene | English narration |
 | --- | --- | --- |
-| 0:00–0:08 | Meet PaperBridge | Meet PaperBridge. You can reuse the details you keep typing into school forms. |
+| 0:00–0:08 | Meet PaperBridge | Meet PaperBridge. It helps you reuse details you’ve already checked across different web forms. |
 | 0:08–0:11.25 | PaperBridge in Chrome | In Chrome, it opens beside the form. |
 | 0:11.25–0:15.75 | Save your first detail | I'll save a name I can use again. |
 | 0:15.75–0:20 | See where a detail came from | Here I can see that I added it myself. |

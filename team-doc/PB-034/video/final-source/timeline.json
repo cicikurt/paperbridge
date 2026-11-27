@@ -11,10 +11,10 @@
       "label": "Reuse the details you’ve checked.",
       "motion": "launch-title",
       "voiceStart": 0.2,
-      "voice": "Meet PaperBridge. You can reuse the details you keep typing into school forms.",
+      "voice": "Meet PaperBridge. It helps you reuse details you’ve already checked across different web forms.",
       "captions": [
         "Meet PaperBridge.",
-        "You can reuse the details you keep typing into school forms."
+        "It helps you reuse details you’ve already checked\nacross different web forms."
       ]
     },
     {
