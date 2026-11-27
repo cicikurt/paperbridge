@@ -4,7 +4,7 @@ Watch the [2:51 PaperBridge demo](PaperBridge-demo.mp4) or download the [English
 
 | Time | What to watch |
 | --- | --- |
-| 0:07 | The real Chrome window and native PaperBridge side panel, followed by first use, source review, permission, fill and undo. |
+| 0:00 | PaperBridge's purpose and review controls, introduced in a real Chrome window. The first-use walkthrough follows at 0:11 and shows source review, permission, fill and undo. |
 | 0:51 | The unanswered status field leads to a preselected public question. The same native Chrome window shows the question, send action and fresh Gemini response. |
 | 1:19 | The first check on the certificate finds an email. The F drive Chrome model adds the saved name. The user opens its source, approves the fill and sees both values verified. |
 | 1:51 | Firebase AI Logic uses on-device matching for private form data and cloud inference for an approved public question. App Check verifies the app. |

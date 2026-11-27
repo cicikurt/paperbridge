@@ -2,16 +2,15 @@
 
 ## November 27 demonstration · 2:51
 
-This cut shows first use, a live Chrome public lookup, and an on-device match followed by approval and verified filling. Two Chrome test builds were used. The first-run rule-based walkthrough is labeled as a browser test. Companion clips show manual offline saving on Android and document review and editing in the iPad Web App. [Watch the demo](video/PaperBridge-demo.mp4) · [English captions](video/PaperBridge-demo.en.srt) · [Judge testing](JUDGE-TESTING.md)
+The opening introduces PaperBridge as a Chrome extension while showing the real window and side panel. The demo shows first use, a live Chrome public lookup, and an on-device match followed by approval and verified filling. Two Chrome test builds were used. The first-run rule-based walkthrough is labeled as a browser test. Companion clips show manual offline saving on Android and document review and editing in the iPad Web App. [Watch the demo](video/PaperBridge-demo.mp4) · [English captions](video/PaperBridge-demo.en.srt) · [Judge testing](JUDGE-TESTING.md)
 
 | Time | Scene | English narration |
 | --- | --- | --- |
-| 0:00–0:07.50 | PaperBridge | I fill out a lot of student forms. PaperBridge helps me reuse the details I've already checked. |
-| 0:07.50–0:11.25 | PaperBridge in Chrome | PaperBridge opens in the Chrome side panel. |
-| 0:11.25–0:14.75 | First use: start on a form | I start with an empty sidebar. |
+| 0:00–0:11.25 | PaperBridge in a native Chrome window | PaperBridge is a Chrome extension for reusing details across forms. You can check where each suggestion came from and approve what gets filled. |
+| 0:11.25–0:14.75 | Start with a blank form | Let's start with a blank form. |
 | 0:14.75–0:19.25 | Save your first detail | I enter a name by hand and save it for my next form. |
 | 0:19.25–0:23.50 | See where a detail came from | The saved entry shows that I confirmed it myself. |
-| 0:23.50–0:30 | Review suggested values | I've added four more details. PaperBridge matches all five using local rules. |
+| 0:23.50–0:30 | Review suggested values | With more details saved, PaperBridge finds five matches using local rules. |
 | 0:30–0:33.75 | Check a suggestion’s source | I can check the source for each suggestion. |
 | 0:33.75–0:39 | Approve before filling | When I'm ready, I let this site read the values and fill the page. |
 | 0:39–0:43.75 | Read the filled values back | PaperBridge checks that all five values made it into the form. |
@@ -21,14 +20,14 @@ This cut shows first use, a live Chrome public lookup, and an on-device match fo
 | 0:58.75–1:05 | Check what will be sent | PaperBridge opens the question I chose. I read the exact text, then send it. |
 | 1:05–1:09.25 | Send the public question | The question goes to Gemini through Firebase AI Logic. |
 | 1:09.25–1:14.50 | Receive a live answer | Gemini explains what student enrollment status usually means. |
-| 1:14.50–1:19 | Read the answer | Now I can decide how to answer the form. |
-| 1:19–1:25.50 | Check a second form | This form asks for my name in a different way. The first check finds my email. |
+| 1:14.50–1:19 | Read the answer | I can use this explanation to check my school's rules. |
+| 1:19–1:25.50 | Check a second form | On this form, only my saved email matches. The name is still missing. |
 | 1:25.50–1:30.75 | Ask for an on-device match | I ask PaperBridge to look for another match on this device. |
 | 1:30.75–1:36 | The model suggests the saved name | The browser's model suggests my saved name. |
 | 1:36–1:40.50 | Check where the name came from | The source shows I confirmed that name myself. |
 | 1:40.50–1:45 | Approve what the site can read | I choose to let this site read these two values. |
 | 1:45–1:51.75 | Fill and verify both values | I click Fill. PaperBridge checks that both values made it into the form. |
-| 1:51.75–2:15.50 | Firebase AI Logic data paths | Firebase AI Logic runs both workflows, and App Check verifies the app. For private matching, the browser uses field labels and saved details to suggest a match on this device. For public lookup, Gemini receives the question I reviewed. My saved details and personal form values stay out of the cloud model request. |
+| 1:51.75–2:15.50 | Firebase AI Logic data paths | PaperBridge uses Firebase AI Logic for both model calls. Firebase App Check verifies the app. For private matching, Chrome uses field labels and saved details to suggest a match on this device. For public lookup, Gemini receives the question I approved. My saved details and form values stay out of that cloud request. |
 | 2:15.50–2:22.75 | Save an entry offline | On Android, I enter a detail while I'm offline, then tap Save on this device. |
 | 2:22.75–2:26.50 | Check where the entry came from | The entry shows how it was added. |
 | 2:26.50–2:30.25 | Switch to the iPad Web App | On the iPad, I start with a document. |
