@@ -2,11 +2,12 @@
 
 ## November 27 demonstration · 2:51
 
-The opening introduces PaperBridge as a Chrome extension while showing the real window and side panel. The demo shows first use, a live Chrome public lookup, and an on-device match followed by approval and verified filling. Two Chrome test builds were used. The first-run rule-based walkthrough is labeled as a browser test. Companion clips show manual offline saving on Android and document review and editing in the iPad Web App. [Watch the demo](video/PaperBridge-demo.mp4) · [English captions](video/PaperBridge-demo.en.srt) · [Judge testing](JUDGE-TESTING.md)
+The animated opening introduces PaperBridge and its purpose, then cuts to a native Chrome window and side panel. The demo shows first use, a live Chrome public lookup, and an on-device match followed by approval and verified filling. Two Chrome test builds were used. The first-run rule-based walkthrough is labeled as a browser test. Companion clips show manual offline saving on Android and document review and editing in the iPad Web App. [Watch the demo](video/PaperBridge-demo.mp4) · [English captions](video/PaperBridge-demo.en.srt) · [Judge testing](JUDGE-TESTING.md)
 
 | Time | Scene | English narration |
 | --- | --- | --- |
-| 0:00–0:11.25 | PaperBridge in a native Chrome window | PaperBridge is a Chrome extension for reusing details across forms. You can check where each suggestion came from and approve what gets filled. |
+| 0:00–0:08 | Meet PaperBridge | Meet PaperBridge. Fill web forms and supported PDFs with details you've already checked. |
+| 0:08–0:11.25 | PaperBridge in a native Chrome window | In Chrome, it opens beside the form. |
 | 0:11.25–0:14.75 | Start with a blank form | Let's start with a blank form. |
 | 0:14.75–0:19.25 | Save your first detail | I enter a name by hand and save it for my next form. |
 | 0:19.25–0:23.50 | See where a detail came from | The saved entry shows that I confirmed it myself. |

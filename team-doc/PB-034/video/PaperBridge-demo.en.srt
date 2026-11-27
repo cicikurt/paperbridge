@@ -1,187 +1,190 @@
 1
-00:00:00,220 --> 00:00:04,920
-PaperBridge is a Chrome extension
-for reusing details across forms.
+00:00:00,200 --> 00:00:01,641
+Meet PaperBridge.
 
 2
-00:00:04,920 --> 00:00:10,182
-You can check where each suggestion
-came from and approve what gets filled.
+00:00:01,641 --> 00:00:07,573
+Fill web forms and supported PDFs
+with details you've already checked.
 
 3
+00:00:08,180 --> 00:00:10,628
+In Chrome, it opens beside the form.
+
+4
 00:00:11,470 --> 00:00:13,862
 Let's start with a blank form.
 
-4
+5
 00:00:14,970 --> 00:00:18,625
 I enter a name by hand and save it for
 my next form.
 
-5
+6
 00:00:19,470 --> 00:00:22,539
 The saved entry shows that I confirmed
 it myself.
 
-6
+7
 00:00:23,720 --> 00:00:28,783
 With more details saved, PaperBridge
 finds five matches using local rules.
 
-7
+8
 00:00:30,220 --> 00:00:33,262
 I can check the source for each
 suggestion.
 
-8
+9
 00:00:33,970 --> 00:00:38,384
 When I'm ready, I let this site read
 the values and fill the page.
 
-9
+10
 00:00:39,220 --> 00:00:43,355
 PaperBridge checks that all five values
 made it into the form.
 
-10
+11
 00:00:43,970 --> 00:00:46,330
 I make one correction on the form.
 
-11
+12
 00:00:47,220 --> 00:00:51,027
 Undo clears the four other values and
 keeps my edit.
 
-12
+13
 00:00:51,700 --> 00:00:54,347
 Current status is still blank.
 
-13
+14
 00:00:54,347 --> 00:00:58,493
 I open the suggested question
 from the sidebar.
 
-14
+15
 00:00:58,950 --> 00:01:01,981
 PaperBridge opens the question I chose.
 
-15
+16
 00:01:01,981 --> 00:01:04,778
 I read the exact text, then send it.
 
-16
+17
 00:01:05,200 --> 00:01:08,901
 The question goes to Gemini through
 Firebase AI Logic.
 
-17
+18
 00:01:09,700 --> 00:01:14,268
 Gemini explains what student
 enrollment status usually means.
 
-18
+19
 00:01:14,700 --> 00:01:18,404
 I can use this explanation to
 check my school's rules.
 
-19
+20
 00:01:19,220 --> 00:01:22,937
 On this form, only my saved email matches.
 
-20
+21
 00:01:22,937 --> 00:01:25,238
 The name is still missing.
 
-21
+22
 00:01:25,720 --> 00:01:30,020
 I ask PaperBridge to look for
 another match on this device.
 
-22
+23
 00:01:31,870 --> 00:01:35,109
 The browser's model suggests my saved name.
 
-23
+24
 00:01:36,760 --> 00:01:40,156
 The source shows I confirmed
 that name myself.
 
-24
+25
 00:01:40,720 --> 00:01:43,988
 I choose to let this site
 read these two values.
 
-25
+26
 00:01:45,220 --> 00:01:46,430
 I click Fill.
 
-26
+27
 00:01:47,220 --> 00:01:51,004
 PaperBridge checks that both values
 made it into the form.
 
-27
+28
 00:01:51,950 --> 00:01:56,058
 PaperBridge uses Firebase AI Logic
 for both model calls.
 
-28
+29
 00:01:56,058 --> 00:01:58,699
 Firebase App Check verifies the app.
 
-29
+30
 00:01:58,699 --> 00:02:03,394
 For private matching, Chrome uses
 field labels and saved details
 
-30
+31
 00:02:03,394 --> 00:02:05,888
 to suggest a match on this device.
 
-31
+32
 00:02:05,888 --> 00:02:10,217
 For public lookup, Gemini receives
 the question I approved.
 
-32
+33
 00:02:10,217 --> 00:02:14,912
 My saved details and form values
 stay out of that cloud request.
 
-33
+34
 00:02:15,720 --> 00:02:21,074
 On Android, I enter a detail while I'm
 offline, then tap Save on this device.
 
-34
+35
 00:02:23,130 --> 00:02:25,652
 The entry shows how it was added.
 
-35
+36
 00:02:26,700 --> 00:02:29,683
 On the iPad, I start with a document.
 
-36
+37
 00:02:30,330 --> 00:02:33,381
 I compare both details with the
 original.
 
-37
+38
 00:02:33,830 --> 00:02:35,871
 I save the two I checked.
 
-38
+39
 00:02:36,370 --> 00:02:39,453
 I change my availability to Sunday.
 
-39
+40
 00:02:40,550 --> 00:02:42,290
 I save the change.
 
-40
+41
 00:02:42,290 --> 00:02:45,480
 The original still says Saturday.
 
-41
+42
 00:02:45,970 --> 00:02:50,271
 I can check where my details came from
 and choose when to use them.
