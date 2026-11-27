@@ -1175,16 +1175,16 @@
           "stroke": 5
         },
         {
-          "label": "The original availability",
+          "label": "Source excerpt and file",
           "time": [
             1.73,
-            5.022
+            4.877
           ],
           "box": [
             181,
-            16,
+            47,
             520,
-            80
+            49
           ],
           "stroke": 5
         }
@@ -1193,9 +1193,9 @@
       "clipStart": 4,
       "captions": [
         "I'll save it here.",
-        "The handout still says Saturday mornings."
+        "I can still go back and check the source."
       ],
-      "voice": "I'll save it here. The handout still says Saturday mornings.",
+      "voice": "I'll save it here. I can still go back and check the source.",
       "timedCaptions": [
         [
           0.3,
@@ -1204,8 +1204,8 @@
         ],
         [
           1.8,
-          5.022,
-          "The handout still says Saturday mornings."
+          4.877,
+          "I can still go back and check the source."
         ]
       ]
     },
