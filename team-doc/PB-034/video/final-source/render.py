@@ -125,6 +125,44 @@ def data_paths_frame(width, height, time):
     return picture
 
 
+def device_sync_frame(width, height, comparing):
+    picture = backdrop(width, height).copy()
+    draw = ImageDraw.Draw(picture)
+    if comparing:
+        title = "What if the edits disagree?"
+        detail = "Example · Both devices change the same email address"
+        cards = [
+            (66, 558, "Edited in Chrome", "alex.work@example.test"),
+            (656, 558, "Edited on Android", "alex.home@example.test"),
+        ]
+        footer = "Review both versions. You decide what to keep."
+    else:
+        title = "Share saved records between devices"
+        detail = "You approve each record before it syncs."
+        cards = [
+            (66, 350, "Chrome", "Saves on this device"),
+            (465, 350, "Your computer", "Optional Memory Hub · Docker"),
+            (864, 350, "Android", "Saves on this device"),
+        ]
+        footer = "Original files stay where you imported them."
+
+    draw.text((66, 58), title, font=font(47, True), fill="#f4f9f3")
+    draw.text((66, 128), detail, font=font(28), fill="#b8dccc")
+    for x, card_width, heading, value in cards:
+        center = x + card_width // 2
+        draw.rounded_rectangle((x, 220, x + card_width, 452), radius=22,
+                               fill="#1c4237", outline="#84bd9e", width=3)
+        draw.text((center, 300), heading, font=font(36, True), fill="#f4f9f3", anchor="mm")
+        draw.text((center, 366), value, font=font(32 if comparing else 22),
+                  fill="#cdf0db", anchor="mm")
+    if not comparing:
+        for x in (440, 839):
+            draw.text((x, 336), "↔", font=font(31, True), fill="#a8e5b1", anchor="mm")
+
+    draw.text((width // 2, 526), footer, font=font(29, True), fill="#dcece1", anchor="mm")
+    return picture
+
+
 def platform_frame(width, height):
     picture = backdrop(width, height).copy()
     draw = ImageDraw.Draw(picture)
@@ -143,6 +181,8 @@ def frame(scene, width, height, time):
         return guide_frame(scene, width, height, time)
     if motion == "data-paths":
         return data_paths_frame(width, height, time)
+    if motion == "device-sync":
+        return device_sync_frame(width, height, time >= scene["compareAt"])
     if motion == "platform-bridge":
         return platform_frame(width, height)
     stage_dark = scene.get("stageDark")

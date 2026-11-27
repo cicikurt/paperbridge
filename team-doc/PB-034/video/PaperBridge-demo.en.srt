@@ -106,57 +106,70 @@ My saved details and form answers
 stay out of that request.
 
 26
-00:01:42,720 --> 00:01:44,844
-I'll change the name right here.
+00:01:42,700 --> 00:01:45,189
+Each device saves its own records.
 
 27
-00:01:45,970 --> 00:01:48,580
-Undo keeps the change I made myself.
+00:01:45,930 --> 00:01:49,202
+Your computer can sync the records you approve.
 
 28
-00:01:50,470 --> 00:01:53,108
-On Android, I can save a new detail
+00:01:49,700 --> 00:01:53,309
+When two edits disagree,
+you can review both versions.
 
 29
-00:01:53,108 --> 00:01:54,767
-even when I'm offline.
+00:01:54,720 --> 00:01:56,844
+I'll change the name right here.
 
 30
-00:01:57,880 --> 00:02:00,952
-The source says I added it by hand.
+00:01:57,970 --> 00:02:00,580
+Undo keeps the change I made myself.
 
 31
-00:02:01,450 --> 00:02:04,605
-On the iPad, I've got a volunteer handout.
+00:02:02,470 --> 00:02:05,108
+On Android, I can save a new detail
 
 32
-00:02:05,080 --> 00:02:07,662
-I'll check the times and equipment.
+00:02:05,108 --> 00:02:06,767
+even when I'm offline.
 
 33
-00:02:08,580 --> 00:02:10,155
-I'll keep those two.
+00:02:09,880 --> 00:02:12,952
+The source says I added it by hand.
 
 34
-00:02:11,120 --> 00:02:14,638
-I'll change my availability to Sunday mornings.
+00:02:13,450 --> 00:02:16,605
+On the iPad, I've got a volunteer handout.
 
 35
-00:02:15,300 --> 00:02:16,800
-I'll save it here.
+00:02:17,080 --> 00:02:19,662
+I'll check the times and equipment.
 
 36
-00:02:16,800 --> 00:02:19,877
-I can still go back and check the source.
+00:02:20,580 --> 00:02:22,155
+I'll keep those two.
 
 37
-00:02:21,020 --> 00:02:22,552
-That's PaperBridge.
+00:02:23,120 --> 00:02:26,638
+I'll change my availability to Sunday mornings.
 
 38
-00:02:22,580 --> 00:02:25,368
-Try the sample form in Chrome.
+00:02:27,300 --> 00:02:28,800
+I'll save it here.
 
 39
-00:02:26,340 --> 00:02:27,785
+00:02:28,800 --> 00:02:31,877
+I can still go back and check the source.
+
+40
+00:02:33,020 --> 00:02:34,552
+That's PaperBridge.
+
+41
+00:02:34,580 --> 00:02:37,368
+Try the sample form in Chrome.
+
+42
+00:02:38,340 --> 00:02:39,785
 Thanks for watching.

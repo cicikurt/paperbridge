@@ -726,6 +726,37 @@
       ]
     },
     {
+      "id": "device-sync",
+      "motion": "device-sync",
+      "title": "Optional device sync and conflict review",
+      "seconds": 12,
+      "voiceStart": 0.2,
+      "compareAt": 7.2,
+      "voice": "Each device saves its own records. Your computer can sync the records you approve. When two edits disagree, you can review both versions.",
+      "captions": [
+        "Each device saves its own records.",
+        "Your computer can sync the records you approve.",
+        "When two edits disagree,\nyou can review both versions."
+      ],
+      "timedCaptions": [
+        [
+          0.2,
+          2.689,
+          "Each device saves its own records."
+        ],
+        [
+          3.43,
+          6.702,
+          "Your computer can sync the records you approve."
+        ],
+        [
+          7.2,
+          10.809,
+          "When two edits disagree,\nyou can review both versions."
+        ]
+      ]
+    },
+    {
       "id": "12-manual-correction",
       "seconds": 3.25,
       "title": "Edit a filled value",

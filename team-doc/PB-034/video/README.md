@@ -1,6 +1,6 @@
 # PaperBridge product demonstration
 
-Watch the [2:30 PaperBridge demo](PaperBridge-demo.mp4) or download the [English captions](PaperBridge-demo.en.srt).
+Watch the [2:42 PaperBridge demo](PaperBridge-demo.mp4) or download the [English captions](PaperBridge-demo.en.srt).
 
 | Time | What to watch |
 | --- | --- |
@@ -8,14 +8,15 @@ Watch the [2:30 PaperBridge demo](PaperBridge-demo.mp4) or download the [English
 | 0:20 | The certificate check finds an email. The Chrome model adds the saved name. The user opens its source, approves the fill and sees both values verified. |
 | 0:52.75 | In a separate Chrome test build, the unanswered status field opens a preselected public question. The full Chrome window shows the question, send action and Gemini response. |
 | 1:20.25 | Both builds use Firebase AI Logic with App Check. Personal details are matched in Chrome on the device. The cloud model receives the approved public question, with saved details and form answers excluded. |
-| 1:42.50 | A rule-based example shows undo keeping the user's manual edit. |
-| 1:50.25 | Manual offline saving in the Android emulator. |
-| 2:01.25 | The iPadOS Web App saves an edit and shows the original source excerpt. |
-| 2:20.50 | The independent end card points viewers to the Chrome sample form and the testing guide. |
+| 1:42.50 | A diagram shows the optional computer hub syncing approved Chrome and Android records. An email address example illustrates how the user can review conflicting edits. |
+| 1:54.50 | A rule-based example shows undo keeping the user's manual edit. |
+| 2:02.25 | Manual offline saving in the Android emulator. |
+| 2:13.25 | The iPadOS Web App saves an edit and shows the original source excerpt. |
+| 2:32.50 | The independent end card points viewers to the Chrome sample form and the testing guide. |
 
 The two AI flows were recorded in separate Chrome test builds. The on-device run used Chrome's `v3Nano` component in an F drive profile. The first-use and undo examples were captured in a browser test. [Evidence and release checks](../VIDEO-HANDOFF.md) · [Judge reproduction](../JUDGE-TESTING.md)
 
-## Rebuild the November 27 cut
+## Rebuild the submission cut
 
 `final-source/` contains the matching timeline, renderer, trimmed image and video assets, and local English narration WAVs. The renderer recreates the captioned MP4 and English SRT. The Windows Game Bar originals stay outside the repository. The local inference wait is shortened in the edit and the native sidebar's debug-build suffix is masked.
 
@@ -39,7 +40,7 @@ The [59-second Chrome review cut](PaperBridge-review.mp4) follows a campus job f
 | `media/ipad-desktop.mp4` and `media/08.wav` | Optional archive from the earlier review. Desktop Chromium shows the experimental iPad Web App saving, editing and moving a record to Trash. |
 | `media/01.wav` through `media/07.wav` | Independent English narration stems, synthesized locally at 24 kHz with the Luna voice at 1.13 nominal speed. Approval and undo delivery were eased for clarity. Speech averages about 170 words per minute across the seven stems. [KittenTTS Nano 0.8 INT8 model and license](https://huggingface.co/KittenML/kitten-tts-nano-0.8-int8) |
 
-The 59-second rehearsal predates the verified Chrome model runs. Use the November 27 cut above for the successful on-device and cloud recordings. [Competition rules](https://firebasehybridaihackathon.devpost.com/rules)
+The 59-second rehearsal predates the verified Chrome model runs. Use the submission cut above for the successful on-device and cloud recordings. [Competition rules](https://firebasehybridaihackathon.devpost.com/rules)
 
 ### Render the archived cut
 
