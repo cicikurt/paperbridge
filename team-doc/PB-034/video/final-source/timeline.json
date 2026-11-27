@@ -5,64 +5,54 @@
   "scenes": [
     {
       "id": "opening",
-      "seconds": 7.5,
+      "seconds": 11.25,
       "title": "PaperBridge",
       "stageDark": true,
-      "label": "Reuse the details you’ve checked.",
-      "motion": "launch-title",
+      "label": "CHROME EXTENSION",
       "voiceStart": 0.22,
-      "highlights": [],
-      "voice": "I fill out a lot of student forms. PaperBridge helps me reuse the details I've already checked."
-    },
-    {
-      "id": "chrome-window",
-      "seconds": 3.75,
-      "title": "PaperBridge in Chrome",
-      "stageDark": true,
-      "label": "CHROME WINDOW AND SIDEBAR",
-      "file": "media/chrome-window-form.png",
-      "stageHeight": 544,
-      "clipSeconds": 0.08,
       "highlights": [
         {
-          "label": "Chrome tabs and address bar",
+          "label": "Web form in Chrome",
           "time": [
-            0.13,
-            1.02
+            2.0,
+            5.0
           ],
           "box": [
-            5,
-            5,
-            1360,
-            92
+            285,
+            132,
+            802,
+            893
           ],
           "stroke": 7
         },
         {
-          "label": "PaperBridge side panel",
+          "label": "Native PaperBridge side panel",
           "time": [
-            1.06,
-            3.55
+            5.1,
+            10.95
           ],
           "box": [
             1372,
-            105,
+            104,
             434,
-            966
+            968
           ],
           "stroke": 7
         }
       ],
-      "voiceStart": 0.22,
-      "voice": "PaperBridge opens in the Chrome side panel.",
+      "voice": "PaperBridge is a Chrome extension for reusing details across forms. You can check where each suggestion came from and approve what gets filled.",
+      "file": "media/chrome-intro-native.mp4",
+      "clipSeconds": 5.5,
+      "stageHeight": 536,
       "captions": [
-        "PaperBridge opens in the\nChrome side panel."
+        "PaperBridge is a Chrome extension\nfor reusing details across forms.",
+        "You can check where each suggestion\ncame from and approve what gets filled."
       ]
     },
     {
       "id": "00-empty",
       "seconds": 3.5,
-      "title": "First use: start on a form",
+      "title": "Start with a blank form",
       "stageDark": true,
       "label": "CURRENT EXTENSION · BROWSER TEST",
       "file": "media/00-empty.png",
@@ -85,7 +75,10 @@
         }
       ],
       "voiceStart": 0.22,
-      "voice": "I start with an empty sidebar."
+      "voice": "Let's start with a blank form.",
+      "captions": [
+        "Let's start with a blank form."
+      ]
     },
     {
       "id": "04-manual",
@@ -183,7 +176,10 @@
         }
       ],
       "voiceStart": 0.22,
-      "voice": "I've added four more details. PaperBridge matches all five using local rules."
+      "voice": "With more details saved, PaperBridge finds five matches using local rules.",
+      "captions": [
+        "With more details saved, PaperBridge\nfinds five matches using local rules."
+      ]
     },
     {
       "id": "08-field-source",
@@ -524,7 +520,7 @@
       "label": "CHROME · LIVE WINDOW",
       "stageDark": true,
       "file": "media/chrome-live-field-to-result.mp4",
-      "stageHeight": 544,
+      "stageHeight": 532,
       "clipStart": 17.5,
       "clipSeconds": 5.25,
       "seconds": 5.25,
@@ -561,7 +557,7 @@
       "clipSeconds": 4,
       "seconds": 4.5,
       "voiceStart": 0.2,
-      "voice": "Now I can decide how to answer the form.",
+      "voice": "I can use this explanation to check my school's rules.",
       "highlights": [
         {
           "label": "Start of the answer",
@@ -579,7 +575,7 @@
         }
       ],
       "captions": [
-        "Now I can decide how to answer the form."
+        "I can use this explanation to\ncheck my school's rules."
       ]
     },
     {
@@ -592,38 +588,38 @@
       "clipStart": 0.0,
       "clipSeconds": 6.25,
       "seconds": 6.5,
-      "voice": "This form asks for my name in a different way. The first check finds my email.",
+      "voice": "On this form, only my saved email matches. The name is still missing.",
       "voiceStart": 0.22,
       "captions": [
-        "This form asks for my name\nin a different way.",
-        "The first check finds my email."
+        "On this form, only my saved email matches.",
+        "The name is still missing."
       ],
       "highlights": [
         {
-          "label": "Empty certificate name",
-          "time": [
-            0.1,
-            2.9
-          ],
-          "box": [
-            334,
-            350,
-            704,
-            103
-          ],
-          "stroke": 7
-        },
-        {
           "label": "Email is the only suggestion",
           "time": [
-            2.95,
-            5.25
+            0.18,
+            3.98
           ],
           "box": [
             1398,
             397,
             382,
             80
+          ],
+          "stroke": 7
+        },
+        {
+          "label": "Empty certificate name",
+          "time": [
+            4.01,
+            5.25
+          ],
+          "box": [
+            334,
+            350,
+            704,
+            103
           ],
           "stroke": 7
         },
@@ -851,7 +847,7 @@
           "label": "Fill this page",
           "time": [
             0.25,
-            1.72
+            1.3
           ],
           "box": [
             1398,
@@ -898,6 +894,18 @@
           26,
           "0xffffff"
         ]
+      ],
+      "timedCaptions": [
+        [
+          0.22,
+          1.43,
+          "I click Fill."
+        ],
+        [
+          2.22,
+          6.003875,
+          "PaperBridge checks that both values\nmade it into the form."
+        ]
       ]
     },
     {
@@ -905,13 +913,14 @@
       "motion": "data-paths",
       "seconds": 23.75,
       "voiceStart": 0.2,
-      "voice": "Firebase AI Logic runs both workflows, and App Check verifies the app. For private matching, the browser uses field labels and saved details to suggest a match on this device. For public lookup, Gemini receives the question I reviewed. My saved details and personal form values stay out of the cloud model request.",
+      "voice": "PaperBridge uses Firebase AI Logic for both model calls. Firebase App Check verifies the app. For private matching, Chrome uses field labels and saved details to suggest a match on this device. For public lookup, Gemini receives the question I approved. My saved details and form values stay out of that cloud request.",
       "captions": [
-        "Firebase AI Logic runs both workflows,\nand App Check verifies the app.",
-        "For private matching, the browser uses\nfield labels and saved details",
+        "PaperBridge uses Firebase AI Logic\nfor both model calls.",
+        "Firebase App Check verifies the app.",
+        "For private matching, Chrome uses\nfield labels and saved details",
         "to suggest a match on this device.",
-        "For public lookup, Gemini receives\nthe question I reviewed.",
-        "My saved details and personal form values\nstay out of the cloud model request."
+        "For public lookup, Gemini receives\nthe question I approved.",
+        "My saved details and form values\nstay out of that cloud request."
       ]
     },
     {
