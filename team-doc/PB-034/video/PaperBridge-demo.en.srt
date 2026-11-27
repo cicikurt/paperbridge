@@ -1,178 +1,157 @@
 1
-00:00:00,200 --> 00:00:01,641
+00:00:00,200 --> 00:00:01,775
 Meet PaperBridge.
 
 2
-00:00:01,641 --> 00:00:07,573
-Fill web forms and supported PDFs
-with details you've already checked.
+00:00:01,775 --> 00:00:07,334
+You can reuse the details you keep typing into school forms.
 
 3
 00:00:08,180 --> 00:00:10,628
 In Chrome, it opens beside the form.
 
 4
-00:00:11,470 --> 00:00:13,862
-Let's start with a blank form.
-
-5
-00:00:14,970 --> 00:00:17,845
+00:00:11,470 --> 00:00:14,345
 I'll save a name I can use again.
 
-6
-00:00:19,470 --> 00:00:22,325
+5
+00:00:15,970 --> 00:00:18,825
 Here I can see that I added it myself.
 
+6
+00:00:20,220 --> 00:00:23,521
+Only the saved email matches so far.
+
 7
-00:00:23,720 --> 00:00:26,485
-I've saved a few more details.
+00:00:23,521 --> 00:00:26,089
+The name box is still empty.
 
 8
-00:00:26,485 --> 00:00:29,896
-The built-in rules find five matches.
+00:00:27,350 --> 00:00:30,557
+I'll ask Chrome to look for
+a match on this computer.
 
 9
-00:00:30,220 --> 00:00:33,262
-I can check the source for each
-suggestion.
+00:00:32,870 --> 00:00:36,861
+There it is. Chrome found the name I saved.
 
 10
-00:00:35,050 --> 00:00:38,190
-I'll let the site read these,
-then hit Fill.
+00:00:37,760 --> 00:00:40,024
+That's the name I entered earlier.
 
 11
-00:00:39,220 --> 00:00:43,261
-All five are in. PaperBridge checks each one.
+00:00:41,720 --> 00:00:45,751
+These look right. I'll let the site read both.
 
 12
-00:00:43,970 --> 00:00:46,094
-I'll change the name right here.
+00:00:46,220 --> 00:00:47,430
+I'll hit Fill.
 
 13
-00:00:47,220 --> 00:00:50,810
-Undo clears the other four
-and keeps the name I changed.
+00:00:48,220 --> 00:00:52,635
+Both values are in.
+PaperBridge confirms it here.
 
 14
-00:00:51,700 --> 00:00:54,770
-This form asks for my current status.
+00:00:52,950 --> 00:00:55,350
+I'm using a separate Chrome build.
 
 15
-00:00:54,770 --> 00:00:56,844
-What does that mean here?
+00:00:56,300 --> 00:00:58,964
+What does Current status mean here?
 
 16
-00:00:58,950 --> 00:01:01,522
+00:01:00,200 --> 00:01:02,772
 Here's what Gemini will see.
 
 17
-00:01:01,522 --> 00:01:04,369
+00:01:02,772 --> 00:01:05,619
 I can read it before I send it.
 
 18
-00:01:05,200 --> 00:01:07,461
+00:01:06,450 --> 00:01:08,711
 That question goes to Gemini.
 
 19
-00:01:09,700 --> 00:01:14,285
+00:01:10,950 --> 00:01:15,535
 Gemini explains what schools usually
 mean by enrollment status.
 
 20
-00:01:14,700 --> 00:01:17,921
+00:01:15,950 --> 00:01:19,171
 I can use that to check my school's rules.
 
 21
-00:01:19,220 --> 00:01:22,521
-Only the saved email matches so far.
+00:01:20,450 --> 00:01:24,296
+Both calls use Firebase AI Logic
+with App Check.
 
 22
-00:01:22,521 --> 00:01:25,089
-The name box is still empty.
+00:01:24,570 --> 00:01:28,880
+Chrome reads the field label
+and suggests a saved detail.
 
 23
-00:01:26,350 --> 00:01:29,557
-I'll ask Chrome to look for
-a match on this computer.
+00:01:29,370 --> 00:01:31,793
+I decide what to share with the site.
 
 24
-00:01:31,870 --> 00:01:35,861
-There it is. Chrome found the name I saved.
+00:01:33,450 --> 00:01:36,656
+Gemini gets the public question I approved.
 
 25
-00:01:36,760 --> 00:01:39,024
-That's the name I entered earlier.
-
-26
-00:01:40,720 --> 00:01:44,751
-These look right. I'll let the site read both.
-
-27
-00:01:45,220 --> 00:01:46,430
-I'll hit Fill.
-
-28
-00:01:47,220 --> 00:01:51,635
-Both values are in.
-PaperBridge confirms it here.
-
-29
-00:01:51,950 --> 00:01:57,808
-Both model calls use Firebase AI Logic.
-App Check verifies the app.
-
-30
-00:01:57,808 --> 00:02:03,840
-On my computer, Chrome matches
-form labels to the details I've saved.
-
-31
-00:02:03,840 --> 00:02:09,610
-When I send a public question, Gemini
-gets the text I've approved.
-
-32
-00:02:09,610 --> 00:02:14,681
-My saved details and form values
+00:01:37,920 --> 00:01:42,302
+My saved details and form answers
 stay out of that request.
 
-33
-00:02:15,720 --> 00:02:17,963
-I'm offline on Android.
+26
+00:01:42,720 --> 00:01:44,844
+I'll change the name right here.
 
-34
-00:02:17,963 --> 00:02:21,766
-I can still type in a name and save it.
+27
+00:01:45,970 --> 00:01:48,580
+Undo keeps the change I made myself.
 
-35
-00:02:23,130 --> 00:02:26,202
+28
+00:01:50,470 --> 00:01:53,108
+On Android, I can save a new detail
+
+29
+00:01:53,108 --> 00:01:54,767
+even when I'm offline.
+
+30
+00:01:57,880 --> 00:02:00,952
 The source says I added it by hand.
 
-36
-00:02:26,700 --> 00:02:29,855
+31
+00:02:01,450 --> 00:02:04,605
 On the iPad, I've got a volunteer handout.
 
-37
-00:02:30,330 --> 00:02:32,912
+32
+00:02:05,080 --> 00:02:07,662
 I'll check the times and equipment.
 
-38
-00:02:33,830 --> 00:02:35,405
+33
+00:02:08,580 --> 00:02:10,155
 I'll keep those two.
 
-39
-00:02:36,370 --> 00:02:39,888
+34
+00:02:11,120 --> 00:02:14,638
 I'll change my availability to Sunday mornings.
 
-40
-00:02:40,550 --> 00:02:42,050
+35
+00:02:15,300 --> 00:02:16,800
 I'll save it here.
 
-41
-00:02:42,050 --> 00:02:45,127
+36
+00:02:16,800 --> 00:02:19,877
 I can still go back and check the source.
 
-42
-00:02:45,970 --> 00:02:49,116
-Next time, I can reuse what I've already checked.
+37
+00:02:20,720 --> 00:02:23,491
+The next time a form asks for a detail
+
+38
+00:02:23,491 --> 00:02:26,700
+you've already checked, it's ready to reuse.

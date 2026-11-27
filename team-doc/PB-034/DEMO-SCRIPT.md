@@ -1,44 +1,39 @@
 # PaperBridge demo script
 
-## November 27 demonstration · 2:51
+## November 27 submission cut · 2:27
 
-The animated opening introduces PaperBridge and its purpose, then cuts to a native Chrome window and side panel. The demo shows first use, a live Chrome public lookup, and an on-device match followed by approval and verified filling. Two Chrome test builds were used. The first-run rule-based walkthrough is labeled as a browser test. Companion clips show manual offline saving on Android and document review and editing in the iPad Web App. [Watch the demo](video/PaperBridge-demo.mp4) · [English captions](video/PaperBridge-demo.en.srt) · [Judge testing](JUDGE-TESTING.md)
+The opening introduces PaperBridge for people re-entering details on school forms. The demo opens a native Chrome side panel, shows a first-use example, then runs the private match and public lookup in separate Chrome test builds. Android and iPadOS show offline manual entry and reviewing a saved edit against its source. [Watch the demo](video/PaperBridge-demo.mp4) · [English captions](video/PaperBridge-demo.en.srt) · [Judge testing](JUDGE-TESTING.md)
 
 | Time | Scene | English narration |
 | --- | --- | --- |
-| 0:00–0:08 | Meet PaperBridge | Meet PaperBridge. Fill web forms and supported PDFs with details you've already checked. |
-| 0:08–0:11.25 | PaperBridge in a native Chrome window | In Chrome, it opens beside the form. |
-| 0:11.25–0:14.75 | Start with a blank form | Let's start with a blank form. |
-| 0:14.75–0:19.25 | Save your first detail | I'll save a name I can use again. |
-| 0:19.25–0:23.50 | See where a detail came from | Here I can see that I added it myself. |
-| 0:23.50–0:30 | Review suggested values | I've saved a few more details. The built-in rules find five matches. |
-| 0:30–0:33.75 | Check a suggestion’s source | I can check the source for each suggestion. |
-| 0:33.75–0:39 | Approve before filling | I'll let the site read these, then hit Fill. |
-| 0:39–0:43.75 | Read the filled values back | All five are in. PaperBridge checks each one. |
-| 0:43.75–0:47 | Edit a filled value | I'll change the name right here. |
-| 0:47–0:51.50 | Undo without losing later edits | Undo clears the other four and keeps the name I changed. |
-| 0:51.50–0:58.75 | Open a question from the form | This form asks for my current status. What does that mean here? |
-| 0:58.75–1:05 | Check what will be sent | Here's what Gemini will see. I can read it before I send it. |
-| 1:05–1:09.25 | Send the public question | That question goes to Gemini. |
-| 1:09.25–1:14.50 | Receive a live answer | Gemini explains what schools usually mean by enrollment status. |
-| 1:14.50–1:19 | Read the answer | I can use that to check my school's rules. |
-| 1:19–1:25.50 | Check a second form | Only the saved email matches so far. The name box is still empty. |
-| 1:25.50–1:30.75 | Ask for an on-device match | I'll ask Chrome to look for a match on this computer. |
-| 1:30.75–1:36 | The model suggests the saved name | There it is. Chrome found the name I saved. |
-| 1:36–1:40.50 | Check where the name came from | That's the name I entered earlier. |
-| 1:40.50–1:45 | Approve what the site can read | These look right. I'll let the site read both. |
-| 1:45–1:51.75 | Fill and verify both values | I'll hit Fill. Both values are in. PaperBridge confirms it here. |
-| 1:51.75–2:15.50 | Firebase AI Logic data paths | Both model calls use Firebase AI Logic. App Check verifies the app. On my computer, Chrome matches form labels to the details I've saved. When I send a public question, Gemini gets the text I've approved. My saved details and form values stay out of that request. |
-| 2:15.50–2:22.75 | Save an entry offline | I'm offline on Android. I can still type in a name and save it. |
-| 2:22.75–2:26.50 | Check where the entry came from | The source says I added it by hand. |
-| 2:26.50–2:30.25 | Switch to the iPad Web App | On the iPad, I've got a volunteer handout. |
-| 2:30.25–2:33.75 | Review the source on iPad | I'll check the times and equipment. |
-| 2:33.75–2:36.25 | Save only the details you select | I'll keep those two. |
-| 2:36.25–2:40.25 | Change the saved availability to Sunday mornings | I'll change my availability to Sunday mornings. |
-| 2:40.25–2:45.75 | Save the edit and highlight the source excerpt and filename | I'll save it here. I can still go back and check the source. |
-| 2:45.75–2:51 | PaperBridge | Next time, I can reuse what I've already checked. |
+| 0:00–0:08 | Meet PaperBridge | Meet PaperBridge. You can reuse the details you keep typing into school forms. |
+| 0:08–0:11.25 | PaperBridge in Chrome | In Chrome, it opens beside the form. |
+| 0:11.25–0:15.75 | Save your first detail | I'll save a name I can use again. |
+| 0:15.75–0:20 | See where a detail came from | Here I can see that I added it myself. |
+| 0:20–0:26.50 | Start with the certificate form | Only the saved email matches so far. The name box is still empty. |
+| 0:26.50–0:31.75 | Ask for an on-device match | I'll ask Chrome to look for a match on this computer. |
+| 0:31.75–0:37 | The model suggests the saved name | There it is. Chrome found the name I saved. |
+| 0:37–0:41.50 | Check where the name came from | That's the name I entered earlier. |
+| 0:41.50–0:46 | Approve what the site can read | These look right. I'll let the site read both. |
+| 0:46–0:52.75 | Fill and verify both values | I'll hit Fill. Both values are in. PaperBridge confirms it here. |
+| 0:52.75–1:00 | Open a question from the form | I'm using a separate Chrome build. What does Current status mean here? |
+| 1:00–1:06.25 | Check what will be sent | Here's what Gemini will see. I can read it before I send it. |
+| 1:06.25–1:10.50 | Send the public question | That question goes to Gemini. |
+| 1:10.50–1:15.75 | Receive a live answer | Gemini explains what schools usually mean by enrollment status. |
+| 1:15.75–1:20.25 | Read the answer | I can use that to check my school's rules. |
+| 1:20.25–1:42.50 | The on-device and cloud paths through Firebase AI Logic | Both calls use Firebase AI Logic with App Check. Chrome reads the field label and suggests a saved detail. I decide what to share with the site. Gemini gets the public question I approved. My saved details and form answers stay out of that request. |
+| 1:42.50–1:45.75 | Edit a filled value | I'll change the name right here. |
+| 1:45.75–1:50.25 | Undo without losing later edits | Undo keeps the change I made myself. |
+| 1:50.25–1:57.50 | Save an entry offline | On Android, I can save a new detail even when I'm offline. |
+| 1:57.50–2:01.25 | Check where the entry came from | The source says I added it by hand. |
+| 2:01.25–2:05 | Switch to the iPadOS Web App | On the iPad, I've got a volunteer handout. |
+| 2:05–2:08.50 | Review the source on iPad | I'll check the times and equipment. |
+| 2:08.50–2:11 | Save only the details you select | I'll keep those two. |
+| 2:11–2:15 | Correct a saved detail | I'll change my availability to Sunday mornings. |
+| 2:15–2:20.50 | Correct a saved detail | I'll save it here. I can still go back and check the source. |
+| 2:20.50–2:27 | PaperBridge | The next time a form asks for a detail you've already checked, it's ready to reuse. |
 
-The edit shortens the Chrome model wait. The matched name appears after the on-device result, while approval and writing remain visible in their original order.
+The on-device inference wait is shortened. The certificate name appears before approval and filling. The separate public lookup shows the exact prompt before the user sends it.
 
 ## Earlier multi-platform rehearsal plan
 

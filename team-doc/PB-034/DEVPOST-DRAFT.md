@@ -14,7 +14,7 @@ The Chrome on-device test build asks the browser model to match an ambiguous fie
 
 ## How to try it
 
-The demo shows first use and rule-based filling, a live public answer from Chrome, and a live on-device match that the user reviews before filling. Use the offline package and fictional sample form for the basic workflow, then follow the AI build setup to test both model paths. Chrome model availability depends on the device, and the public lookup uses a test project configured by the team. [Watch the demo](video/PaperBridge-demo.mp4) · [Chrome test instructions](JUDGE-TESTING.md) · [Release checks](VIDEO-HANDOFF.md)
+The demo shows a first-use example, an on-device match the user reviews before filling, and a live public answer in a separate Chrome test build. Use the offline package and fictional sample form for the basic workflow, then follow the AI build setup to test both model paths. Chrome model availability depends on the device, and the public lookup uses a test project configured by the team. [Watch the demo](video/PaperBridge-demo.mp4) · [Chrome test instructions](JUDGE-TESTING.md) · [Release checks](VIDEO-HANDOFF.md)
 
 ## Scope
 
