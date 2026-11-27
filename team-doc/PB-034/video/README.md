@@ -4,7 +4,7 @@ Watch the [2:30 PaperBridge demo](PaperBridge-demo.mp4) or download the [English
 
 | Time | What to watch |
 | --- | --- |
-| 0:00 | The animated introduction explains how PaperBridge helps with recurring school forms. At 0:08, the native Chrome window introduces Firebase AI Logic and the side panel. |
+| 0:00 | The animated introduction explains how PaperBridge helps reuse checked details across different web forms. At 0:08, a school-form example in the native Chrome window introduces Firebase AI Logic and the side panel. |
 | 0:20 | The certificate check finds an email. The Chrome model adds the saved name. The user opens its source, approves the fill and sees both values verified. |
 | 0:52.75 | In a separate Chrome test build, the unanswered status field opens a preselected public question. The full Chrome window shows the question, send action and Gemini response. |
 | 1:20.25 | Both builds use Firebase AI Logic with App Check. Personal details are matched in Chrome on the device. The cloud model receives the approved public question, with saved details and form answers excluded. |

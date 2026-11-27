@@ -1,10 +1,11 @@
 1
-00:00:00,200 --> 00:00:01,775
+00:00:00,200 --> 00:00:01,521
 Meet PaperBridge.
 
 2
-00:00:01,775 --> 00:00:07,334
-You can reuse the details you keep typing into school forms.
+00:00:01,521 --> 00:00:07,504
+It helps you reuse details you’ve already checked
+across different web forms.
 
 3
 00:00:08,180 --> 00:00:10,628
