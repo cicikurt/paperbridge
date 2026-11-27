@@ -82,25 +82,25 @@ mean by enrollment status.
 I can use that to check my school's rules.
 
 21
-00:01:20,450 --> 00:01:24,296
+00:01:20,450 --> 00:01:24,294
 Both calls use Firebase AI Logic
 with App Check.
 
 22
-00:01:24,570 --> 00:01:28,880
-Chrome reads the field label
-and suggests a saved detail.
+00:01:24,500 --> 00:01:27,830
+Chrome matches my personal details
+on this device.
 
 23
-00:01:29,370 --> 00:01:31,793
-I decide what to share with the site.
+00:01:29,190 --> 00:01:32,890
+It uses the field label and the details I saved.
 
 24
-00:01:33,450 --> 00:01:36,656
-Gemini gets the public question I approved.
+00:01:33,450 --> 00:01:36,995
+Gemini gets only the public question I approve.
 
 25
-00:01:37,920 --> 00:01:42,302
+00:01:37,720 --> 00:01:41,951
 My saved details and form answers
 stay out of that request.
 
@@ -149,9 +149,13 @@ I'll save it here.
 I can still go back and check the source.
 
 37
-00:02:20,720 --> 00:02:23,491
-The next time a form asks for a detail
+00:02:21,020 --> 00:02:22,552
+That's PaperBridge.
 
 38
-00:02:23,491 --> 00:02:26,700
-you've already checked, it's ready to reuse.
+00:02:22,580 --> 00:02:25,368
+Try the sample form in Chrome.
+
+39
+00:02:26,340 --> 00:02:27,785
+Thanks for watching.

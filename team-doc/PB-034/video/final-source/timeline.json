@@ -196,7 +196,7 @@
     },
     {
       "id": "local-run",
-      "title": "Ask for an on-device match",
+      "title": "Match personal details on this device",
       "label": "CHROME  ·  ON-DEVICE TEST BUILD",
       "stageDark": true,
       "stageHeight": 536,
@@ -543,7 +543,7 @@
     },
     {
       "id": "native-review",
-      "title": "Check what will be sent",
+      "title": "Review the public question before sending",
       "label": "CHROME  ·  PUBLIC LOOKUP TEST BUILD",
       "stageDark": true,
       "file": "media/chrome-live-field-to-result.mp4",
@@ -689,38 +689,38 @@
       "motion": "data-paths",
       "seconds": 22.25,
       "voiceStart": 0.2,
-      "voice": "Both calls use Firebase AI Logic with App Check. Chrome reads the field label and suggests a saved detail. I decide what to share with the site. Gemini gets the public question I approved. My saved details and form answers stay out of that request.",
+      "voice": "Both calls use Firebase AI Logic with App Check. Chrome matches my personal details on this device. It uses the field label and the details I saved. Gemini gets only the public question I approve. My saved details and form answers stay out of that request.",
       "captions": [
         "Both calls use Firebase AI Logic\nwith App Check.",
-        "Chrome reads the field label\nand suggests a saved detail.",
-        "I decide what to share with the site.",
-        "Gemini gets the public question I approved.",
+        "Chrome matches my personal details\non this device.",
+        "It uses the field label and the details I saved.",
+        "Gemini gets only the public question I approve.",
         "My saved details and form answers\nstay out of that request."
       ],
       "timedCaptions": [
         [
           0.2,
-          4.046,
+          4.044,
           "Both calls use Firebase AI Logic\nwith App Check."
         ],
         [
-          4.32,
-          8.63,
-          "Chrome reads the field label\nand suggests a saved detail."
+          4.25,
+          7.58,
+          "Chrome matches my personal details\non this device."
         ],
         [
-          9.12,
-          11.543,
-          "I decide what to share with the site."
+          8.94,
+          12.64,
+          "It uses the field label and the details I saved."
         ],
         [
           13.2,
-          16.406,
-          "Gemini gets the public question I approved."
+          16.745,
+          "Gemini gets only the public question I approve."
         ],
         [
-          17.67,
-          22.052,
+          17.47,
+          21.701,
           "My saved details and form answers\nstay out of that request."
         ]
       ]
@@ -1012,18 +1012,18 @@
     {
       "id": "ipad-keep-original",
       "seconds": 5.5,
-      "title": "Correct a saved detail",
+      "title": "Save and check the original source",
       "stageDark": true,
       "label": "IPADOS  ·  WEB APP PREVIEW",
-      "file": "media/ipad-edit-and-save.mp4",
+      "file": "media/ipad-save-and-source.mp4",
       "stageHeight": 531,
-      "clipSeconds": 3,
+      "clipSeconds": 5.5,
       "highlights": [
         {
           "label": "Save changes",
           "time": [
             0.1,
-            1.7
+            1.58
           ],
           "box": [
             173,
@@ -1036,7 +1036,7 @@
         {
           "label": "Source excerpt and file",
           "time": [
-            1.73,
+            1.68,
             4.877
           ],
           "box": [
@@ -1049,7 +1049,7 @@
         }
       ],
       "voiceStart": 0.3,
-      "clipStart": 4,
+      "clipStart": 0,
       "captions": [
         "I'll save it here.",
         "I can still go back and check the source."
@@ -1070,16 +1070,36 @@
     },
     {
       "id": "closing",
-      "seconds": 6.5,
+      "seconds": 9.5,
       "title": "PaperBridge",
       "stageDark": true,
       "motion": "closing",
-      "voiceStart": 0.22,
+      "voiceStart": 0.52,
       "highlights": [],
-      "voice": "The next time a form asks for a detail you've already checked, it's ready to reuse.",
+      "voice": "That's PaperBridge. Try the sample form in Chrome. Thanks for watching.",
       "captions": [
-        "The next time a form asks for a detail",
-        "you've already checked, it's ready to reuse."
+        "That's PaperBridge.",
+        "Try the sample form in Chrome.",
+        "Thanks for watching."
+      ],
+      "note": "See the Chrome testing guide",
+      "fadeOut": 0.6,
+      "timedCaptions": [
+        [
+          0.52,
+          2.052,
+          "That's PaperBridge."
+        ],
+        [
+          2.08,
+          4.868,
+          "Try the sample form in Chrome."
+        ],
+        [
+          5.84,
+          7.285,
+          "Thanks for watching."
+        ]
       ]
     }
   ]

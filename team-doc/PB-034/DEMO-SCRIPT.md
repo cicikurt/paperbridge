@@ -1,6 +1,6 @@
 # PaperBridge demo script
 
-## November 27 submission cut · 2:27
+## November 27 submission cut · 2:30
 
 The opening introduces PaperBridge for people re-entering details on school forms. The demo opens a native Chrome side panel, shows a first-use example, then runs the private match and public lookup in separate Chrome test builds. Android and iPadOS show offline manual entry and reviewing a saved edit against its source. [Watch the demo](video/PaperBridge-demo.mp4) · [English captions](video/PaperBridge-demo.en.srt) · [Judge testing](JUDGE-TESTING.md)
 
@@ -11,17 +11,17 @@ The opening introduces PaperBridge for people re-entering details on school form
 | 0:11.25–0:15.75 | Save your first detail | I'll save a name I can use again. |
 | 0:15.75–0:20 | See where a detail came from | Here I can see that I added it myself. |
 | 0:20–0:26.50 | Start with the certificate form | Only the saved email matches so far. The name box is still empty. |
-| 0:26.50–0:31.75 | Ask for an on-device match | I'll ask Chrome to look for a match on this computer. |
+| 0:26.50–0:31.75 | Match personal details on this device | I'll ask Chrome to look for a match on this computer. |
 | 0:31.75–0:37 | The model suggests the saved name | There it is. Chrome found the name I saved. |
 | 0:37–0:41.50 | Check where the name came from | That's the name I entered earlier. |
 | 0:41.50–0:46 | Approve what the site can read | These look right. I'll let the site read both. |
 | 0:46–0:52.75 | Fill and verify both values | I'll hit Fill. Both values are in. PaperBridge confirms it here. |
 | 0:52.75–1:00 | Open a question from the form | I'm using a separate Chrome build. What does Current status mean here? |
-| 1:00–1:06.25 | Check what will be sent | Here's what Gemini will see. I can read it before I send it. |
+| 1:00–1:06.25 | Review the public question before sending | Here's what Gemini will see. I can read it before I send it. |
 | 1:06.25–1:10.50 | Send the public question | That question goes to Gemini. |
 | 1:10.50–1:15.75 | Receive a live answer | Gemini explains what schools usually mean by enrollment status. |
 | 1:15.75–1:20.25 | Read the answer | I can use that to check my school's rules. |
-| 1:20.25–1:42.50 | The on-device and cloud paths through Firebase AI Logic | Both calls use Firebase AI Logic with App Check. Chrome reads the field label and suggests a saved detail. I decide what to share with the site. Gemini gets the public question I approved. My saved details and form answers stay out of that request. |
+| 1:20.25–1:42.50 | On-device matching and public lookup through Firebase AI Logic | Both calls use Firebase AI Logic with App Check. Chrome matches my personal details on this device. It uses the field label and the details I saved. Gemini gets only the public question I approve. My saved details and form answers stay out of that request. |
 | 1:42.50–1:45.75 | Edit a filled value | I'll change the name right here. |
 | 1:45.75–1:50.25 | Undo without losing later edits | Undo keeps the change I made myself. |
 | 1:50.25–1:57.50 | Save an entry offline | On Android, I can save a new detail even when I'm offline. |
@@ -30,10 +30,10 @@ The opening introduces PaperBridge for people re-entering details on school form
 | 2:05–2:08.50 | Review the source on iPad | I'll check the times and equipment. |
 | 2:08.50–2:11 | Save only the details you select | I'll keep those two. |
 | 2:11–2:15 | Correct a saved detail | I'll change my availability to Sunday mornings. |
-| 2:15–2:20.50 | Correct a saved detail | I'll save it here. I can still go back and check the source. |
-| 2:20.50–2:27 | PaperBridge | The next time a form asks for a detail you've already checked, it's ready to reuse. |
+| 2:15–2:20.50 | Save and check the original source | I'll save it here. I can still go back and check the source. |
+| 2:20.50–2:30 | PaperBridge end card | That's PaperBridge. Try the sample form in Chrome. Thanks for watching. |
 
-The on-device inference wait is shortened. The certificate name appears before approval and filling. The separate public lookup shows the exact prompt before the user sends it.
+The on-device inference wait is shortened. The certificate name appears before approval and filling. The separate public lookup shows the exact prompt before the user sends it. The iPad recording runs through the entire source-check line and pauses before the end card.
 
 ## Earlier multi-platform rehearsal plan
 
