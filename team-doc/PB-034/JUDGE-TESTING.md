@@ -7,8 +7,8 @@ The November 27 video shows separate Chrome test builds for private on-device ma
 1. Extract the complete offline release folder. Open a terminal in it with Node.js 24 available. Run `node verify-package.mjs .` and then `node serve-demo.mjs`.
 2. In a fresh Chrome profile, open `chrome://extensions`, enable **Developer mode** and **Load unpacked**, and select the package's `extension/` folder.
 3. Open **http://127.0.0.1:5173/**. Use the PaperBridge icon on that tab to grant access and open the sidebar.
-4. In **Memory → Synthetic demonstration data**, click **Load synthetic demo facts**. In **Task**, click **Scan current page**. Expect five suggestions and an empty Current status.
-5. Review the values and their sources. Approve disclosure and click **Fill approved fields**. Confirm the read-back message. Change the name on the site to a different fictional value, then click **Undo last fill**. The changed name stays and fields that still contained PaperBridge's values are cleared.
+4. In **Saved info → Manage saved info → Practice data**, click **Load synthetic demo facts**. Open **Fill** and click **Check this page**. Expect five suggestions and an empty Current status.
+5. Review the values and their sources. Approve disclosure and click **Fill this page**. Confirm the read-back message. Change the name on the site to a different fictional value, then click **Undo last fill**. The changed name stays and fields that still contained PaperBridge's values are cleared.
 
 The package's README contains the full supported-platform and input notes. This path needs Chrome and Node.js. It can run without a Gemini download or Firebase account.
 
@@ -32,7 +32,7 @@ The package's README contains the full supported-platform and input notes. This 
 
 ## 4. Rehearse the campus payment recording
 
-Use the [campus payment script](DEMO-SCRIPT.md#recording-setup-and-alternate-takes) for the fixture server command and synthetic inputs. Open the server root in separate profiles for PB-005 and PB-007. With the three confirmed facts, the first scan should suggest the university and email. Local matching must add exactly the expected name before approving the three values. In the updated PB-007 build, open **Public lookup**, pick **Form W-9: Federal tax classification**, preview the fixed text and send once. Await **IN_CLOUD** before using the take. To rehearse the enrollment alternate, scan in the PB-007 profile and use **Application readiness → Look up current student status**.
+Use the [campus payment script](DEMO-SCRIPT.md#recording-setup-and-alternate-takes) for the fixture server command and synthetic inputs. Open the server root in separate profiles for PB-005 and PB-007. With the three confirmed facts, the first scan should suggest the university and email. Local matching must add exactly the expected name before approving the three values. In the updated PB-007 build, open **Public lookup**, pick **Form W-9: Federal tax classification**, preview the fixed text and send once. Await **IN_CLOUD** before using the take. Reproduce the enrollment query using the side-panel route in section 3.
 
 Use the Chrome-only take as the judging baseline. The Android PDF preview and the [iPad sample](fixtures/ipad-record.txt) are recording assets for companion clips. The new payment fixture keeps the W-9 field read-only and links to the IRS reference. The manifest and App Check setup for the actual judge build still require independent verification.
 

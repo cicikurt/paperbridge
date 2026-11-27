@@ -27,7 +27,7 @@ The renderer uses KittenTTS Luna narration supplied as WAV files. [Narration mod
 
 The [59-second Chrome review cut](PaperBridge-review.mp4) follows a campus job form from reuse and approval to an unfamiliar field. It includes original title animation, captured product UI, local English neural narration and [English subtitles](PaperBridge-review.en.srt). The [video handoff](../VIDEO-HANDOFF.md) identifies the missing footage and release checks. The [full submission script](../DEMO-SCRIPT.md) covers the longer cut.
 
-## Footage and evidence
+### Archived footage and evidence
 
 | Source | What the footage shows |
 | --- | --- |
@@ -36,9 +36,9 @@ The [59-second Chrome review cut](PaperBridge-review.mp4) follows a campus job f
 | `media/ipad-desktop.mp4` and `media/08.wav` | Optional archive from the earlier review. Desktop Chromium shows the experimental iPad Web App saving, editing and moving a record to Trash. |
 | `media/01.wav` through `media/07.wav` | Independent English narration stems, synthesized locally at 24 kHz with the Luna voice at 1.13 nominal speed. Approval and undo delivery were eased for clarity. Speech averages about 170 words per minute across the seven stems. [KittenTTS Nano 0.8 INT8 model and license](https://huggingface.co/KittenML/kitten-tts-nano-0.8-int8) |
 
-This cut is ready for editorial review. The final competition cut needs verified local inference and a real cloud response. Use the enrollment alternate in the [full script](../DEMO-SCRIPT.md) if it is easier to reproduce on the judge candidate. Add Android or physical iPad clips when their source, operation and result are available. Keep each companion build labeled. [Competition rules](https://firebasehybridaihackathon.devpost.com/rules)
+The 59-second rehearsal predates the verified Chrome model runs. Use the November 27 cut above for the successful on-device and cloud recordings. [Competition rules](https://firebasehybridaihackathon.devpost.com/rules)
 
-## Edit and render
+### Render the archived cut
 
 Edit the scene text, duration, crop and source offset in `timeline.json`. Replace a voice take by saving it as `media/<scene ID>.wav` and updating that scene's `voice` text. Timing is derived from the WAV length. Replace a capture via the scene's `file`, `clipStart` and `clipSeconds`. Each scene can be reordered as a unit.
 
@@ -51,7 +51,7 @@ python team-doc/PB-034/video/render.py
 
 The renderer outputs H.264/AAC MP4 with burned-in captions and a separate SRT. To use the FFmpeg and fonts of another editing machine, set `IMAGEIO_FFMPEG_EXE`, `PB_VIDEO_FONT` or `PB_VIDEO_BOLD_FONT` as needed. The Python renderer uses independently replaceable scene, media, narration and caption layers. [Remotion video and audio workflow reference](https://www.remotion.dev/docs/video-and-audio)
 
-## Replace narration and adjust highlights
+### Replace the archived narration and highlights
 
 `timeline.review-v2.json` adds the architecture scene and named highlights. `media/architecture.wav` is replaceable English reference narration generated with Microsoft Zira. To replace any line, replace that scene's WAV and update its `voice` text. Keep the take within the scene after `voiceStart`. The SRT is generated from the updated take and text.
 

@@ -60,7 +60,7 @@ Use English captions and fictional records. Target **under 3:00**, including the
 ## Cloud filming choice
 
 - **W-9 cut.** The catalogue now includes a fixed public explanation of line 3a in English and Chinese. It links to the [IRS Form W-9 reference](https://www.irs.gov/forms-pubs/about-form-w-9). The on-page classification is read-only. Before including this cut, rehearse the real PB-007 response with the intended App Check project. Show Google Search citations only if the take returns them and displays them.
-- **Enrollment alternate.** Use **Current status** at the loopback root. In the PB-007 profile, rescan and select **Application readiness → Look up current student status**. Preview **General student enrollment status** in English. Leave the status field empty after reviewing the answer.
+- **Enrollment query.** Use **Current status** on the sample school form. In the PB-007 profile, check the page and select **Needs your attention → Check a form requirement → Look up current student status**. Preview **General student enrollment status** in English. Leave the status field empty after reviewing the answer.
 - Keep the explanation general. The cloud lookup sends the approved public question and leaves the viewer to decide how to answer the form.
 
 ## Recording setup and alternate takes
