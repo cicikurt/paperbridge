@@ -5,31 +5,31 @@
   "scenes": [
     {
       "id": "opening",
-      "seconds": 11.25,
+      "seconds": 8,
       "title": "PaperBridge",
       "stageDark": true,
-      "label": "CHROME EXTENSION",
-      "voiceStart": 0.22,
+      "label": "Reuse the details you’ve checked.",
+      "motion": "launch-title",
+      "voiceStart": 0.2,
+      "voice": "Meet PaperBridge. Fill web forms and supported PDFs with details you've already checked.",
+      "captions": [
+        "Meet PaperBridge.",
+        "Fill web forms and supported PDFs\nwith details you've already checked."
+      ]
+    },
+    {
+      "id": "chrome-window",
+      "seconds": 3.25,
+      "title": "PaperBridge in Chrome",
+      "stageDark": true,
+      "label": "CHROME SIDE PANEL",
+      "voiceStart": 0.18,
       "highlights": [
-        {
-          "label": "Web form in Chrome",
-          "time": [
-            2.0,
-            5.0
-          ],
-          "box": [
-            285,
-            132,
-            802,
-            893
-          ],
-          "stroke": 7
-        },
         {
           "label": "Native PaperBridge side panel",
           "time": [
-            5.1,
-            10.95
+            0.34,
+            3.15
           ],
           "box": [
             1372,
@@ -40,13 +40,12 @@
           "stroke": 7
         }
       ],
-      "voice": "PaperBridge is a Chrome extension for reusing details across forms. You can check where each suggestion came from and approve what gets filled.",
+      "voice": "In Chrome, it opens beside the form.",
       "file": "media/chrome-intro-native.mp4",
-      "clipSeconds": 5.5,
+      "clipSeconds": 3.25,
       "stageHeight": 536,
       "captions": [
-        "PaperBridge is a Chrome extension\nfor reusing details across forms.",
-        "You can check where each suggestion\ncame from and approve what gets filled."
+        "In Chrome, it opens beside the form."
       ]
     },
     {
