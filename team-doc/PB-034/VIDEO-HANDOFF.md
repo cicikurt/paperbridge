@@ -1,6 +1,6 @@
 # PaperBridge 决赛视频接力
 
-**11 月 27 日成片为 2:51。** 两条 Chrome 实录通过复核。片中保留标签栏、地址栏和原生 PaperBridge 侧栏，新增段落从云端公开查询接到 F 盘端侧匹配。安卓使用英文离线录入画面，iPad 有独立 iPadOS 转场和真机编辑保存。 [成片](video/PaperBridge-demo.mp4) · [英文字幕](video/PaperBridge-demo.en.srt) · [逐镜脚本](DEMO-SCRIPT.md)
+**11 月 27 日投稿剪辑为 2:27。** 片中保留原生 Chrome 的标签栏、地址栏和 PaperBridge 侧栏，先看端侧匹配，再切到另一套 Chrome 测试构建的公开查询。两段实录后用具体数据说明 Firebase AI Logic 和 App Check。Android 展示英文离线录入，iPadOS 真机展示保存修改和回查来源。 [成片](video/PaperBridge-demo.mp4) · [英文字幕](video/PaperBridge-demo.en.srt) · [逐镜脚本](DEMO-SCRIPT.md)
 
 | 核对项 | 证据 |
 | --- | --- |
@@ -64,7 +64,7 @@
 
 - **评委安装。** 准备最终候选 SHA、可匿名下载的试装包或可访问的入口。找另一台机器或干净 Chrome 配置，从下载开始照说明走到扩展加载、样表扫描、授权写入、回读和撤销。离线包通过和两个 AI 构建通过分别记录。
 - **本机离线包预验收。** 我们从 `dee176e` 构建了离线包，核验了 54 个文件的校验和。独立 Chromium 自动化配置通过加载、五项回读、撤销和 PDF 入口检查，没有外网请求。测试端口用 5187 避开已运行的本机服务。最终评委仍需用实际下载包和正常 Chrome 工具栏流程独立试装。
-- **AI 与服务。** 用评委将拿到的构建复跑 PB-005 `ON_DEVICE` 和 PB-007 `IN_CLOUD`，确认 App Check 和测试项目在整个评审期可用。此次 W-9 演示在 App Check 收到 403，生成请求未发出。成功老片不能替代这次验收。
+- **AI 与服务。** 用评委将拿到的构建复跑 PB-005 `ON_DEVICE` 和 PB-007 `IN_CLOUD`，确认 App Check 和测试项目在整个评审期可用。旧 W-9 试录在 App Check 收到 403，生成请求未发出。现有成片展示了成功的在读状态解释。
 - **三条链接。** 公开可播放的 YouTube 最终片、匿名可访问并显示许可证的源码仓库、实际能开能用的评委试装入口。当前已确认 Git 内存在 `LICENSE`，匿名 GitHub API 返回 404。切换仓库可见性前应审查候选代码和历史。
 - **Devpost。** 把三条已验链接填入 [投稿草稿](DEVPOST-DRAFT.md)，选 Web（Chrome），核对团队成员、英文文案与实际画面，确认最终提交。视频不超过 3 分钟并带英文字幕。 [官方规则](https://firebasehybridaihackathon.devpost.com/rules)
 
@@ -73,4 +73,4 @@
 - 先排成一条 Chrome 故事线：重复填表 → 本机找人的资料 → 人来确认 → 给陌生术语查公开解释。保留成功所需的一次点击和结果，剪掉重复扫描、等待与重复静帧。Android、iPad 仅在有实际画面时附在片尾前。
 - 产品录屏在点击、候选出现、审批和结果处用干净直切。跨构建时换标识，旁白交代为何从私人资料切到公开问题。标题卡和尾卡可保留柔和位移。
 - 旁白先说明反复填表时如何复用已核对的资料，再进入付款样表。术语出现时自然转向公共查询。按钮文字交给画面，状态和限制用字幕点明。 [Chrome Autofill 产品介绍](https://blog.google/products-and-platforms/products/chrome/enhanced-autofill/) · [Wistia 视频脚本指南](https://wistia.com/blog/video-production)
-- [工程说明](video/README.md)列出素材、独立 WAV、字幕和渲染命令。更换成功录屏时同步修改 `video/timeline.json` 的旁白和对应 WAV。最后整片播放一遍，核对实际录屏、旁白、字幕和链接一致。
+- [工程说明](video/README.md)列出素材、独立 WAV、字幕和渲染命令。更换成功录屏时同步修改 `video/final-source/timeline.json` 的旁白和对应 WAV。最后整片播放一遍，核对实际录屏、旁白、字幕和链接一致。

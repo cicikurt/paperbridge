@@ -1,16 +1,18 @@
 # PaperBridge product demonstration
 
-Watch the [2:51 PaperBridge demo](PaperBridge-demo.mp4) or download the [English captions](PaperBridge-demo.en.srt).
+Watch the [2:27 PaperBridge demo](PaperBridge-demo.mp4) or download the [English captions](PaperBridge-demo.en.srt).
 
 | Time | What to watch |
 | --- | --- |
-| 0:00 | The animated PaperBridge introduction. At 0:08 the demo cuts to the native Chrome window, then shows first use, source review, permission, fill and undo. |
-| 0:51 | The unanswered status field leads to a preselected public question. The same native Chrome window shows the question, send action and fresh Gemini response. |
-| 1:19 | The first check on the certificate finds an email. The F drive Chrome model adds the saved name. The user opens its source, approves the fill and sees both values verified. |
-| 1:51 | Firebase AI Logic uses on-device matching for private form data and cloud inference for an approved public question. App Check verifies the app. |
-| 2:15 | Offline manual saving in an Android emulator, then an iPadOS Web App recording on a physical device. |
+| 0:00 | The animated introduction explains how PaperBridge helps with recurring school forms. At 0:08, the native Chrome window introduces Firebase AI Logic and the side panel. |
+| 0:20 | The certificate check finds an email. The Chrome model adds the saved name. The user opens its source, approves the fill and sees both values verified. |
+| 0:52.75 | In a separate Chrome test build, the unanswered status field opens a preselected public question. The full Chrome window shows the question, send action and Gemini response. |
+| 1:20.25 | Firebase AI Logic uses on-device matching for personal details and cloud inference for an approved public question. App Check is used in both builds. |
+| 1:42.50 | A rule-based example shows undo keeping the user's manual edit. |
+| 1:50.25 | Manual offline saving in the Android emulator. |
+| 2:01.25 | The iPadOS Web App saves an edit and shows the original source excerpt. |
 
-The two AI flows were recorded in separate Chrome test builds. The on-device run used Chrome's `v3Nano` component in an F drive profile. The preceding walkthrough shows deterministic matching using a test browser. [Evidence and release checks](../VIDEO-HANDOFF.md) · [Judge reproduction](../JUDGE-TESTING.md)
+The two AI flows were recorded in separate Chrome test builds. The on-device run used Chrome's `v3Nano` component in an F drive profile. The first-use and undo examples were captured in a browser test. [Evidence and release checks](../VIDEO-HANDOFF.md) · [Judge reproduction](../JUDGE-TESTING.md)
 
 ## Rebuild the November 27 cut
 
