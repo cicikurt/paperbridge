@@ -1,0 +1,1164 @@
+{
+  "width": 1280,
+  "height": 720,
+  "fps": 24,
+  "scenes": [
+    {
+      "id": "opening",
+      "seconds": 7.5,
+      "title": "PaperBridge",
+      "stageDark": true,
+      "label": "Reuse the details you’ve checked.",
+      "motion": "launch-title",
+      "voiceStart": 0.22,
+      "highlights": [],
+      "voice": "I fill out a lot of student forms. PaperBridge helps me reuse the details I've already checked."
+    },
+    {
+      "id": "chrome-window",
+      "seconds": 3.75,
+      "title": "PaperBridge in Chrome",
+      "stageDark": true,
+      "label": "CHROME WINDOW AND SIDEBAR",
+      "file": "media/chrome-window-form.png",
+      "stageHeight": 544,
+      "clipSeconds": 0.08,
+      "highlights": [
+        {
+          "label": "Chrome tabs and address bar",
+          "time": [
+            0.13,
+            1.02
+          ],
+          "box": [
+            5,
+            5,
+            1360,
+            92
+          ],
+          "stroke": 7
+        },
+        {
+          "label": "PaperBridge side panel",
+          "time": [
+            1.06,
+            3.55
+          ],
+          "box": [
+            1372,
+            105,
+            434,
+            966
+          ],
+          "stroke": 7
+        }
+      ],
+      "voiceStart": 0.22,
+      "voice": "PaperBridge opens in the Chrome side panel.",
+      "captions": [
+        "PaperBridge opens in the\nChrome side panel."
+      ]
+    },
+    {
+      "id": "00-empty",
+      "seconds": 3.5,
+      "title": "First use: start on a form",
+      "stageDark": true,
+      "label": "CURRENT EXTENSION · BROWSER TEST",
+      "file": "media/00-empty.png",
+      "stageHeight": 531,
+      "clipSeconds": 0.08,
+      "highlights": [
+        {
+          "label": "Check this page",
+          "time": [
+            0.3,
+            3.44
+          ],
+          "box": [
+            711,
+            256,
+            378,
+            56
+          ],
+          "stroke": 5
+        }
+      ],
+      "voiceStart": 0.22,
+      "voice": "I start with an empty sidebar."
+    },
+    {
+      "id": "04-manual",
+      "seconds": 4.5,
+      "title": "Save your first detail",
+      "stageDark": true,
+      "label": "CURRENT EXTENSION · BROWSER TEST",
+      "file": "media/04-manual.png",
+      "stageHeight": 531,
+      "clipSeconds": 0.08,
+      "highlights": [
+        {
+          "label": "Enter a name",
+          "time": [
+            0.3,
+            3.3
+          ],
+          "box": [
+            711,
+            284,
+            378,
+            56
+          ],
+          "stroke": 5
+        },
+        {
+          "label": "Save on this device",
+          "time": [
+            3.6,
+            4.44
+          ],
+          "box": [
+            711,
+            459,
+            378,
+            56
+          ],
+          "stroke": 5
+        }
+      ],
+      "voiceStart": 0.22,
+      "voice": "I enter a name by hand and save it for my next form."
+    },
+    {
+      "id": "06-saved-source",
+      "seconds": 4.25,
+      "title": "See where a detail came from",
+      "stageDark": true,
+      "label": "CURRENT EXTENSION · BROWSER TEST",
+      "file": "media/06-saved-source.png",
+      "stageHeight": 531,
+      "clipSeconds": 0.08,
+      "highlights": [
+        {
+          "label": "Entered and confirmed by you",
+          "time": [
+            0.3,
+            4.19
+          ],
+          "box": [
+            725,
+            286,
+            231,
+            28
+          ],
+          "stroke": 5
+        }
+      ],
+      "voiceStart": 0.22,
+      "voice": "The saved entry shows that I confirmed it myself."
+    },
+    {
+      "id": "07-proposals",
+      "seconds": 6.5,
+      "title": "Review suggested values",
+      "stageDark": true,
+      "label": "CURRENT EXTENSION · BROWSER TEST",
+      "file": "media/07-proposals.png",
+      "stageHeight": 531,
+      "clipSeconds": 0.08,
+      "highlights": [
+        {
+          "label": "Five suggestions",
+          "time": [
+            0.3,
+            6.44
+          ],
+          "box": [
+            711,
+            213,
+            378,
+            313
+          ],
+          "stroke": 5
+        }
+      ],
+      "voiceStart": 0.22,
+      "voice": "I've added four more details. PaperBridge matches all five using local rules."
+    },
+    {
+      "id": "08-field-source",
+      "seconds": 3.75,
+      "title": "Check a suggestion’s source",
+      "stageDark": true,
+      "label": "CURRENT EXTENSION · BROWSER TEST",
+      "file": "media/08-field-source.png",
+      "stageHeight": 531,
+      "clipSeconds": 0.08,
+      "highlights": [
+        {
+          "label": "Suggested value and source",
+          "time": [
+            0.25,
+            3.69
+          ],
+          "box": [
+            711,
+            174,
+            378,
+            108
+          ],
+          "stroke": 5
+        }
+      ],
+      "voiceStart": 0.22,
+      "voice": "I can check the source for each suggestion."
+    },
+    {
+      "id": "10-approved",
+      "seconds": 5.25,
+      "title": "Approve before filling",
+      "stageDark": true,
+      "label": "CURRENT EXTENSION · BROWSER TEST",
+      "file": "media/10-approved.png",
+      "stageHeight": 531,
+      "clipSeconds": 0.08,
+      "highlights": [
+        {
+          "label": "Permission for this page",
+          "time": [
+            0.25,
+            3.86
+          ],
+          "box": [
+            711,
+            595,
+            378,
+            54
+          ],
+          "stroke": 5
+        },
+        {
+          "label": "Fill this page",
+          "time": [
+            3.9,
+            5.18
+          ],
+          "box": [
+            711,
+            653,
+            378,
+            56
+          ],
+          "stroke": 5
+        }
+      ],
+      "voiceStart": 0.22,
+      "voice": "When I'm ready, I let this site read the values and fill the page."
+    },
+    {
+      "id": "11-filled",
+      "seconds": 4.75,
+      "title": "Read the filled values back",
+      "stageDark": true,
+      "label": "CURRENT EXTENSION · BROWSER TEST",
+      "file": "media/11-filled.png",
+      "stageHeight": 531,
+      "clipSeconds": 0.08,
+      "highlights": [
+        {
+          "label": "Five values written on the form",
+          "time": [
+            0.25,
+            3.15
+          ],
+          "box": [
+            33,
+            150,
+            610,
+            390
+          ],
+          "stroke": 5
+        },
+        {
+          "label": "Verified fill count",
+          "time": [
+            3.2,
+            4.69
+          ],
+          "box": [
+            711,
+            213,
+            378,
+            42
+          ],
+          "stroke": 5
+        }
+      ],
+      "voiceStart": 0.22,
+      "voice": "PaperBridge checks that all five values made it into the form."
+    },
+    {
+      "id": "12-manual-correction",
+      "seconds": 3.25,
+      "title": "Edit a filled value",
+      "stageDark": true,
+      "label": "CURRENT EXTENSION · BROWSER TEST",
+      "file": "media/12-manual-correction.png",
+      "stageHeight": 531,
+      "clipSeconds": 0.08,
+      "highlights": [
+        {
+          "label": "Name changed on the original page",
+          "time": [
+            0.25,
+            3.19
+          ],
+          "box": [
+            34,
+            151,
+            610,
+            56
+          ],
+          "stroke": 5
+        }
+      ],
+      "voiceStart": 0.22,
+      "voice": "I make one correction on the form."
+    },
+    {
+      "id": "13-undo",
+      "seconds": 4.5,
+      "title": "Undo without losing later edits",
+      "stageDark": true,
+      "label": "CURRENT EXTENSION · BROWSER TEST",
+      "file": "media/13-undo.png",
+      "stageHeight": 531,
+      "clipSeconds": 0.08,
+      "highlights": [
+        {
+          "label": "Undo result",
+          "time": [
+            0.25,
+            3.45
+          ],
+          "box": [
+            711,
+            213,
+            378,
+            72
+          ],
+          "stroke": 5
+        },
+        {
+          "label": "Later correction remains",
+          "time": [
+            3.5,
+            4.44
+          ],
+          "box": [
+            34,
+            151,
+            610,
+            56
+          ],
+          "stroke": 5
+        }
+      ],
+      "voiceStart": 0.22,
+      "voice": "Undo clears the four other values and keeps my edit."
+    },
+    {
+      "id": "native-field",
+      "title": "Open a question from the form",
+      "label": "CHROME · LIVE WINDOW",
+      "stageDark": true,
+      "file": "media/chrome-live-field-to-result.mp4",
+      "stageHeight": 544,
+      "clipStart": 0,
+      "clipSeconds": 7.25,
+      "seconds": 7.25,
+      "voiceStart": 0.2,
+      "voice": "Current status is still blank. I open the suggested question from the sidebar.",
+      "highlights": [
+        {
+          "label": "Blank current status",
+          "time": [
+            0.12,
+            1.82
+          ],
+          "box": [
+            321,
+            758,
+            715,
+            164
+          ],
+          "stroke": 7
+        },
+        {
+          "label": "Check a form requirement",
+          "time": [
+            2.05,
+            3.39
+          ],
+          "box": [
+            1401,
+            870,
+            376,
+            61
+          ],
+          "stroke": 7
+        },
+        {
+          "label": "Look up current student status",
+          "time": [
+            3.5,
+            4.76
+          ],
+          "box": [
+            1402,
+            391,
+            376,
+            62
+          ],
+          "stroke": 7
+        },
+        {
+          "label": "The new lookup tab",
+          "time": [
+            4.91,
+            6.15
+          ],
+          "box": [
+            608,
+            5,
+            273,
+            42
+          ],
+          "stroke": 7
+        }
+      ],
+      "captions": [
+        "Current status is still blank.",
+        "I open the suggested question\nfrom the sidebar."
+      ]
+    },
+    {
+      "id": "native-review",
+      "title": "Check what will be sent",
+      "label": "CHROME · LIVE WINDOW",
+      "stageDark": true,
+      "file": "media/chrome-live-field-to-result.mp4",
+      "stageHeight": 544,
+      "clipStart": 7.25,
+      "clipSeconds": 6.25,
+      "seconds": 6.25,
+      "voiceStart": 0.2,
+      "voice": "PaperBridge opens the question I chose. I read the exact text, then send it.",
+      "highlights": [
+        {
+          "label": "Exact question preview",
+          "time": [
+            0.15,
+            4.75
+          ],
+          "box": [
+            285,
+            471,
+            795,
+            122
+          ],
+          "stroke": 7
+        },
+        {
+          "label": "Send public question",
+          "time": [
+            4.85,
+            6.19
+          ],
+          "box": [
+            293,
+            670,
+            228,
+            56
+          ],
+          "stroke": 7
+        }
+      ],
+      "captions": [
+        "PaperBridge opens the question I chose.",
+        "I read the exact text, then send it."
+      ]
+    },
+    {
+      "id": "native-send",
+      "title": "Send the public question",
+      "label": "CHROME · LIVE WINDOW",
+      "stageDark": true,
+      "file": "media/chrome-live-field-to-result.mp4",
+      "stageHeight": 544,
+      "clipStart": 13.5,
+      "clipSeconds": 4,
+      "seconds": 4.25,
+      "voiceStart": 0.2,
+      "voice": "The question goes to Gemini through Firebase AI Logic.",
+      "highlights": [
+        {
+          "label": "Sending the question",
+          "time": [
+            0.15,
+            3.9
+          ],
+          "box": [
+            286,
+            735,
+            319,
+            37
+          ],
+          "stroke": 7
+        }
+      ]
+    },
+    {
+      "id": "native-response",
+      "title": "Receive a live answer",
+      "label": "CHROME · LIVE WINDOW",
+      "stageDark": true,
+      "file": "media/chrome-live-field-to-result.mp4",
+      "stageHeight": 544,
+      "clipStart": 17.5,
+      "clipSeconds": 5.25,
+      "seconds": 5.25,
+      "voiceStart": 0.45,
+      "voice": "Gemini explains what student enrollment status usually means.",
+      "highlights": [
+        {
+          "label": "Public answer received",
+          "time": [
+            0.25,
+            4.95
+          ],
+          "box": [
+            285,
+            738,
+            237,
+            38
+          ],
+          "stroke": 7
+        }
+      ],
+      "captions": [
+        "Gemini explains what student\nenrollment status usually means."
+      ]
+    },
+    {
+      "id": "native-answer",
+      "title": "Read the answer",
+      "label": "CHROME · LIVE WINDOW",
+      "stageDark": true,
+      "file": "media/chrome-live-answer.mp4",
+      "stageHeight": 544,
+      "clipStart": 0,
+      "clipSeconds": 4,
+      "seconds": 4.5,
+      "voiceStart": 0.2,
+      "voice": "Now I can decide how to answer the form.",
+      "highlights": [
+        {
+          "label": "Start of the answer",
+          "time": [
+            1.22,
+            4.37
+          ],
+          "box": [
+            280,
+            282,
+            790,
+            199
+          ],
+          "stroke": 7
+        }
+      ],
+      "captions": [
+        "Now I can decide how to answer the form."
+      ]
+    },
+    {
+      "id": "local-baseline",
+      "title": "Check a second form",
+      "label": "CHROME · ON-DEVICE MATCHING",
+      "stageDark": true,
+      "stageHeight": 536,
+      "file": "media/chrome-live-f-local.mp4",
+      "clipStart": 0.0,
+      "clipSeconds": 6.25,
+      "seconds": 6.5,
+      "voice": "This form asks for my name in a different way. The first check finds my email.",
+      "voiceStart": 0.22,
+      "captions": [
+        "This form asks for my name\nin a different way.",
+        "The first check finds my email."
+      ],
+      "highlights": [
+        {
+          "label": "Empty certificate name",
+          "time": [
+            0.1,
+            2.9
+          ],
+          "box": [
+            334,
+            350,
+            704,
+            103
+          ],
+          "stroke": 7
+        },
+        {
+          "label": "Email is the only suggestion",
+          "time": [
+            2.95,
+            5.25
+          ],
+          "box": [
+            1398,
+            397,
+            382,
+            80
+          ],
+          "stroke": 7
+        },
+        {
+          "label": "Open task actions",
+          "time": [
+            5.3,
+            6.16
+          ],
+          "box": [
+            1398,
+            776,
+            382,
+            66
+          ],
+          "stroke": 7
+        }
+      ],
+      "redactions": [
+        [
+          1515,
+          112,
+          205,
+          26,
+          "0xffffff"
+        ]
+      ]
+    },
+    {
+      "id": "local-run",
+      "title": "Ask for an on-device match",
+      "label": "CHROME · ON-DEVICE MATCHING",
+      "stageDark": true,
+      "stageHeight": 536,
+      "file": "media/chrome-live-f-local.mp4",
+      "clipStart": 6.25,
+      "clipSeconds": 5.25,
+      "seconds": 5.25,
+      "voice": "I ask PaperBridge to look for another match on this device.",
+      "voiceStart": 0.22,
+      "captions": [
+        "I ask PaperBridge to look for\nanother match on this device."
+      ],
+      "highlights": [
+        {
+          "label": "Find more matches",
+          "time": [
+            0.2,
+            1.55
+          ],
+          "box": [
+            1398,
+            411,
+            382,
+            67
+          ],
+          "stroke": 7
+        },
+        {
+          "label": "Generating on-device suggestions",
+          "time": [
+            1.85,
+            5.12
+          ],
+          "box": [
+            1397,
+            785,
+            385,
+            81
+          ],
+          "stroke": 7
+        }
+      ],
+      "redactions": [
+        [
+          1515,
+          112,
+          205,
+          26,
+          "0xffffff"
+        ]
+      ]
+    },
+    {
+      "id": "local-match",
+      "title": "The model suggests the saved name",
+      "label": "CHROME · WAIT SHORTENED",
+      "stageDark": true,
+      "stageHeight": 536,
+      "file": "media/chrome-live-f-local.mp4",
+      "clipStart": 30.5,
+      "clipSeconds": 5.25,
+      "seconds": 5.25,
+      "voice": "The browser's model suggests my saved name.",
+      "voiceStart": 1.12,
+      "captions": [
+        "The browser's model suggests my saved name."
+      ],
+      "highlights": [
+        {
+          "label": "New name suggestion",
+          "time": [
+            1.18,
+            5.12
+          ],
+          "box": [
+            1398,
+            396,
+            380,
+            77
+          ],
+          "stroke": 7
+        }
+      ],
+      "redactions": [
+        [
+          1515,
+          112,
+          205,
+          26,
+          "0xffffff"
+        ]
+      ]
+    },
+    {
+      "id": "local-source",
+      "title": "Check where the name came from",
+      "label": "CHROME · ON-DEVICE MATCHING",
+      "stageDark": true,
+      "stageHeight": 536,
+      "file": "media/chrome-live-f-local.mp4",
+      "clipStart": 43.85,
+      "clipSeconds": 4.5,
+      "seconds": 4.5,
+      "voice": "The source shows I confirmed that name myself.",
+      "voiceStart": 0.76,
+      "captions": [
+        "The source shows I confirmed\nthat name myself."
+      ],
+      "highlights": [
+        {
+          "label": "Source on the confirmed name",
+          "time": [
+            0.82,
+            4.35
+          ],
+          "box": [
+            1393,
+            429,
+            334,
+            84
+          ],
+          "stroke": 7
+        }
+      ],
+      "redactions": [
+        [
+          1515,
+          112,
+          205,
+          26,
+          "0xffffff"
+        ]
+      ]
+    },
+    {
+      "id": "local-approve",
+      "title": "Approve what the site can read",
+      "label": "CHROME · ON-DEVICE MATCHING",
+      "stageDark": true,
+      "stageHeight": 536,
+      "file": "media/chrome-live-f-local.mp4",
+      "clipStart": 64.35,
+      "clipSeconds": 3.5,
+      "seconds": 4.5,
+      "voice": "I choose to let this site read these two values.",
+      "voiceStart": 0.22,
+      "captions": [
+        "I choose to let this site\nread these two values."
+      ],
+      "highlights": [
+        {
+          "label": "Permission before filling",
+          "time": [
+            0.14,
+            4.31
+          ],
+          "box": [
+            1394,
+            552,
+            388,
+            69
+          ],
+          "stroke": 7
+        }
+      ],
+      "redactions": [
+        [
+          1515,
+          112,
+          205,
+          26,
+          "0xffffff"
+        ]
+      ]
+    },
+    {
+      "id": "local-filled",
+      "title": "Fill and verify both values",
+      "label": "CHROME · ON-DEVICE MATCHING",
+      "stageDark": true,
+      "stageHeight": 536,
+      "file": "media/chrome-live-f-local.mp4",
+      "clipStart": 79.5,
+      "clipSeconds": 6.75,
+      "seconds": 6.75,
+      "voice": "I click Fill. PaperBridge checks that both values made it into the form.",
+      "voiceStart": 0.22,
+      "captions": [
+        "I click Fill.",
+        "PaperBridge checks that both values\nmade it into the form."
+      ],
+      "highlights": [
+        {
+          "label": "Fill this page",
+          "time": [
+            0.25,
+            1.72
+          ],
+          "box": [
+            1398,
+            622,
+            382,
+            67
+          ],
+          "stroke": 7
+        },
+        {
+          "label": "The filled name and email",
+          "time": [
+            2.02,
+            4.25
+          ],
+          "box": [
+            335,
+            362,
+            703,
+            211
+          ],
+          "stroke": 7
+        },
+        {
+          "label": "Two values verified",
+          "time": [
+            4.32,
+            6.62
+          ],
+          "box": [
+            1392,
+            338,
+            242,
+            105
+          ],
+          "stroke": 7
+        }
+      ],
+      "redactions": [
+        [
+          1515,
+          112,
+          205,
+          26,
+          "0xffffff"
+        ]
+      ]
+    },
+    {
+      "id": "data-paths",
+      "motion": "data-paths",
+      "seconds": 23.75,
+      "voiceStart": 0.2,
+      "voice": "Firebase AI Logic runs both workflows, and App Check verifies the app. For private matching, the browser uses field labels and saved details to suggest a match on this device. For public lookup, Gemini receives the question I reviewed. My saved details and personal form values stay out of the cloud model request.",
+      "captions": [
+        "Firebase AI Logic runs both workflows,\nand App Check verifies the app.",
+        "For private matching, the browser uses\nfield labels and saved details",
+        "to suggest a match on this device.",
+        "For public lookup, Gemini receives\nthe question I reviewed.",
+        "My saved details and personal form values\nstay out of the cloud model request."
+      ]
+    },
+    {
+      "id": "android",
+      "seconds": 7.25,
+      "title": "Save an entry offline",
+      "stageDark": true,
+      "label": "ANDROID EMULATOR · OFFLINE ENTRY",
+      "file": "media/android-english.mp4",
+      "stageHeight": 531,
+      "clipSeconds": 7.25,
+      "highlights": [
+        {
+          "label": "Save on this device",
+          "time": [
+            4.9,
+            5.95
+          ],
+          "box": [
+            26,
+            528,
+            222,
+            64
+          ],
+          "stroke": 5
+        },
+        {
+          "label": "Saved on this device confirmation",
+          "time": [
+            6.25,
+            7.19
+          ],
+          "box": [
+            22,
+            369,
+            218,
+            44
+          ],
+          "stroke": 5
+        }
+      ],
+      "voiceStart": 0.22,
+      "voice": "On Android, I enter a detail while I'm offline, then tap Save on this device."
+    },
+    {
+      "id": "android-source",
+      "seconds": 3.75,
+      "title": "Check where the entry came from",
+      "stageDark": true,
+      "label": "ANDROID EMULATOR · OFFLINE ENTRY",
+      "file": "media/android-english.mp4",
+      "stageHeight": 531,
+      "clipSeconds": 1.49,
+      "highlights": [
+        {
+          "label": "Saved information source",
+          "time": [
+            1.12,
+            3.69
+          ],
+          "box": [
+            84,
+            462,
+            372,
+            277
+          ]
+        }
+      ],
+      "voiceStart": 0.38,
+      "clipStart": 10.46,
+      "voice": "The entry shows how it was added."
+    },
+    {
+      "id": "ipad-transition",
+      "motion": "platform-bridge",
+      "seconds": 3.75,
+      "voiceStart": 0.2,
+      "voice": "On the iPad, I start with a document."
+    },
+    {
+      "id": "ipad-review",
+      "seconds": 3.5,
+      "title": "Review the source on iPad",
+      "stageDark": true,
+      "label": "IPADOS · PAPERBRIDGE WEB APP",
+      "file": "media/ipad-review.mp4",
+      "stageHeight": 531,
+      "clipSeconds": 3.25,
+      "highlights": [
+        {
+          "label": "Original document",
+          "time": [
+            0.12,
+            0.92
+          ],
+          "box": [
+            150,
+            23,
+            258,
+            203
+          ],
+          "stroke": 5
+        },
+        {
+          "label": "Confirm equipment detail",
+          "time": [
+            0.95,
+            3.02
+          ],
+          "box": [
+            420,
+            352,
+            258,
+            31
+          ],
+          "stroke": 5
+        }
+      ],
+      "voiceStart": 0.08,
+      "voice": "I compare both details with the original."
+    },
+    {
+      "id": "ipad-save",
+      "seconds": 2.5,
+      "title": "Save only the details you select",
+      "stageDark": true,
+      "label": "IPADOS · PAPERBRIDGE WEB APP",
+      "file": "media/ipad-save.mp4",
+      "stageHeight": 531,
+      "clipSeconds": 2.5,
+      "highlights": [
+        {
+          "label": "Save two selected details",
+          "time": [
+            0.12,
+            0.82
+          ],
+          "box": [
+            595,
+            488,
+            143,
+            42
+          ],
+          "stroke": 5
+        },
+        {
+          "label": "Saved on this device",
+          "time": [
+            1.1,
+            2.32
+          ],
+          "box": [
+            148,
+            409,
+            359,
+            22
+          ],
+          "stroke": 5
+        }
+      ],
+      "voiceStart": 0.08,
+      "voice": "I save the two I checked."
+    },
+    {
+      "id": "ipad-edit",
+      "seconds": 4,
+      "title": "Correct a saved detail",
+      "stageDark": true,
+      "label": "IPADOS · PAPERBRIDGE WEB APP",
+      "file": "media/ipad-edit-and-save.mp4",
+      "stageHeight": 531,
+      "clipSeconds": 4,
+      "highlights": [
+        {
+          "label": "Update the saved value",
+          "time": [
+            0.15,
+            3.85
+          ],
+          "box": [
+            180,
+            118,
+            525,
+            44
+          ],
+          "stroke": 5
+        }
+      ],
+      "voiceStart": 0.12,
+      "voice": "I change my availability to Sunday."
+    },
+    {
+      "id": "ipad-keep-original",
+      "seconds": 5.5,
+      "title": "Correct a saved detail",
+      "stageDark": true,
+      "label": "IPADOS · PAPERBRIDGE WEB APP",
+      "file": "media/ipad-edit-and-save.mp4",
+      "stageHeight": 531,
+      "clipSeconds": 3,
+      "highlights": [
+        {
+          "label": "Save changes",
+          "time": [
+            0.1,
+            1.7
+          ],
+          "box": [
+            173,
+            363,
+            96,
+            38
+          ],
+          "stroke": 5
+        },
+        {
+          "label": "The original availability",
+          "time": [
+            1.73,
+            4.55
+          ],
+          "box": [
+            181,
+            16,
+            520,
+            80
+          ],
+          "stroke": 5
+        }
+      ],
+      "voiceStart": 0.3,
+      "clipStart": 4,
+      "captions": [
+        "I save the change.",
+        "The original still says Saturday."
+      ],
+      "voice": "I save the change. The original still says Saturday."
+    },
+    {
+      "id": "closing",
+      "seconds": 5.25,
+      "title": "PaperBridge",
+      "stageDark": true,
+      "motion": "closing",
+      "voiceStart": 0.22,
+      "highlights": [],
+      "voice": "I can check where my details came from and choose when to use them."
+    }
+  ]
+}

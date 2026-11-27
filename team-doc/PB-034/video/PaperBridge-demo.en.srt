@@ -1,163 +1,191 @@
 1
-00:00:00,950 --> 00:00:06,445
-Meet PaperBridge. Fill web forms and
-supported PDFs with details you’ve
+00:00:00,220 --> 00:00:05,643
+I fill out a lot of student forms.
+PaperBridge helps me reuse the details
 
 2
-00:00:06,445 --> 00:00:07,683
-already checked.
+00:00:05,643 --> 00:00:07,203
+I've already checked.
 
 3
-00:00:08,850 --> 00:00:10,459
-Here’s Chrome.
+00:00:07,720 --> 00:00:10,922
+PaperBridge opens in the
+Chrome side panel.
 
 4
-00:00:11,200 --> 00:00:13,969
-PaperBridge opens beside the page.
+00:00:11,470 --> 00:00:14,233
+I start with an empty sidebar.
 
 5
-00:00:15,850 --> 00:00:21,174
-Start on a form. Check the page, or add
-your first detail.
+00:00:14,970 --> 00:00:18,625
+I enter a name by hand and save it for
+my next form.
 
 6
-00:00:23,850 --> 00:00:27,834
-Add details from a file, or enter them
-by hand.
+00:00:19,470 --> 00:00:22,539
+The saved entry shows that I confirmed
+it myself.
 
 7
-00:00:29,850 --> 00:00:31,829
-I’ll start with a name.
+00:00:23,720 --> 00:00:28,895
+I've added four more details.
+PaperBridge matches all five using
 
 8
-00:00:33,100 --> 00:00:36,344
-I can save it on this device for the
-next form.
+00:00:28,895 --> 00:00:29,865
+local rules.
 
 9
-00:00:37,900 --> 00:00:42,269
-Saved info shows that I entered and
-confirmed this name myself.
+00:00:30,220 --> 00:00:33,262
+I can check the source for each
+suggestion.
 
 10
-00:00:44,850 --> 00:00:48,789
-I’ve now saved five example details on
-this device.
+00:00:33,970 --> 00:00:38,384
+When I'm ready, I let this site read
+the values and fill the page.
 
 11
-00:00:49,900 --> 00:00:54,743
-PaperBridge uses local rules to match
-those five details to this form.
+00:00:39,220 --> 00:00:43,355
+PaperBridge checks that all five values
+made it into the form.
 
 12
-00:00:57,900 --> 00:01:01,959
-I can open any suggestion to see the
-detail and its source.
+00:00:43,970 --> 00:00:46,330
+I make one correction on the form.
 
 13
-00:01:03,850 --> 00:01:08,649
-I haven’t saved a current status, so
-PaperBridge leaves it blank.
+00:00:47,220 --> 00:00:51,027
+Undo clears the four other values and
+keeps my edit.
 
 14
-00:01:09,850 --> 00:01:13,369
-I give this site permission to read the
-filled values.
+00:00:51,700 --> 00:00:54,347
+Current status is still blank.
 
 15
-00:01:14,150 --> 00:01:16,559
-Then I choose Fill this page.
+00:00:54,347 --> 00:00:58,493
+I open the suggested question
+from the sidebar.
 
 16
-00:01:17,850 --> 00:01:22,134
-PaperBridge reads the page back to
-confirm five fields were filled.
+00:00:58,950 --> 00:01:01,981
+PaperBridge opens the question I chose.
 
 17
-00:01:22,400 --> 00:01:24,644
-I decide when to submit.
+00:01:01,981 --> 00:01:04,778
+I read the exact text, then send it.
 
 18
-00:01:25,850 --> 00:01:29,509
-I can still change any value directly on
-the form.
+00:01:05,200 --> 00:01:08,901
+The question goes to Gemini through
+Firebase AI Logic.
 
 19
-00:01:31,850 --> 00:01:36,224
-Undo removes the other four values and
-keeps the name I changed.
+00:01:09,700 --> 00:01:14,268
+Gemini explains what student
+enrollment status usually means.
 
 20
-00:01:38,350 --> 00:01:40,200
-I open the public question
+00:01:14,700 --> 00:01:17,757
+Now I can decide how to answer the form.
 
 21
-00:01:40,200 --> 00:01:42,549
-from the field that needs my attention.
+00:01:19,220 --> 00:01:22,886
+This form asks for my name
+in a different way.
 
 22
-00:01:43,850 --> 00:01:46,504
-I review the question and send it.
+00:01:22,886 --> 00:01:25,356
+The first check finds my email.
 
 23
-00:01:48,000 --> 00:01:51,824
-Gemini gives me a general explanation of the term.
+00:01:25,720 --> 00:01:30,020
+I ask PaperBridge to look for
+another match on this device.
 
 24
-00:01:54,900 --> 00:01:57,879
-I review the question and choose to send
-it.
+00:01:31,870 --> 00:01:35,109
+The browser's model suggests my saved name.
 
 25
-00:01:59,550 --> 00:02:03,264
-Firebase App Check runs before the model
-request.
+00:01:36,760 --> 00:01:40,156
+The source shows I confirmed
+that name myself.
 
 26
-00:02:04,150 --> 00:02:08,299
-The lookup sends only the approved
-public question to Gemini.
+00:01:40,720 --> 00:01:43,988
+I choose to let this site
+read these two values.
 
 27
-00:02:10,900 --> 00:02:16,203
-When you check a page, a Chrome content
-script reads its visible form fields.
+00:01:45,220 --> 00:01:46,263
+I click Fill.
 
 28
-00:02:17,650 --> 00:02:22,614
-I can ask Firebase AI Logic to suggest
-more matches on this device.
+00:01:46,263 --> 00:01:50,919
+PaperBridge checks that both values
+made it into the form.
 
 29
-00:02:24,900 --> 00:02:27,250
-The extension checks the field and the saved record
+00:01:51,950 --> 00:01:57,228
+Firebase AI Logic runs both workflows,
+and App Check verifies the app.
 
 30
-00:02:27,250 --> 00:02:29,930
-before it lets you approve the fill.
+00:01:57,228 --> 00:02:02,431
+For private matching, the browser uses
+field labels and saved details
 
 31
-00:02:31,200 --> 00:02:35,644
-On Android, I can save a detail by hand
-while offline.
+00:02:02,431 --> 00:02:04,995
+to suggest a match on this device.
 
 32
-00:02:41,300 --> 00:02:43,414
-I can see its source.
+00:02:04,995 --> 00:02:09,444
+For public lookup, Gemini receives
+the question I reviewed.
 
 33
-00:02:44,670 --> 00:02:46,579
-I check the source.
+00:02:09,444 --> 00:02:15,326
+My saved details and personal form values
+stay out of the cloud model request.
 
 34
-00:02:47,870 --> 00:02:49,729
-I save those two.
+00:02:15,720 --> 00:02:21,074
+On Android, I enter a detail while I'm
+offline, then tap Save on this device.
 
 35
-00:02:50,380 --> 00:02:52,699
-The original source stays.
+00:02:23,130 --> 00:02:25,652
+The entry shows how it was added.
 
 36
-00:02:54,200 --> 00:02:58,489
-PaperBridge. Reuse the details you’ve
-checked.
+00:02:26,700 --> 00:02:29,683
+On the iPad, I start with a document.
+
+37
+00:02:30,330 --> 00:02:33,381
+I compare both details with the
+original.
+
+38
+00:02:33,830 --> 00:02:35,871
+I save the two I checked.
+
+39
+00:02:36,370 --> 00:02:39,453
+I change my availability to Sunday.
+
+40
+00:02:40,550 --> 00:02:42,290
+I save the change.
+
+41
+00:02:42,290 --> 00:02:45,480
+The original still says Saturday.
+
+42
+00:02:45,970 --> 00:02:50,271
+I can check where my details came from
+and choose when to use them.

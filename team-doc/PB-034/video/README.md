@@ -1,22 +1,33 @@
 # PaperBridge product demonstration
 
-Watch the [2:59 PaperBridge demo](PaperBridge-demo.mp4) or download its [English captions](PaperBridge-demo.en.srt).
+Watch the [2:51 PaperBridge demo](PaperBridge-demo.mp4) or download the [English captions](PaperBridge-demo.en.srt).
 
 | Time | What to watch |
 | --- | --- |
-| 0:15 | A new user starts with an empty sidebar, adds information, checks its source, approves filling and undoes a change. |
-| 1:38 | The browser test opens a public question from an unanswered form field. |
-| 1:43 | A native Chrome recording shows the approved public question and a real Gemini answer through Firebase AI Logic. |
-| 1:54 | The diagrams explain App Check, public requests, local matching and approval before filling. |
-| 2:30 | The Android emulator shows offline manual entry and source review. The iPad Web App appears next in a recording from the device. |
+| 0:07 | The real Chrome window and native PaperBridge side panel, followed by first use, source review, permission, fill and undo. |
+| 0:51 | The unanswered status field leads to a preselected public question. The same native Chrome window shows the question, send action and fresh Gemini response. |
+| 1:19 | The first check on the certificate finds an email. The F drive Chrome model adds the saved name. The user opens its source, approves the fill and sees both values verified. |
+| 1:51 | Firebase AI Logic uses on-device matching for private form data and cloud inference for an approved public question. App Check verifies the app. |
+| 2:15 | Offline manual saving in an Android emulator, then an iPadOS Web App recording on a physical device. |
 
-The field workflow and the full-window cloud answer are separate takes. The first-use walkthrough shows rule-based matching. The cloud answer was recorded with a configured development build. The standard offline package has cloud lookup disabled. The latest Chrome on-device model run and the final judge installation still need verification. [Recording and release handoff](../VIDEO-HANDOFF.md)
+The two AI flows were recorded in separate Chrome test builds. The on-device run used Chrome's `v3Nano` component in an F drive profile. The preceding walkthrough shows deterministic matching using a test browser. [Evidence and release checks](../VIDEO-HANDOFF.md) · [Judge reproduction](../JUDGE-TESTING.md)
+
+## Rebuild the November 27 cut
+
+`final-source/` contains the matching timeline, renderer, trimmed image and video assets, and local English narration WAVs. The renderer recreates the captioned MP4 and English SRT. The Windows Game Bar originals stay outside the repository. The local inference wait is shortened in the edit and the native sidebar's debug-build suffix is masked.
+
+```powershell
+python -m pip install Pillow==11.3.0 imageio-ffmpeg==0.6.0
+python team-doc/PB-034/video/final-source/render.py --output tmp/PaperBridge-demo-rebuilt.mp4
+```
+
+The renderer uses KittenTTS Luna narration supplied as WAV files. [Narration model and license](https://huggingface.co/KittenML/kitten-tts-nano-0.8-int8)
 
 ## Earlier review cut
 
 The [59-second Chrome review cut](PaperBridge-review.mp4) follows a campus job form from reuse and approval to an unfamiliar field. It includes original title animation, captured product UI, local English neural narration and [English subtitles](PaperBridge-review.en.srt). The [video handoff](../VIDEO-HANDOFF.md) identifies the missing footage and release checks. The [full submission script](../DEMO-SCRIPT.md) covers the longer cut.
 
-## Footage and evidence
+### Archived footage and evidence
 
 | Source | What the footage shows |
 | --- | --- |
@@ -25,9 +36,9 @@ The [59-second Chrome review cut](PaperBridge-review.mp4) follows a campus job f
 | `media/ipad-desktop.mp4` and `media/08.wav` | Optional archive from the earlier review. Desktop Chromium shows the experimental iPad Web App saving, editing and moving a record to Trash. |
 | `media/01.wav` through `media/07.wav` | Independent English narration stems, synthesized locally at 24 kHz with the Luna voice at 1.13 nominal speed. Approval and undo delivery were eased for clarity. Speech averages about 170 words per minute across the seven stems. [KittenTTS Nano 0.8 INT8 model and license](https://huggingface.co/KittenML/kitten-tts-nano-0.8-int8) |
 
-This cut is ready for editorial review. The final competition cut needs verified local inference and a real cloud response. Use the enrollment alternate in the [full script](../DEMO-SCRIPT.md) if it is easier to reproduce on the judge candidate. Add Android or physical iPad clips when their source, operation and result are available. Keep each companion build labeled. [Competition rules](https://firebasehybridaihackathon.devpost.com/rules)
+The 59-second rehearsal predates the verified Chrome model runs. Use the November 27 cut above for the successful on-device and cloud recordings. [Competition rules](https://firebasehybridaihackathon.devpost.com/rules)
 
-## Edit and render
+### Render the archived cut
 
 Edit the scene text, duration, crop and source offset in `timeline.json`. Replace a voice take by saving it as `media/<scene ID>.wav` and updating that scene's `voice` text. Timing is derived from the WAV length. Replace a capture via the scene's `file`, `clipStart` and `clipSeconds`. Each scene can be reordered as a unit.
 
@@ -40,7 +51,7 @@ python team-doc/PB-034/video/render.py
 
 The renderer outputs H.264/AAC MP4 with burned-in captions and a separate SRT. To use the FFmpeg and fonts of another editing machine, set `IMAGEIO_FFMPEG_EXE`, `PB_VIDEO_FONT` or `PB_VIDEO_BOLD_FONT` as needed. The Python renderer uses independently replaceable scene, media, narration and caption layers. [Remotion video and audio workflow reference](https://www.remotion.dev/docs/video-and-audio)
 
-## Replace narration and adjust highlights
+### Replace the archived narration and highlights
 
 `timeline.review-v2.json` adds the architecture scene and named highlights. `media/architecture.wav` is replaceable English reference narration generated with Microsoft Zira. To replace any line, replace that scene's WAV and update its `voice` text. Keep the take within the scene after `voiceStart`. The SRT is generated from the updated take and text.
 
