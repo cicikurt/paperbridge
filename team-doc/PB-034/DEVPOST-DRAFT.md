@@ -10,15 +10,15 @@ PaperBridge is a Chrome extension for people who repeatedly enter the same infor
 
 ## How we use Firebase AI Logic
 
-The PB-005 test build asks the browser's on-device model to match ambiguous form fields with confirmed facts. PaperBridge checks the on-device inference result before showing a suggestion for review. The PB-007 test build uses Firebase AI Logic with Agent Platform for a separate public lookup. You choose a catalogue question, read the exact text and decide whether to send it. The form and your saved facts stay outside that cloud request.
+The Chrome on-device test build asks the browser model to match an ambiguous field to confirmed facts. In the video, the first scan finds an email and an on-device inference adds the missing certificate name. PaperBridge accepts the model result only when Firebase AI Logic reports on-device inference. A separate Chrome build opens a public question from an unanswered field in the sidebar. You read the exact question and decide whether to send it to Gemini through Firebase AI Logic. Your form values and saved facts stay outside that model request. Both builds use App Check.
 
 ## How to try it
 
-The current demo shows first use, local rule-based filling and a real public answer in Chrome. Use the offline package and fictional sample form for the basic workflow, then follow the AI build setup to test the model paths. Chrome model availability depends on the device, and the public lookup uses a test project configured by the team. [Watch the demo](video/PaperBridge-demo.mp4) · [Chrome test instructions](JUDGE-TESTING.md) · [Release checks](VIDEO-HANDOFF.md)
+The demo shows first use and rule-based filling, a live public answer from Chrome, and a live on-device match that the user reviews before filling. Use the offline package and fictional sample form for the basic workflow, then follow the AI build setup to test both model paths. Chrome model availability depends on the device, and the public lookup uses a test project configured by the team. [Watch the demo](video/PaperBridge-demo.mp4) · [Chrome test instructions](JUDGE-TESTING.md) · [Release checks](VIDEO-HANDOFF.md)
 
 ## Scope
 
-The submission targets Chrome. The offline package supports rule-based suggestions and the review, fill and undo flow. The AI test builds demonstrate on-device matching and a catalogued public question. Each AI claim should stay in the final submission only after the final judge setup reproduces it. The rehearsal script also plans labeled companion clips from an Android emulator developer build and an experimental iPad Web App. Any shared-record claim requires a successful same-record transfer in the submitted take.
+The submission targets Chrome. The offline package supports rule-based suggestions and the review, fill and undo workflow. The video also shows manual offline saving in the Android emulator and document review and editing in the iPad Web App. Reproduce both Chrome AI workflows with the final judge setup before submission.
 
 ## Team and prior work
 
@@ -30,6 +30,6 @@ Draft disclosure for the team to verify. The candidate repository starts with pl
 
 | Required link | Release record |
 | --- | --- |
-| Public YouTube video | Pending. Recover the successful Chrome footage, cut the final video and verify that it plays while signed out. |
+| Public YouTube video | Final MP4 is in the repository. Upload it with its English captions and verify playback while signed out. |
 | Public GitHub or GitLab source and detectable license | The candidate contains a top-level license. Repository access still needs to work without sign-in. |
 | Free downloadable test build or hosted test entry | The local offline package passed automated verification. A distributable link, independent Chrome installation and judging-period AI access are pending. |

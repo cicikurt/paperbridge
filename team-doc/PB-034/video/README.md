@@ -1,16 +1,27 @@
 # PaperBridge product demonstration
 
-Watch the [2:59 PaperBridge demo](PaperBridge-demo.mp4) or download its [English captions](PaperBridge-demo.en.srt).
+Watch the [2:51 PaperBridge demo](PaperBridge-demo.mp4) or download the [English captions](PaperBridge-demo.en.srt).
 
 | Time | What to watch |
 | --- | --- |
-| 0:15 | A new user starts with an empty sidebar, adds information, checks its source, approves filling and undoes a change. |
-| 1:38 | The browser test opens a public question from an unanswered form field. |
-| 1:43 | A native Chrome recording shows the approved public question and a real Gemini answer through Firebase AI Logic. |
-| 1:54 | The diagrams explain App Check, public requests, local matching and approval before filling. |
-| 2:30 | The Android emulator shows offline manual entry and source review. The iPad Web App appears next in a recording from the device. |
+| 0:07 | The real Chrome window and native PaperBridge side panel, followed by first use, source review, permission, fill and undo. |
+| 0:51 | The unanswered status field leads to a preselected public question. The same native Chrome window shows the question, send action and fresh Gemini response. |
+| 1:19 | The first check on the certificate finds an email. The F drive Chrome model adds the saved name. The user opens its source, approves the fill and sees both values verified. |
+| 1:51 | Firebase AI Logic uses on-device matching for private form data and cloud inference for an approved public question. App Check verifies the app. |
+| 2:15 | Offline manual saving in an Android emulator, then an iPadOS Web App recording on a physical device. |
 
-The field workflow and the full-window cloud answer are separate takes. The first-use walkthrough shows rule-based matching. The cloud answer was recorded with a configured development build. The standard offline package has cloud lookup disabled. The latest Chrome on-device model run and the final judge installation still need verification. [Recording and release handoff](../VIDEO-HANDOFF.md)
+The two AI flows were recorded in separate Chrome test builds. The on-device run used Chrome's `v3Nano` component in an F drive profile. The preceding walkthrough shows deterministic matching using a test browser. [Evidence and release checks](../VIDEO-HANDOFF.md) · [Judge reproduction](../JUDGE-TESTING.md)
+
+## Rebuild the November 27 cut
+
+`final-source/` contains the matching timeline, renderer, trimmed image and video assets, and local English narration WAVs. The renderer recreates the captioned MP4 and English SRT. The Windows Game Bar originals stay outside the repository. The local inference wait is shortened in the edit and the native sidebar's debug-build suffix is masked.
+
+```powershell
+python -m pip install Pillow==11.3.0 imageio-ffmpeg==0.6.0
+python team-doc/PB-034/video/final-source/render.py --output tmp/PaperBridge-demo-rebuilt.mp4
+```
+
+The renderer uses KittenTTS Luna narration supplied as WAV files. [Narration model and license](https://huggingface.co/KittenML/kitten-tts-nano-0.8-int8)
 
 ## Earlier review cut
 

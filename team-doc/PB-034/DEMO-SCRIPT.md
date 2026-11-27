@@ -1,39 +1,44 @@
 # PaperBridge demo script
 
-## November 26 demonstration · 2:59
+## November 27 demonstration · 2:51
 
-This cut uses the UI merged in `ed6df41`. The platforms share the same background, highlights and caption style. [Watch the demo](video/PaperBridge-demo.mp4) · [English captions](video/PaperBridge-demo.en.srt)
+This cut shows first use, a live Chrome public lookup, and an on-device match followed by approval and verified filling. Two Chrome test builds were used. The first-run rule-based walkthrough is labeled as a browser test. Companion clips show manual offline saving on Android and document review and editing in the iPad Web App. [Watch the demo](video/PaperBridge-demo.mp4) · [English captions](video/PaperBridge-demo.en.srt) · [Judge testing](JUDGE-TESTING.md)
 
-The Chrome walkthrough shows five local rule-based matches, write and read-back, and undo preserving a manually edited value. In a separate browser test, the unanswered status field leads to the preselected public question. The cut then shows a successful Gemini answer in a native Chrome window. Android shows English offline manual entry on an emulator. The iPad Web App footage shows a user reviewing an imported document, saving two details, and editing a saved value alongside the original source.
-
-Before submission, verify on-device inference and the public query with the judge candidate. Capture the complete field-to-answer flow in a single native Chrome recording if it is used as evidence of that journey. Confirm access to the judge build, source repository and English-captioned public YouTube video. [Official rules](https://firebasehybridaihackathon.devpost.com/rules) · [Judge testing instructions](JUDGE-TESTING.md)
-
-| Time | Screen action | English narration |
+| Time | Scene | English narration |
 | --- | --- | --- |
-| 0:00–0:08 | Introduce PaperBridge and reusable checked details. | Meet PaperBridge. Fill web forms and supported PDFs with details you’ve already checked. |
-| 0:08–0:15 | Show the redesigned extension in the full Chrome window. Highlight the tabs and address bar, then the native side panel. | Here’s Chrome. PaperBridge opens beside the page. |
-| 0:15–0:23 | Current English first-use screen and sample form. | Start on a form. Check the page, or add your first detail. |
-| 0:23–0:29 | Show the two data entry options. | Add details from a file, or enter them by hand. |
-| 0:29–0:37 | Enter a fictional name by hand and choose where to use it. | I’ll start with a name. I can save it on this device for the next form. |
-| 0:37–0:44 | Open the saved entry and point to its source. | Saved info shows that I entered and confirmed this name myself. |
-| 0:44–0:49 | Show the five example records in Saved info. | I’ve now saved five example details on this device. |
-| 0:49–0:57 | Review five suggestions on the sample form. | PaperBridge uses local rules to match those five details to this form. |
-| 0:57–1:03 | Open the source of a suggested value. | I can open any suggestion to see the detail and its source. |
-| 1:03–1:09 | Show the blank current-status field. | I haven’t saved a current status, so PaperBridge leaves it blank. |
-| 1:09–1:17 | Highlight the site disclosure checkbox, then Fill this page. | I give this site permission to read the filled values. Then I choose Fill this page. |
-| 1:17–1:25 | Show the written values and five-field read-back. | PaperBridge reads the page back to confirm five fields were filled. I decide when to submit. |
-| 1:25–1:31 | Show the edited name on the website. | I can still change any value directly on the form. |
-| 1:31–1:38 | Show four cleared fields and the preserved name. | Undo removes the other four values and keeps the name I changed. |
-| 1:38–1:43.50 | Open the question from the unanswered current-status field in the browser test. | I open the public question from the field that needs my attention. |
-| 1:43.50–1:47.25 | Cut to the full Chrome window, the exact question and the send action. | I review the question and send it. |
-| 1:47.25–1:54.25 | Highlight the fresh cloud answer. | Gemini gives me a general explanation of the term. |
-| 1:54.25–2:10.25 | Explain the approved question, App Check and the Gemini request. | I review the question and choose to send it. Firebase App Check runs before the model request. The lookup sends only the approved public question to Gemini. |
-| 2:10.25–2:30.25 | Explain how the extension scans visible fields, suggests matches and validates them before filling. | When you check a page, a Chrome content script reads its visible form fields. I can ask Firebase AI Logic to suggest more matches on this device. The extension checks the field and the saved record before it lets you approve the fill. |
-| 2:30.25–2:44.25 | Show the English Android emulator footage. Highlight offline save and the source dialog. | On Android, I can save a detail by hand while offline. I can see its source. |
-| 2:44.25–2:47.50 | On the iPad, highlight the original volunteer document and equipment detail. | I check the source. |
-| 2:47.50–2:50 | Highlight Save 2 selected details and the confirmation. | I save those two. |
-| 2:50–2:53.25 | Show the changed value next to its unchanged source. | The original source stays. |
-| 2:53.25–2:59.25 | Close on the product and its benefit. | PaperBridge. Reuse the details you’ve checked. |
+| 0:00–0:07.50 | PaperBridge | I fill out a lot of student forms. PaperBridge helps me reuse the details I've already checked. |
+| 0:07.50–0:11.25 | PaperBridge in Chrome | PaperBridge opens in the Chrome side panel. |
+| 0:11.25–0:14.75 | First use: start on a form | I start with an empty sidebar. |
+| 0:14.75–0:19.25 | Save your first detail | I enter a name by hand and save it for my next form. |
+| 0:19.25–0:23.50 | See where a detail came from | The saved entry shows that I confirmed it myself. |
+| 0:23.50–0:30 | Review suggested values | I've added four more details. PaperBridge matches all five using local rules. |
+| 0:30–0:33.75 | Check a suggestion’s source | I can check the source for each suggestion. |
+| 0:33.75–0:39 | Approve before filling | When I'm ready, I let this site read the values and fill the page. |
+| 0:39–0:43.75 | Read the filled values back | PaperBridge checks that all five values made it into the form. |
+| 0:43.75–0:47 | Edit a filled value | I make one correction on the form. |
+| 0:47–0:51.50 | Undo without losing later edits | Undo clears the four other values and keeps my edit. |
+| 0:51.50–0:58.75 | Open a question from the form | Current status is still blank. I open the suggested question from the sidebar. |
+| 0:58.75–1:05 | Check what will be sent | PaperBridge opens the question I chose. I read the exact text, then send it. |
+| 1:05–1:09.25 | Send the public question | The question goes to Gemini through Firebase AI Logic. |
+| 1:09.25–1:14.50 | Receive a live answer | Gemini explains what student enrollment status usually means. |
+| 1:14.50–1:19 | Read the answer | Now I can decide how to answer the form. |
+| 1:19–1:25.50 | Check a second form | This form asks for my name in a different way. The first check finds my email. |
+| 1:25.50–1:30.75 | Ask for an on-device match | I ask PaperBridge to look for another match on this device. |
+| 1:30.75–1:36 | The model suggests the saved name | The browser's model suggests my saved name. |
+| 1:36–1:40.50 | Check where the name came from | The source shows I confirmed that name myself. |
+| 1:40.50–1:45 | Approve what the site can read | I choose to let this site read these two values. |
+| 1:45–1:51.75 | Fill and verify both values | I click Fill. PaperBridge checks that both values made it into the form. |
+| 1:51.75–2:15.50 | Firebase AI Logic data paths | Firebase AI Logic runs both workflows, and App Check verifies the app. For private matching, the browser uses field labels and saved details to suggest a match on this device. For public lookup, Gemini receives the question I reviewed. My saved details and personal form values stay out of the cloud model request. |
+| 2:15.50–2:22.75 | Save an entry offline | On Android, I enter a detail while I'm offline, then tap Save on this device. |
+| 2:22.75–2:26.50 | Check where the entry came from | The entry shows how it was added. |
+| 2:26.50–2:30.25 | Switch to the iPad Web App | On the iPad, I start with a document. |
+| 2:30.25–2:33.75 | Review the source on iPad | I compare both details with the original. |
+| 2:33.75–2:36.25 | Save only the details you select | I save the two I checked. |
+| 2:36.25–2:40.25 | Correct a saved detail | I change my availability to Sunday. |
+| 2:40.25–2:45.75 | Correct a saved detail | I save the change. The original still says Saturday. |
+| 2:45.75–2:51 | PaperBridge | I can check where my details came from and choose when to use them. |
+
+The edit shortens the Chrome model wait. The matched name appears after the on-device result, while approval and writing remain visible in their original order.
 
 ## Earlier multi-platform rehearsal plan
 
