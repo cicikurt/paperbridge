@@ -34,8 +34,8 @@ The animated opening introduces PaperBridge and its purpose, then cuts to a nati
 | 2:26.50–2:30.25 | Switch to the iPad Web App | On the iPad, I've got a volunteer handout. |
 | 2:30.25–2:33.75 | Review the source on iPad | I'll check the times and equipment. |
 | 2:33.75–2:36.25 | Save only the details you select | I'll keep those two. |
-| 2:36.25–2:40.25 | Correct a saved detail | Sunday mornings work better, so I'll change that. |
-| 2:40.25–2:45.75 | Correct a saved detail | I save the change. The original still says Saturday. |
+| 2:36.25–2:40.25 | Change the saved availability to Sunday mornings | I'll change my availability to Sunday mornings. |
+| 2:40.25–2:45.75 | Save the edit and show the handout excerpt | I'll save it here. The handout still says Saturday mornings. |
 | 2:45.75–2:51 | PaperBridge | Next time, I can reuse what I've already checked. |
 
 The edit shortens the Chrome model wait. The matched name appears after the on-device result, while approval and writing remain visible in their original order.

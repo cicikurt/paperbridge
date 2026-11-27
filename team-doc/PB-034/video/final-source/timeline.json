@@ -1145,9 +1145,9 @@
         }
       ],
       "voiceStart": 0.12,
-      "voice": "Sunday mornings work better, so I'll change that.",
+      "voice": "I'll change my availability to Sunday mornings.",
       "captions": [
-        "Sunday mornings work better, so I'll change that."
+        "I'll change my availability to Sunday mornings."
       ]
     },
     {
@@ -1178,7 +1178,7 @@
           "label": "The original availability",
           "time": [
             1.73,
-            4.55
+            5.022
           ],
           "box": [
             181,
@@ -1192,10 +1192,22 @@
       "voiceStart": 0.3,
       "clipStart": 4,
       "captions": [
-        "I save the change.",
-        "The original still says Saturday."
+        "I'll save it here.",
+        "The handout still says Saturday mornings."
       ],
-      "voice": "I save the change. The original still says Saturday."
+      "voice": "I'll save it here. The handout still says Saturday mornings.",
+      "timedCaptions": [
+        [
+          0.3,
+          1.8,
+          "I'll save it here."
+        ],
+        [
+          1.8,
+          5.022,
+          "The handout still says Saturday mornings."
+        ]
+      ]
     },
     {
       "id": "closing",
