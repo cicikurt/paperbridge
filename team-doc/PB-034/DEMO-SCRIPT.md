@@ -1,8 +1,8 @@
 # PaperBridge demo script
 
-## November 27 submission cut · 2:30
+## Current submission cut · 2:42
 
-The opening introduces PaperBridge for people who reuse details across different web forms. The demo opens a native Chrome side panel, shows a first-use example, then runs the private match and public lookup in separate Chrome test builds. Android and iPadOS show offline manual entry and reviewing a saved edit against its source. [Watch the demo](video/PaperBridge-demo.mp4) · [English captions](video/PaperBridge-demo.en.srt) · [Judge testing](JUDGE-TESTING.md)
+The opening introduces PaperBridge for people who reuse details across different web forms. The demo opens a native Chrome side panel, shows a first-use example, then runs the private match and public lookup in separate Chrome test builds. A diagram explains how Chrome and Android can share approved records through the optional computer hub. Android and iPadOS show offline manual entry and reviewing a saved edit against its source. [Watch the demo](video/PaperBridge-demo.mp4) · [English captions](video/PaperBridge-demo.en.srt) · [Judge testing](JUDGE-TESTING.md)
 
 | Time | Scene | English narration |
 | --- | --- | --- |
@@ -22,18 +22,19 @@ The opening introduces PaperBridge for people who reuse details across different
 | 1:10.50–1:15.75 | Receive a live answer | Gemini explains what schools usually mean by enrollment status. |
 | 1:15.75–1:20.25 | Read the answer | I can use that to check my school's rules. |
 | 1:20.25–1:42.50 | On-device matching and public lookup through Firebase AI Logic | Both calls use Firebase AI Logic with App Check. Chrome matches my personal details on this device. It uses the field label and the details I saved. Gemini gets only the public question I approve. My saved details and form answers stay out of that request. |
-| 1:42.50–1:45.75 | Edit a filled value | I'll change the name right here. |
-| 1:45.75–1:50.25 | Undo without losing later edits | Undo keeps the change I made myself. |
-| 1:50.25–1:57.50 | Save an entry offline | On Android, I can save a new detail even when I'm offline. |
-| 1:57.50–2:01.25 | Check where the entry came from | The source says I added it by hand. |
-| 2:01.25–2:05 | Switch to the iPadOS Web App | On the iPad, I've got a volunteer handout. |
-| 2:05–2:08.50 | Review the source on iPad | I'll check the times and equipment. |
-| 2:08.50–2:11 | Save only the details you select | I'll keep those two. |
-| 2:11–2:15 | Correct a saved detail | I'll change my availability to Sunday mornings. |
-| 2:15–2:20.50 | Save and check the original source | I'll save it here. I can still go back and check the source. |
-| 2:20.50–2:30 | PaperBridge end card | That's PaperBridge. Try the sample form in Chrome. Thanks for watching. |
+| 1:42.50–1:54.50 | Optional device sync and conflict review | Each device saves its own records. Your computer can sync the records you approve. When two edits disagree, you can review both versions. |
+| 1:54.50–1:57.75 | Edit a filled value | I'll change the name right here. |
+| 1:57.75–2:02.25 | Undo without losing later edits | Undo keeps the change I made myself. |
+| 2:02.25–2:09.50 | Save an entry offline | On Android, I can save a new detail even when I'm offline. |
+| 2:09.50–2:13.25 | Check where the entry came from | The source says I added it by hand. |
+| 2:13.25–2:17 | Switch to the iPadOS Web App | On the iPad, I've got a volunteer handout. |
+| 2:17–2:20.50 | Review the source on iPad | I'll check the times and equipment. |
+| 2:20.50–2:23 | Save only the details you select | I'll keep those two. |
+| 2:23–2:27 | Correct a saved detail | I'll change my availability to Sunday mornings. |
+| 2:27–2:32.50 | Save and check the original source | I'll save it here. I can still go back and check the source. |
+| 2:32.50–2:42 | PaperBridge end card | That's PaperBridge. Try the sample form in Chrome. Thanks for watching. |
 
-The on-device inference wait is shortened. The certificate name appears before approval and filling. The separate public lookup shows the exact prompt before the user sends it. The iPad recording runs through the entire source-check line and pauses before the end card.
+The on-device inference wait is shortened. The certificate name appears before approval and filling. The separate public lookup shows the exact prompt before the user sends it. The sync diagram uses fictional email addresses to explain the verified [Chrome and Android conflict review](../PB-026/VALIDATION-2026-11-19.md#余项追加验收). The iPad recording runs through the entire source-check line and pauses before the end card.
 
 ## Earlier multi-platform rehearsal plan
 
