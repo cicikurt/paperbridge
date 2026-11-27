@@ -97,15 +97,15 @@ def guide_frame(scene, width, height, time):
 def data_paths_frame(width, height, time):
     picture = backdrop(width, height).copy()
     draw = ImageDraw.Draw(picture)
-    draw.text((66, 58), "What PaperBridge sends to each model", font=font(44, True), fill="#f4f9f3")
-    draw.text((66, 122), "Implementation   ·   Firebase AI Logic   ·   App Check verifies the app",
+    draw.text((66, 58), "On-device matching and public lookup", font=font(44, True), fill="#f4f9f3")
+    draw.text((66, 122), "Both paths use Firebase AI Logic with App Check",
               font=font(24), fill="#b8dccc")
 
     lanes = [
-        (66, "PRIVATE MATCHING", "On this device", "Field labels and saved details",
-         "Browser model suggests a match", "Review and approve before filling", 4.0, 13.2),
-        (655, "PUBLIC LOOKUP", "In the cloud", "A public question you review",
-         "Gemini explains the term", "Saved details excluded from this request", 13.2, 24),
+        (66, "PERSONAL DETAILS", "On this device", "Field label and saved personal details",
+         "Chrome model suggests a match", "Review and approve before filling", 4.25, 13.2),
+        (655, "PUBLIC FORM QUESTIONS", "In the cloud", "Only the public question you approve",
+         "Gemini explains the requirement", "No saved details or form answers", 13.2, 24),
     ]
     for x, label, title, data, model, result, start, end in lanes:
         focused = start <= time < end
@@ -201,6 +201,12 @@ def frame(scene, width, height, time):
         draw.text((x, y - 1), "P", font=font(36, True), fill=INK if stage_dark else "white", anchor="mm")
         draw.text((x, y + 90), scene["title"], font=font(65, True), fill="#eff8f3" if stage_dark else INK, anchor="mm")
         draw.text((x, y + 146), "Reuse details you’ve checked", font=font(26), fill="#b4dec5" if stage_dark else MUTED, anchor="mm")
+        if scene.get("note"):
+            draw.text((x, y + 205), scene["note"], font=font(22), fill="#b4dec5", anchor="mm")
+        fade = scene.get("fadeOut", 0)
+        if fade and time > scene["seconds"] - fade:
+            opacity = min(1, (scene["seconds"] - time) / fade)
+            picture = Image.blend(Image.new("RGB", picture.size, "black"), picture, opacity)
     else:
         draw.rounded_rectangle((width // 2 - 38, 225, width // 2 + 38, 301), radius=22, fill=LIGHT)
         draw.text((width // 2, 265), "…", font=font(41, True), fill=INK, anchor="mm")

@@ -1,6 +1,6 @@
 # PaperBridge 决赛视频接力
 
-**11 月 27 日投稿剪辑为 2:27。** 片中保留原生 Chrome 的标签栏、地址栏和 PaperBridge 侧栏，先看端侧匹配，再切到另一套 Chrome 测试构建的公开查询。两段实录后用具体数据说明 Firebase AI Logic 和 App Check。Android 展示英文离线录入，iPadOS 真机展示保存修改和回查来源。 [成片](video/PaperBridge-demo.mp4) · [英文字幕](video/PaperBridge-demo.en.srt) · [逐镜脚本](DEMO-SCRIPT.md)
+**当前投稿剪辑为 2:30。** 片中保留原生 Chrome 的标签栏、地址栏和 PaperBridge 侧栏，先看端侧匹配，再切到另一套 Chrome 测试构建的公开查询。两段实录后说明 Firebase AI Logic 和 App Check，明确个人资料在本机匹配，云端只收到用户审阅的公开问题。Android 展示英文离线录入，iPadOS 真机的来源摘录保留到旁白说完。独立片尾引导观众从 Chrome 样表试用。 [成片](video/PaperBridge-demo.mp4) · [英文字幕](video/PaperBridge-demo.en.srt) · [逐镜脚本](DEMO-SCRIPT.md)
 
 | 核对项 | 证据 |
 | --- | --- |
