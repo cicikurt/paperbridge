@@ -73,7 +73,7 @@ function initializeShell() {
   prepare.id = 'app-offline-shortcut';
   prepare.addEventListener('click',()=>{const details=document.querySelector<HTMLDetailsElement>('.offline-setup:not(#pwa-install) details');if(details){details.open=true;details.scrollIntoView({block:'start'});}});
   const offlineStatus=element('p','','app-offline-state');offlineStatus.id='app-offline-state';offlineStatus.setAttribute('role','status');
-  const states:Record<string,string>={checking:'Checking offline files…',ready:'Ready for offline extraction',missing:'Library available offline. Download the model for offline extraction.',preparing:'Downloading offline files. Keep PaperBridge open.',error:'Download incomplete. Resume in Settings.',unavailable:'Offline status unavailable. Open Settings for details.'};
+  const states:Record<string,string>={checking:'Checking offline files…',ready:'Library available offline.',missing:'Library available offline.',preparing:'Downloading offline files. Keep PaperBridge open.',error:'Download incomplete. Resume in Settings.',unavailable:'Offline status unavailable. Open Settings for details.'};
   function refreshOffline() {
     const value = document.querySelector<HTMLElement>('.offline-setup:not(#pwa-install)')?.dataset.offlineState ?? 'checking';
     offlineStatus.textContent = states[value] ?? states.checking;
@@ -129,7 +129,7 @@ function initializeShell() {
     const summary = document.getElementById("model-summary"); if (summary) live.append(summary);
     const status = document.getElementById("model-status"); if (status) live.append(status);
     const actions = model.querySelector<HTMLElement>(".model-actions"); if (actions) live.append(actions);
-    live.append(element("p", "Recognized labels appear automatically. If a detail in a sentence is missing, use Find more details on this device. The first use downloads about 815 MB.", "hint"));
+    live.append(element("p", "If a detail in a sentence is missing, use Find more details on this device. First use downloads about 815 MB.", "hint"));
     const settings = action("Extraction settings", "settings"); settings.addEventListener("click", () => { (model as HTMLDetailsElement).open = true; model.scrollIntoView({ block: "start" }); });
     live.append(settings);
     document.querySelector(".app-review-fields")?.append(live);

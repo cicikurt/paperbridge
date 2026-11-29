@@ -6,14 +6,9 @@ PaperBridge 用有来源的本机记忆辅助填写网页和 PDF。Chrome 负责
 | --- | --- | --- | --- |
 | Chrome 扩展 | 本机记忆、手动导入 PNG/JPEG 或文本 PDF、网页扫描与填写回读、多页准备度、合成规则对照、支持的 PDF 副本 | `pnpm build:extension:pb005` 配置 Firebase 后，通过支持设备的 Chrome 端侧模型提取本人资料。`pnpm build:extension:pb007` 使用独立的 App Check 调试配置和受控公开问题目录。 | 常规包的生产 App Check、第三方表单只读覆盖和评委环境仍待验证。 [PB-035 构建与实测](team-doc/PB-035/VALIDATION-2026-11-21.md) |
 | Android | 普通 APK 有本机记忆、图片审核。Android 15 及以上支持文本 PDF 导入与受支持的单行 AcroForm 副本 | `-PqwenDocuments` 在 API 35 x86_64 模拟器上用本机 Qwen3-0.6B INT4 提取本人图片及文本 PDF。Firebase 路径需要单独配置和支持设备。 | Android Firebase 端侧模型与目标真机按构建和型号继续验收。 [Android 构建与配置](apps/android/README.md) · [Qwen 断网实测](team-doc/PB-034/VALIDATION-2026-11-23-ANDROID-QWEN.md) · [PDF 实测](team-doc/PB-038/VALIDATION-2026-11-20.md) |
-| iPad Web App | 在 Library 手填字段，或导入文件、核对原文并保存到本机。 | 导入时可选用浏览器端模型补找字段。 | iPad 真机模型验收待完成。 [iPad 快速开始（English）](experiments/ipad-intake/README.md) |
 | Memory Hub | PostgreSQL、HTTPS 配对、按条授权同步、撤销设备和删除。原件留在导入设备。 | PB-042 使用独立的保护候选。Chrome 运行 `pnpm build:extension:pb042`，Android 使用 `-Ppb042`，Hub 按部署说明配置独立加密密钥。 | 真实资料内测放行及双端完整业务联调继续跟踪。 [Hub 部署](services/memory-hub/README.md) · [PB-042 虚构资料验证](team-doc/PB-042/VALIDATION-2026-11-21.md) |
 
 [PB-043 里程碑](team-doc/PB-043/MILESTONE.md)记录本次候选的实测与待测项目。历史产品设计见 Word V1.0。
-
-## 试用 iPad Web App
-
-从代码启动独立预览后，用同一 Wi‑Fi 上的 iPad Safari 打开电脑提供的 HTTPS 地址。进入 **Library**，点 **New record** 可直接手填，也可点 **Import a document** 从文件开始。 [构建、连接和首次使用步骤](experiments/ipad-intake/README.md)
 
 ## 本地运行
 
@@ -27,6 +22,7 @@ pnpm dev:demo
 
 - **Chrome 侧栏**：在 Chrome 114 或更新版本打开 `chrome://extensions`，开启开发者模式，点「加载已解压的扩展程序」，选择 `apps/extension/.output/chrome-mv3`。从工具栏的扩展菜单找到 PaperBridge，可先固定到工具栏，再点击图标。点 **Check this page** 开始检查当前页。
 - **Demo**：访问终端打印的回环地址，默认是 `http://127.0.0.1:5173/`。页面显示 **Practice filling a form**，构建产物是 `apps/demo-forms/dist/index.html`。
+- **iPad Web App 预览**：在设备上手填或从文件保存资料，可以回看来源。 [启动和使用步骤](experiments/ipad-intake/README.md)
 
 开发时可单独执行 `pnpm dev:extension`、`pnpm build:extension` 或 `pnpm build:demo`。Web 安装和构建无需 Android SDK、JDK、Docker 或 Firebase 凭证。Firebase 客户端配置示例见 [扩展示例](apps/extension/.env.example)。私密内容固定 ONLY_ON_DEVICE；模型不可用时提示，不回退云。
 

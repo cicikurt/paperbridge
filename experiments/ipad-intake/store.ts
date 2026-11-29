@@ -13,6 +13,7 @@ export const manualSourceLabel = "Entered by you";
 export type SavedFact = {
   key: Field;
   value: string;
+  /** Hand-entered fields have no excerpt or document position. */
   excerpt: string;
   page: number;
   line: number;

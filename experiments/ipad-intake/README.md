@@ -1,6 +1,6 @@
 # PaperBridge iPad Web App preview
 
-Use **New record** to type details yourself, or **Import a document** to save details with their source excerpts. The library is encrypted in the browser and stays on that device. The Build Hybrid AI submission uses the [Chrome test builds](../../team-doc/PB-034/JUDGE-TESTING.md) for its Firebase AI Logic and App Check demos.
+Keep a small library of details on your iPad. Type a record yourself or save details from a document with their source excerpts. The library is encrypted and stored in the browser.
 
 ## Start the preview on a computer
 
@@ -39,7 +39,7 @@ Open `http://127.0.0.1:5188/` in a desktop browser to try the workflow right awa
 2. Tap **New record**. Give it a title and type your first **Field name** and **Value**, such as `Availability` and `Saturday mornings`. Tap **Add field** if you have another detail.
 3. Tap **Save record**. The record appears in **Library**. Tap **View and edit** to check the values and the **Entered by you** source label.
 
-## Try the filmed workflow
+## Import a file
 
 1. Save a fictional UTF-8 file named `Volunteer orientation.txt` in Files with these two lines. The repository also includes a ready-to-download [fictional TXT sample](../../team-doc/PB-034/fixtures/ipad-record.txt).
 
@@ -48,12 +48,18 @@ Open `http://127.0.0.1:5188/` in a desktop browser to try the workflow right awa
    Equipment needed: External keyboard
    ```
 
-2. In **Library**, enter and confirm a passphrase and tap **Create library**. Under **Who are these records for?**, enter a fictional display name, choose **Me**, and tap **Save preference**.
-3. Tap **Import → Choose a document**, and pick the TXT file. Compare the suggestions with the source, select the two details, confirm the person and record title, and tap **Save 2 selected details**.
-4. Reopen the app from the same Home Screen icon, unlock the library, and tap **View and edit** on the saved record. Change the Availability value to `Sunday mornings` and tap **Save changes**. The saved value is now Sunday and the preserved excerpt still reads `Availability: Saturday mornings`.
+2. With the library unlocked, tap **Import → Choose a document** and pick the TXT file. Compare the two details with the source, select them, and choose a person and record title. Tap **Save 2 selected details**.
+3. In **Library → View and edit**, change Availability to `Sunday mornings` and tap **Save changes**. You can still read `Availability: Saturday mornings` in the original excerpt.
 
-TXT and text PDFs can be reviewed without a model download. PNG and JPEG use browser OCR on compatible devices. The library opens offline after the service worker caches the app on its first connected visit. This release is a local Web App preview. The optional Memory Hub in the demo is shown for Chrome and Android. The native iPadOS app and Apple Foundation Models integration are outside this preview.
+The preview also accepts text PDFs and printed PNG or JPEG images on compatible devices. Open it once while connected so the library can reopen offline.
 
-## Optional on-device extraction
+## Find a detail missing from the review
 
-The review screen can run a small Transformers.js model in a browser worker when the local server has the assets. Choose **Find more details on this device** to use it. The optional assets total about 815 MB including the runtime. To prepare them, run `npm ci --prefix experiments/ipad-intake/model-probe` and `python experiments/ipad-intake/model-probe/download.py`, then restart the preview server. The downloader fetches a pinned model revision. Use **Settings → Offline use → Download offline files** to cache these files for offline inference. The TXT walkthrough above uses the labels already present in the file.
+If a detail is written in a sentence and didn't appear in the review, tap **Find more details on this device**. Review the suggestions before saving.
+
+<details>
+<summary>Set up the optional download (about 815 MB)</summary>
+
+Run `npm ci --prefix experiments/ipad-intake/model-probe` and `python experiments/ipad-intake/model-probe/download.py`, then restart the preview server. To use it offline, open **Settings → Offline use → Download offline files**.
+
+</details>
