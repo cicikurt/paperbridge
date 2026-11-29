@@ -146,6 +146,10 @@ createRoot(document.getElementById('root')).render(<Demo/>);
     await expect(iframe).toHaveCSS("width", "240px");
     await expect(answer).toBeVisible();
     await completeLayout();
+    await page.getByRole("button", { name: "Toggle narrow" }).click();
+    await expect(iframe).toHaveCSS("width", "600px");
+    await completeLayout();
+    await page.getByRole("button", { name: "Toggle narrow" }).click();
     for (const mode of [
       "tall",
       "overflow",

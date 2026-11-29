@@ -95,7 +95,10 @@ export function suggestionDocument(html: unknown): string | undefined {
     })
   )
     return;
-  return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; connect-src 'none'; object-src 'none'; frame-src 'none'; style-src 'unsafe-inline'; img-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><base target="_blank">${html}`;
+  // Chrome applies extension typography to the measuring frame only. Match the
+  // display frame's default while letting authored styles take precedence.
+  const typography = "<style>html{font:16px serif}body{font:inherit}</style>";
+  return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; connect-src 'none'; object-src 'none'; frame-src 'none'; style-src 'unsafe-inline'; img-src 'none'; base-uri 'none'; form-action 'none'"><meta name="referrer" content="no-referrer"><base target="_blank">${typography}${html}`;
 }
 
 /** Runs only against the inert, script-disabled measurement document. */
