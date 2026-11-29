@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#173f38" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="PaperBridge" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <title>PaperBridge · Library</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/app-shell.css" />
+  </head>
+  <body data-busy="false">
+    <a class="skip-link" href="#intake">Skip to import</a>
+    <header class="app-header">
+      <a class="brand" href="#intake"
+        ><span class="brand-mark" aria-hidden="true">P</span>PaperBridge</a
+      >
+    </header>
+    <main class="workspace">
+      <div class="workspace-heading">
+        <div>
+          <h1>Import and review</h1>
+          <p id="workflow-step">Choose a file, review the suggested details, and save what you need.</p>
+        </div>
+        <span class="privacy-note">Files stay on this device</span>
+      </div>
+      <div class="workbench">
+        <div class="document-column">
+          <section
+            id="intake"
+            class="panel import-panel"
+            aria-labelledby="intake-title"
+          >
+            <div class="panel-heading">
+              <h2 id="intake-title">Choose a file</h2>
+            </div>
+            <div class="file-zone">
+              <div class="file-zone-copy">
+                <svg
+                  aria-hidden="true"
+                  width="28"
+                  height="32"
+                  viewBox="0 0 28 32"
+                  fill="none"
+                >
+                  <path
+                    d="M6 2h10l6 6v22H6V2Z"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                  />
+                  <path
+                    d="M16 2v7h6M10 16h8M10 21h8"
+                    stroke="currentColor"
+                    stroke-width="1.6"
+                  />
+                </svg>
+                <div>
+                  <label for="file">Choose a document</label>
+                  <p id="file-help">Text PDFs and English print images up to 5 MB. TXT up to 16 KB.</p>
+                </div>
+              </div>
+              <input
+                id="file"
+                type="file"
+                accept="application/pdf,image/png,image/jpeg,.pdf,.png,.jpg,.jpeg,.txt,text/plain"
+                aria-describedby="file-help"
+              />
+            </div>
+            <div class="import-actions">
+              <button id="sample" class="secondary" type="button">
+                Try a sample document</button
+              ><button id="cancel" class="secondary" type="button" hidden>
+                Cancel import</button
+              ><span class="hint">Try the full flow with a fictional document.</span>
+            </div>
+            <p
+              id="status"
+              class="status"
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+            >
+              Choose a document or try the sample.
+            </p>
+          </section>
+          <section
+            id="review-empty"
+            class="panel review-empty"
+            aria-label="Review preview"
+          >
+            <div class="panel-heading">
+              <h2>Review suggested details</h2>
+            </div>
+            <div class="empty-body">
+              <span class="empty-lines" aria-hidden="true"></span>
+              <h3>Suggested details will appear here</h3>
+              <p>Compare each suggestion with the source before saving.</p>
+            </div>
+          </section>
+          <article
+            id="review"
+            class="panel review-panel"
+            aria-labelledby="review-title"
+            hidden
+          >
+            <div class="panel-heading">
+              <h2 id="review-title">Review suggested details</h2>
+              <span id="selection-count" class="count">0 selected</span>
+            </div>
+            <div class="review-content">
+              <div class="app-review-source">
+                <div id="source" class="source" aria-label="Document source"></div>
+                <details class="text-disclosure">
+                  <summary>View source text</summary>
+                  <pre id="extracted" tabindex="0" aria-label="Source text"></pre>
+                </details>
+              </div>
+              <div class="app-review-fields">
+                <p class="review-help">
+                  Select the details you want to save. Each selected detail includes its original excerpt.
+                </p>
+                <div
+                  id="warnings"
+                  class="warnings"
+                  aria-label="Import notes"
+                ></div>
+                <div
+                  id="candidates"
+                  class="candidate-list"
+                  aria-label="Details to review"
+                ></div>
+                <p id="model-summary" class="hint" role="status"></p>
+                <details class="model-fields">
+                  <summary>On-device extraction settings</summary>
+                  <p class="hint">
+                    Find more details on this device when you need them. The first run loads about 815 MB of model and runtime files. Source review is available without these files.
+                  </p>
+                  <label for="model-page">Pages to extract</label>
+                  <select id="model-page"></select>
+                  <p class="hint">
+                    Check suggested details and their full source excerpts before saving. Long pages are processed in sections.
+                  </p>
+                  <div class="model-actions">
+                    <button id="model-run" type="button" class="primary" disabled>
+                      Find more details on this device</button
+                    ><button
+                      id="model-cancel"
+                      type="button"
+                      class="secondary"
+                      hidden
+                    >
+                      Stop automatic extraction
+                    </button>
+                  </div>
+                  <p
+                    id="model-status"
+                    role="status"
+                    aria-live="polite"
+                    aria-atomic="true"
+                  ></p>
+                </details>
+                <details class="manual-fields">
+                  <summary>Add a detail from the source</summary>
+                  <p class="hint">
+                    Choose a source line and name the detail you want to keep.
+                  </p>
+                  <div class="manual-selectors">
+                    <label for="manual-page"
+                      >Page<select id="manual-page"></select
+                    ></label>
+                    <label for="manual-line"
+                      >Source line<select id="manual-line"></select
+                    ></label>
+                    <label for="manual-key"
+                      >Field<select id="manual-key">
+                        <option value="name">Full name</option>
+                        <option value="email">Email</option>
+                        <option value="school">School</option>
+                        <option value="major">Major</option>
+                        <option value="enrollmentDate">Enrollment date</option>
+                        <option value="status">Current status</option>
+                        <option value="other">Other field…</option>
+                      </select></label
+                    >
+                  </div>
+                  <div id="manual-custom-field" hidden>
+                    <label for="manual-custom-key">Field name</label>
+                    <input id="manual-custom-key" type="text" maxlength="58" placeholder="e.g. Employer" autocomplete="off" aria-describedby="manual-key-error" />
+                    <p id="manual-key-error" class="field-error" hidden>Use a short field name with letters, numbers, spaces, parentheses or hyphens.</p>
+                  </div>
+                  <p
+                    id="manual-excerpt"
+                    class="provenance"
+                    aria-live="polite"
+                  ></p>
+                  <button
+                    id="manual-add"
+                    class="secondary"
+                    type="button"
+                    disabled
+                  >
+                    Add to review
+                  </button>
+                </details>
+              </div>
+            </div>
+            <div class="save-bar">
+              <p id="review-feedback" aria-label="Review feedback"></p>
+              <span>Saves selected details and their excerpts.</span
+              ><button id="save" type="button" disabled>Save selected details</button>
+            </div>
+          </article>
+        </div>
+        <section id="library" class="panel library" aria-label="Saved details">
+          <div class="panel-heading">
+            <h2>Saved records</h2>
+            <span id="library-count" class="count">No records</span>
+          </div>
+          <div class="library-content">
+            <p class="library-caption">Use fictional data for this test.</p>
+            <div id="saved" class="saved-list"></div>
+          </div>
+          <div class="export-area">
+            <label class="consent" for="export-consent"
+              ><input id="export-consent" type="checkbox" /><span
+                >Include approved details and their source excerpts in the download.</span
+              ></label
+            ><button id="export" type="button" disabled>
+              Download approved details
+            </button>
+          </div>
+          <div class="clear-area">
+            <button id="clear" class="quiet" type="button">
+              Clear local test data
+            </button>
+            <p>Downloaded copies remain in Files.</p>
+          </div>
+        </section>
+      </div>
+      <details class="experiment-details">
+        <summary>Supported files and data privacy</summary>
+        <div class="experiment-grid">
+          <div>
+            <h3>Supported files</h3>
+            <p>
+              PaperBridge reviews documents on this device. Save the details you confirm and keep a source excerpt with each one.
+            </p>
+            <p>
+              Use text PDFs up to 20 pages, English printed PNG or JPEG images, or TXT files. Image and PDF files must be 5 MB or smaller. Scanned PDFs and handwriting require manual transcription.
+            </p>
+          </div>
+          <div>
+            <h3>Local storage</h3>
+            <p>
+              The library stores encrypted records, source excerpts, and edit history in this browser. Keep original documents in Files.
+            </p>
+            <p>
+              Clearing website data can remove the library. Keep an encrypted backup in Files if you want to restore it later.
+            </p>
+          </div>
+        </div>
+      </details>
+    </main>
+    <script type="module" src="/main.ts"></script>
+    <script type="module" src="/app-shell.ts"></script>
+    <script type="module" src="/pwa-install.ts"></script>
+  </body>
+</html>

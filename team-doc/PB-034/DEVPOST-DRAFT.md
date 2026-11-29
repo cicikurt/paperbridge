@@ -18,7 +18,7 @@ The demo shows a first-use example, an on-device match the user reviews before f
 
 ## Scope
 
-The submission targets Chrome. The offline package supports rule-based suggestions and the review, fill and undo workflow. The video also shows manual offline saving in the Android emulator and document review and editing in the iPad Web App. Reproduce both Chrome AI workflows with the final judge setup before submission.
+The submission targets Chrome. The offline package supports rule-based suggestions and the review, fill and undo workflow. The video also shows manual offline saving in the Android emulator and document review and editing in the [iPad Web App preview](../../experiments/ipad-intake/README.md). Reproduce both Chrome AI workflows with the final judge setup before submission.
 
 ## Team and prior work
 
