@@ -1,6 +1,6 @@
 # Try PaperBridge in Chrome
 
-Start with the PaperBridge offline ZIP supplied with the submission. Use fictional records and the included sample form. The offline demo needs Chrome and Node.js 24.
+Download the [PaperBridge offline ZIP](https://github.com/cicikurt/paperbridge/releases/download/submission-5dc8236/PaperBridge-offline-5dc8236.zip) and use the included sample form with fictional records. You need Chrome and Node.js 24.
 
 [Demo video](demo/PaperBridge-demo.mp4) · [English captions](demo/PaperBridge-demo.en.srt) · [Offline quick start](OFFLINE-QUICKSTART.md)
 

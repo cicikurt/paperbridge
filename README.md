@@ -4,7 +4,7 @@ PaperBridge is a Chrome extension that suggests values from saved records, shows
 
 ## Try the offline demo
 
-Use Chrome, Node.js 24 and the PaperBridge offline ZIP supplied with the submission. [Step-by-step reviewer guide](docs/JUDGE-TESTING.md) · [Demo video](docs/demo/PaperBridge-demo.mp4) · [English captions](docs/demo/PaperBridge-demo.en.srt)
+Download the [PaperBridge offline ZIP](https://github.com/cicikurt/paperbridge/releases/download/submission-5dc8236/PaperBridge-offline-5dc8236.zip). You need Chrome and Node.js 24. [Step-by-step reviewer guide](docs/JUDGE-TESTING.md) · [Demo video](docs/demo/PaperBridge-demo.mp4) · [English captions](docs/demo/PaperBridge-demo.en.srt)
 
 1. Extract the ZIP. In the folder containing `verify-package.mjs`, open a terminal. Run `node --version` to check for `v24.x`, then run `node verify-package.mjs .`. After verification succeeds, run `node serve-demo.mjs` and leave the terminal open.
 2. In a new Chrome profile, open `chrome://extensions`. Turn on **Developer mode**, click **Load unpacked**, and choose the extracted `extension` folder containing `manifest.json`.
