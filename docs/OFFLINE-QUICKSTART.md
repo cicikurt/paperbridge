@@ -1,40 +1,30 @@
-# PaperBridge offline quickstart
+# PaperBridge offline quick start
 
-This package demonstrates local form assistance **without downloading a generative AI model or using a Firebase account**. English OCR recognition data is already bundled; this is not a package with no model assets. Use fictional information on the included local forms only.
+Use Chrome, Node.js 24 and the included fictional sample. The prebuilt package runs on your computer using local rules and bundled English OCR resources.
 
-## Install and run
+## Start the sample form
 
-You need Chrome and Node.js 24 already installed. The prebuilt package does not require pnpm, a dependency installation, or an internet connection.
-
-1. Obtain the release from a trusted channel and copy the **entire release folder** somewhere you will keep it. If an archive was supplied, extract it first. Open a terminal in that folder.
-2. Check the package:
+1. Extract the whole ZIP. Open the folder containing this README and `verify-package.mjs`. On Windows, right-click a blank space in that folder and choose **Open in Terminal**.
+2. Check the Node version and verify the package. Expect `v24.x` and a message beginning with **Verified**.
 
    ```sh
+   node --version
    node verify-package.mjs .
    ```
 
-3. Start the included static demo server and keep its terminal open:
+3. Run `node serve-demo.mjs`. Leave the terminal open when it prints **Synthetic demo**. If port 5173 is already occupied, stop the other local demo server and retry.
+4. In a new Chrome profile, open `chrome://extensions`. Turn on **Developer mode**, click **Load unpacked**, and choose this package's `extension` folder containing `manifest.json`. Confirm **PaperBridge** is enabled.
+5. Open the [sample school form](http://127.0.0.1:5173/#practice-form). If the toolbar icon is hidden, click the puzzle-piece **Extensions** menu and pin **PaperBridge**. Click the **PaperBridge** toolbar icon with the form tab active. This opens the side panel and grants access to that tab.
 
-   ```sh
-   node serve-demo.mjs
-   ```
+## Review, fill and undo
 
-   Open **http://127.0.0.1:5173/**. The server binds to this computer's loopback interface only. If port 5173 is occupied, stop your other demo server first. Do not open the demo as a `file://` page.
+1. In the side panel, click **Saved info → Manage saved info → Practice data → Load synthetic demo facts**. Wait for **Synthetic demo facts saved**.
+2. Click **Back** twice, then **Fill → Check this page**. Expect five suggestions and **Needs your attention (1)**.
+3. Click **Full name** in the suggestion list and check the **Synthetic enrollment certificate · page 1** source. Click **Back** to return to the suggestions.
+4. Check **I allow this website to read these values as soon as they are filled** and click **Fill this page**. Expect **5 filled · 1 to finish**, with **Current status** blank.
+5. Edit **Full name** on the form to `Alex Manual Edit`. In the side panel click **Undo last fill**. Expect **Restored 4 fields. Skipped 1 changed field.** The hand-edited name stays.
 
-4. In Chrome, open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked**, and select the package's **`extension/`** folder—the folder containing `manifest.json`.
-5. On the local form tab, click the **PaperBridge toolbar icon**. Pin it from Chrome's extensions menu if necessary. This grants access to that tab. Merely opening the side panel does not prove page access was granted.
-
-For an independent installation check, use a fresh browser profile. These instructions target Chrome; Edge installation and its model runtime require their own verification. This package does not establish model compatibility in either browser.
-
-## Try the basic form flow
-
-1. Open **Saved info → Manage saved info → Practice data** and click **Load synthetic demo facts**.
-2. Return to **Fill** and click **Check this page**. On the main demo, expect five suggestions; **Current status** deliberately has no supporting fact.
-3. Review the values and sources, select the disclosure checkbox, and click **Fill this page**. The website can read entered values before submission.
-4. Change the name manually on the website, then click **Undo last fill**. Your manual change should stay; unchanged fields filled by PaperBridge should be restored.
-5. For another step of the same task, navigate manually in the same tab/site and use **Check the next page**. **Task actions → Start over** clears task-only information. Submit on the original website yourself.
-
-If scanning says page access is unavailable, click the toolbar icon on the form tab and retry. This is separate from model configuration. AI being unavailable does not block this basic flow.
+If the sample page fails to open, check that the terminal is still running the demo. If scanning reports that page access is unavailable, select the form tab and click the **PaperBridge** toolbar icon again. Press **Ctrl+C** in the server terminal when you finish.
 
 ## Other local paths
 
@@ -54,7 +44,6 @@ The independent form at **http://127.0.0.1:5173/coverage.html** intentionally in
 - Real on-device AI inference or model download readiness.
 - Configured Firebase, App Check, cloud lookup or real Google Search Grounding.
 - Android/Hub synchronization or its installation and recovery workflows.
-- Completed human clean-install acceptance or all M4 requirements. Those remain separate recorded checks.
 
 No credentials, debug tokens, browser profiles or personal documents are needed. Do not add them to the distributable folder. Ordinary confirmed facts are saved in the extension's local browser storage; **Settings → Clear all local memory** clears that local state. It cannot retract information already read by a website or a PDF copy you downloaded.
 

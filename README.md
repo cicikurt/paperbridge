@@ -1,16 +1,22 @@
 # PaperBridge
 
-PaperBridge is a Chrome extension that helps you reuse information across forms. It suggests values from saved records, shows where they came from, and fills only the fields you approve. You can review and edit the result before submitting the form yourself.
+PaperBridge is a Chrome extension that suggests values from saved records, shows their sources and fills the fields you approve. You review and submit the form on the website.
 
-## Try PaperBridge
+## Try the offline demo
 
-- **Start with the offline bundle.** Download the bundle supplied for your candidate, extract it, and follow the [Chrome testing guide](docs/JUDGE-TESTING.md). You need Chrome and Node.js 24. The fictional sample form lets you try suggestions, source review, filling and undo.
-- **Try Firebase AI Logic.** The same guide walks through private on-device field matching and an approved public lookup. Use the separate test builds and the supplied test project access.
-- **Watch the demo.** [PaperBridge video](docs/demo/PaperBridge-demo.mp4) · [English captions](docs/demo/PaperBridge-demo.en.srt).
+Use Chrome, Node.js 24 and the PaperBridge offline ZIP supplied with the submission. [Step-by-step reviewer guide](docs/JUDGE-TESTING.md) · [Demo video](docs/demo/PaperBridge-demo.mp4) · [English captions](docs/demo/PaperBridge-demo.en.srt)
+
+1. Extract the ZIP. In the folder containing `verify-package.mjs`, open a terminal. Run `node --version` to check for `v24.x`, then run `node verify-package.mjs .`. After verification succeeds, run `node serve-demo.mjs` and leave the terminal open.
+2. In a new Chrome profile, open `chrome://extensions`. Turn on **Developer mode**, click **Load unpacked**, and choose the extracted `extension` folder containing `manifest.json`.
+3. Open the [sample form](http://127.0.0.1:5173/#practice-form). If PaperBridge is hidden, click the puzzle-piece **Extensions** menu and pin it. Click the **PaperBridge** toolbar icon on the form tab to open the side panel and give it access to that tab.
+4. Click **Saved info → Manage saved info → Practice data → Load synthetic demo facts**. Click **Back** twice, then **Fill → Check this page**. Expect five suggestions. Click **Full name** in the suggestion list to see the source, then click **Back**.
+5. Check **I allow this website to read these values as soon as they are filled**, then click **Fill this page**. Expect **5 filled · 1 to finish**, with **Current status** blank. Change **Full name** on the form to `Alex Manual Edit` and click **Undo last fill**. Four fields return to blank and the edited name stays.
+
+The offline demo runs on your computer with fictional data and local rules. It needs no Firebase account or generative model download.
 
 ## Build from source
 
-Use Node.js 24 or newer and pnpm 11.25.0. From the repository root:
+Use Node.js 24 or newer and pnpm 11.25.0. Run these commands from the repository root.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -18,16 +24,16 @@ pnpm build
 pnpm dev:demo
 ```
 
-Load the unpacked extension from `apps/extension/.output/chrome-mv3` and open the local address printed by the demo server. Click the PaperBridge icon to scan that tab. The [offline packaging guide](docs/OFFLINE-PACKAGE.md) describes how to build and verify the downloadable release.
+Load `apps/extension/.output/chrome-mv3` as the unpacked extension. Open the address printed by the demo server and follow steps 3–5 above. The [offline packaging guide](docs/OFFLINE-PACKAGE.md) covers building the distributable bundle.
 
-## How Firebase AI Logic is used
+## Firebase AI Logic
 
-The Chrome on-device test build uses the browser model to match ambiguous fields against local records, and accepts a model result only when the SDK reports `ON_DEVICE`. The public lookup build sends the exact question the user has reviewed, through a separate adapter that accepts `IN_CLOUD`. Personal records and form values stay outside the public request. Both test builds use Firebase App Check.
+The separately configured test builds use the on-device model to match ambiguous fields and a cloud adapter to send reviewed public questions. Firebase testing is deferred for this offline handoff. [Firebase test setup](docs/JUDGE-TESTING.md#firebase-test-setup)
 
 ## Companion features
 
-- [Android](apps/android/README.md) supports local document import and reviewed PDF copies. Its [Windows emulator instructions](apps/android/EMULATOR-WINDOWS.md) cover the experimental offline model.
+- [Android](apps/android/README.md) supports local document import and reviewed PDF copies. The [Windows emulator guide](apps/android/EMULATOR-WINDOWS.md) covers offline Qwen setup.
 - [iPad Web App preview](experiments/ipad-intake/README.md) supports local document intake and source review.
-- [Memory Hub](services/memory-hub/README.md) is optional. It synchronizes structured records explicitly approved for sharing. Source files stay on the device where they were imported.
+- [Memory Hub](services/memory-hub/README.md) synchronizes structured records explicitly approved for sharing. Original files stay on the importing device.
 
-[Validation](docs/VALIDATION.md) · [Architecture and implementation notes](PLAN.md) · [Issue index](ISSUES.md) · [Apache-2.0 license](LICENSE)
+[Verification](docs/VALIDATION.md) · [Architecture](PLAN.md) · [Issue index](ISSUES.md) · [Apache-2.0 license](LICENSE)

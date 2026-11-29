@@ -11,4 +11,6 @@ The judging candidate should be validated from its exact Git commit. Record the 
 | iPad preview | Use the [iPad Web App guide](../experiments/ipad-intake/README.md) with its fictional sample. Check source review and that the saved edit leaves the original excerpt visible. |
 | Automated checks | GitHub [CI](../.github/workflows/ci.yml) verifies generated contracts, types, tests, builds, lint and workspace dependencies. |
 
+Form matching coverage uses the [fictional coverage page](../apps/demo-forms/coverage.html) and its [browser test](../tests/e2e/coverage.spec.ts). Measurements recorded by commit `d8c1be8` matched 3 of 5 fields, then 4 of 5 on the same page after label adaptation. The test measures this example only.
+
 Historical evidence is available at the [previous validation index](https://github.com/cicikurt/paperbridge/blob/d8c1be8dc421589d60fe25d66ac56ad3be2abaaa/docs/VALIDATION.md). It covers Chrome, Android and Hub checks on earlier revisions. Compare the recorded environment and revision before using it as evidence for a release.
