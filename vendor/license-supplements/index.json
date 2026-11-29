@@ -974,7 +974,7 @@
           "sha256": "1f230eaa330ba1a169cfd3abdf038f8b967ee2885856c63232b5a8888c7beb08",
           "sourceUrl": "https://raw.githubusercontent.com/unicode-org/icu/24c90c0693a0ba7aea00986c34676b55f766cfac/icu4c/license.html",
           "upstreamCommit": "24c90c0693a0ba7aea00986c34676b55f766cfac",
-          "evidence": "Complete historical Unicode Data Files and Software section preserved in ICU release-56-1, with transformation notice. Unicode official 8.0.0 mapping table reproduces all 8179 installed mapping rows byte-for-byte; verifier and hashes documented in team-doc/M4/TR46-LICENSE.md. No latest-license substitution.",
+          "evidence": "Complete historical Unicode Data Files and Software section preserved in ICU release-56-1, with transformation notice. Unicode official 8.0.0 mapping table reproduces all 8179 installed mapping rows byte-for-byte; verifier and hashes documented in vendor/license-supplements/TR46-LICENSE.md. No latest-license substitution.",
           "installedSource": {
             "path": "index.js",
             "sha256": "8194f9425ce9ab06ea9aebcd64a85ec064d95d61bb349f8f1c98762ad256638e"

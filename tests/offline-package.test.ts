@@ -87,6 +87,7 @@ describe("offline package integrity boundary", () => {
   });
   it.each([
     "demo/index.html",
+    "demo/certificate.html",
     "extension/ocr/eng.traineddata",
     "licenses/DEPENDENCY-LICENSES.txt",
     "serve-demo.mjs",

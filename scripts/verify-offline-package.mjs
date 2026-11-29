@@ -28,6 +28,7 @@ export const requiredFiles = Object.freeze([
   "extension/ocr/NOTICE-SOURCES.json",
   "extension/PDF-THIRD-PARTY-NOTICES.txt",
   "demo/index.html",
+  "demo/certificate.html",
   "licenses/THIRD-PARTY-NOTICES",
   "licenses/NOTICE-SOURCES.json",
   "licenses/TESSDATA-LICENSE",
