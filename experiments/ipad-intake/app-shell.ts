@@ -62,7 +62,11 @@ function initializeShell() {
   }
   const libraryHeading = title("library", "Library", "");
   const libraryActions = element("div", "", "app-actions");
-  libraryActions.append(action("Import a document", "import", "primary"));
+  const newRecord = element("button", "New record", "secondary");
+  newRecord.type = "button";
+  newRecord.id = "app-new-record";
+  newRecord.addEventListener("click", () => window.dispatchEvent(new Event("paperbridge-new-record")));
+  libraryActions.append(action("Import a document", "import", "primary"), newRecord);
   views.library.append(libraryHeading, vault, libraryActions, library);
   const start = element('section','','app-start'); start.setAttribute('aria-label','Offline use');
   const prepare = action('Set up offline use','settings');
@@ -125,7 +129,7 @@ function initializeShell() {
     const summary = document.getElementById("model-summary"); if (summary) live.append(summary);
     const status = document.getElementById("model-status"); if (status) live.append(status);
     const actions = model.querySelector<HTMLElement>(".model-actions"); if (actions) live.append(actions);
-    live.append(element("p", "The first run loads about 815 MB of model files.", "hint"));
+    live.append(element("p", "Recognized labels appear automatically. If a detail in a sentence is missing, use Find more details on this device. The first use downloads about 815 MB.", "hint"));
     const settings = action("Extraction settings", "settings"); settings.addEventListener("click", () => { (model as HTMLDetailsElement).open = true; model.scrollIntoView({ block: "start" }); });
     live.append(settings);
     document.querySelector(".app-review-fields")?.append(live);

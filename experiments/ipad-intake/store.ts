@@ -9,6 +9,7 @@ export const keys = [
   "status",
 ] as const;
 export type Field = ExtensibleFactKey;
+export const manualSourceLabel = "Entered by you";
 export type SavedFact = {
   key: Field;
   value: string;
@@ -20,7 +21,7 @@ export type SavedRecord = {
   id: string;
   sourceLabel: string;
   digest: string;
-  kind: "pdf" | "image" | "text" | "sample" | "hub";
+  kind: "pdf" | "image" | "text" | "sample" | "hub" | "manual";
   savedAt: string;
   facts: SavedFact[];
 };
@@ -39,7 +40,8 @@ export function validateRecords(value: unknown): SavedRecord[] {
       !text(r.id, 80) ||
       !text(r.sourceLabel, 255) ||
       !/^[a-f0-9]{64}$/.test(r.digest) ||
-      !["pdf", "image", "text", "sample", "hub"].includes(r.kind) ||
+      !["pdf", "image", "text", "sample", "hub", "manual"].includes(r.kind) ||
+      (r.kind === "manual" && r.sourceLabel !== manualSourceLabel) ||
       !text(r.savedAt, 40) ||
       !Number.isFinite(Date.parse(r.savedAt)) ||
       !Array.isArray(r.facts) ||
@@ -57,13 +59,11 @@ export function validateRecords(value: unknown): SavedRecord[] {
         seen.has(f.key) ||
         !text(f.value, 2000) ||
         !f.value.trim() ||
-        !text(f.excerpt, 2000) ||
-        !Number.isInteger(f.page) ||
-        f.page < 1 ||
-        f.page > 20 ||
-        !Number.isInteger(f.line) ||
-        f.line < 1 ||
-        f.line > 100000
+        (r.kind === "manual"
+          ? f.excerpt !== "" || f.page !== 0 || f.line !== 0
+          : !text(f.excerpt, 2000) ||
+            !Number.isInteger(f.page) || f.page < 1 || f.page > 20 ||
+            !Number.isInteger(f.line) || f.line < 1 || f.line > 100000)
       )
         throw new Error("Select one short text value per field in each record.");
       seen.add(f.key);

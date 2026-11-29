@@ -1,6 +1,6 @@
 import { libraryVault, lockLibrary, notifyLibraryChanged } from "./library-session";
-import { createEntry, updateEntry, deleteEntry, restoreEntry, importLegacy, type Entry, type LibraryState, type Person } from "./library-domain";
-import { loadRecords, storageKey, type SavedRecord } from "./store";
+import { createEntry, updateEntry, deleteEntry, restoreEntry, importLegacy, libraryLimits, type Entry, type LibraryState, type Person } from "./library-domain";
+import { loadRecords, manualSourceLabel, storageKey, type SavedRecord } from "./store";
 import { factKeyFromLabel, factKeyLabel } from "./fact-keys";
 import { compareImport } from "./import-comparison";
 import { LibraryOnboarding, newOnboardingLibrary, finishOnboarding } from "./onboarding";
@@ -8,6 +8,10 @@ import { LibraryOnboarding, newOnboardingLibrary, finishOnboarding } from "./onb
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const categories = {profile:"Profile",employment:"Work experience",education:"Education",address:"Address",other:"Other"};
 const relations = {self:"Me",other:"Someone else",example:"Fictional person",unknown:"Person to review"};
+function personOptionText(person: Person) {
+  const relation = relations[person.relation];
+  return person.name === relation ? person.name : `${person.name} · ${relation}`;
+}
 function node<K extends keyof HTMLElementTagNameMap>(tag: K, text = "", cls = "") {
   const element = document.createElement(tag); element.textContent = text; element.className = cls; return element;
 }
@@ -36,11 +40,18 @@ export class LibraryUI {
   private dirty = false;
   private search = "";
   private editor = document.createElement("section");
+  private newRecordDialog = node("dialog", "", "entry-editor new-record-dialog");
   private vaultExists: boolean | undefined;
   private onboarding: LibraryOnboarding;
   private importApproval = "";
   private importReview = node("section", "", "entry-import-meta");
   constructor() {
+    this.newRecordDialog.setAttribute("aria-labelledby", "new-record-title");
+    this.newRecordDialog.addEventListener("close", () => {
+      if (!this.newRecordDialog.open) this.newRecordDialog.replaceChildren();
+    });
+    document.body.append(this.newRecordDialog);
+    window.addEventListener("paperbridge-new-record", () => this.openNewRecord());
     const panel = node("section","","panel vault-panel"); panel.setAttribute("aria-label","Encrypted library");
     panel.innerHTML = `<div class="panel-heading"><h2>Library access</h2><span id="vault-lock-state" class="meta">Locked</span></div>
       <div class="vault-controls"><form id="vault-form"><label for="vault-passphrase">Library passphrase (at least 12 characters)</label><input id="vault-passphrase" type="password" minlength="12" autocomplete="current-password" required><label id="vault-confirm-label" for="vault-passphrase-confirm" hidden>Confirm passphrase<input id="vault-passphrase-confirm" type="password" minlength="12" autocomplete="new-password" disabled></label><button id="vault-open" type="submit" disabled>Checking library…</button></form>
@@ -135,9 +146,10 @@ export class LibraryUI {
     }catch(e){message(e);}};
     $("entry-current").onchange=()=>{if($<HTMLInputElement>("entry-current").checked)$<HTMLInputElement>("entry-end").value="";};
     document.querySelector(".export-area")?.remove(); document.querySelector(".clear-area")?.remove();
-    const caption=document.querySelector(".library-caption");if(caption)caption.textContent="Saved records include their original excerpts and edit history.";
+    const caption=document.querySelector(".library-caption");if(caption)caption.textContent="Saved records keep their source and edit history.";
     window.addEventListener("paperbridge-library-changed",()=>void this.refresh());
     window.addEventListener("paperbridge-library-locked",()=>{this.refreshSerial++;this.state=undefined;this.records=[];this.ready=false;this.dirty=false;this.opened=undefined;this.search="";$<HTMLInputElement>("library-search").value="";this.editor.replaceChildren();$("saved").replaceChildren();
+      this.newRecordDialog.close();
       $<HTMLSelectElement>("entry-person").replaceChildren(new Option("Choose a person",""));
       for(const id of ["entry-title","entry-start","entry-end","person-name","vault-passphrase","vault-passphrase-confirm","vault-restore-pass"])$<HTMLInputElement>(id).value="";
       $<HTMLInputElement>("entry-current").checked=false;
@@ -172,12 +184,145 @@ export class LibraryUI {
   async refresh(){
     const serial=++this.refreshSerial;
     try{const state=await libraryVault.read();if(serial!==this.refreshSerial)return;this.state=state;this.ready=true;
-      this.records=state.entries.filter(e=>!e.deleted).map(e=>({id:e.id,sourceLabel:e.title,digest:e.source.digest,kind:e.source.kind,savedAt:e.updatedAt,facts:e.facts.map(({key,value,excerpt,page,line})=>({key,value,excerpt,page,line}))}));
-      const selector=$<HTMLSelectElement>("entry-person");const before=selector.value;selector.replaceChildren(new Option("Choose a person",""));for(const p of state.people)selector.add(new Option(`${p.name} · ${relations[p.relation]}`,p.id));selector.value=before;
+      this.records=state.entries.filter(e=>!e.deleted).map(e=>({id:e.id,sourceLabel:e.source.kind === "manual" ? manualSourceLabel : e.title,digest:e.source.digest,kind:e.source.kind,savedAt:e.updatedAt,facts:e.facts.map(({key,value,excerpt,page,line})=>({key,value,excerpt,page,line}))}));
+      const selector=$<HTMLSelectElement>("entry-person");const before=selector.value;selector.replaceChildren(new Option("Choose a person",""));for(const p of state.people)selector.add(new Option(personOptionText(p),p.id));selector.value=before;
       this.render();
     }catch{if(serial!==this.refreshSerial)return;const wasOpen=this.ready;this.ready=false;this.state=undefined;this.records=[];if(wasOpen)lockLibrary();$("saved").replaceChildren(node("p","Unlock your library to continue.","empty"));}
     try{$("legacy-status").textContent=localStorage.getItem(storageKey)?"Older unencrypted records are available to import. Check the imported records before removing the old copy.":"No older records on this site.";}catch{$("legacy-status").textContent="Could not check for older records.";}
     this.updateControls();
+  }
+  private openNewRecord() {
+    const dialog = this.newRecordDialog;
+    if (!this.ready || !this.state || dialog.open) return;
+    const people = this.state.people;
+    const firstPerson = people.length === 0;
+    const heading = node("h3", "New record");
+    heading.id = "new-record-title";
+    const form = node("form");
+    const title = input("Record title", "");
+    title.control.required = true;
+    title.control.maxLength = 160;
+    const personLabel = node("label", "Person");
+    const person = node("select");
+    if (firstPerson) person.add(new Option("Me", ""));
+    else {
+      person.required = true;
+      person.add(new Option("Choose a person", ""));
+      for (const owner of people) person.add(new Option(personOptionText(owner), owner.id));
+      person.value = (people.length === 1 ? people[0] : people.find(owner => owner.relation === "self"))?.id ?? "";
+    }
+    personLabel.append(person);
+
+    const fields = node("div");
+    const issue = node("p", "", "hint");
+    issue.setAttribute("role", "alert");
+    const save = node("button", "Save record", "primary");
+    save.type = "submit";
+    let saving = false;
+    let dirty = false;
+    const rows: { group: HTMLFieldSetElement; name: HTMLInputElement; value: HTMLInputElement; remove: HTMLButtonElement }[] = [];
+    const add = node("button", "Add field", "secondary");
+    add.type = "button";
+    add.onclick = () => addRow(true);
+    function updateFieldControls() {
+      add.disabled = rows.length >= libraryLimits.facts;
+      rows.forEach(({ group, remove }, index) => {
+        group.querySelector("legend")!.textContent = `Field ${index + 1}`;
+        remove.setAttribute("aria-label", `Remove field ${index + 1}`);
+        remove.hidden = rows.length < 2;
+      });
+    }
+    function addRow(focus = false) {
+      if (rows.length >= libraryLimits.facts) return;
+      const group = node("fieldset");
+      const name = input("Field name", "");
+      name.control.required = true;
+      name.control.maxLength = 58;
+      name.control.placeholder = "e.g. Availability";
+      const value = input("Value", "");
+      value.control.required = true;
+      value.control.maxLength = 2000;
+      const remove = button("Remove", () => {
+        const index = rows.findIndex(row => row.group === group);
+        rows.splice(index, 1);
+        group.remove();
+        updateFieldControls();
+        (rows[index] ?? rows[index - 1])?.name.focus();
+      }, "quiet");
+      group.append(node("legend"), name.wrapper, value.wrapper, remove);
+      fields.append(group);
+      rows.push({ group, name: name.control, value: value.control, remove });
+      updateFieldControls();
+      if (focus) name.control.focus();
+    }
+    function cancel() {
+      if (!saving && (!dirty || confirm("Discard this unsaved record?"))) dialog.close();
+    }
+    dialog.oncancel = event => { event.preventDefault(); cancel(); };
+    form.oninput = () => { dirty = true; issue.textContent = ""; };
+    form.onsubmit = async event => {
+      event.preventDefault();
+      if (saving) return;
+      const recordTitle = title.control.value.trim();
+      if (!recordTitle) {
+        issue.textContent = "Enter a record title.";
+        title.control.focus();
+        return;
+      }
+      const facts: Entry["facts"] = [];
+      const keys = new Set<string>();
+      for (const row of rows) {
+        const key = factKeyFromLabel(row.name.value);
+        if (!key || keys.has(key)) {
+          issue.textContent = key ? "This field name is already in the record." : "Use a field name such as Availability or Phone number.";
+          row.name.focus();
+          return;
+        }
+        const value = row.value.value.trim();
+        if (!value) {
+          issue.textContent = "Enter a value for this field.";
+          row.value.focus();
+          return;
+        }
+        keys.add(key);
+        facts.push({ id: crypto.randomUUID(), key, value, extractedValue: value, excerpt: "", page: 0, line: 0 });
+      }
+      save.disabled = saving = true;
+      try {
+        const id = crypto.randomUUID();
+        const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(id));
+        const digest = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, "0")).join("");
+        const state = await libraryVault.read();
+        await libraryVault.transact(state.revision, draft => {
+          let personId = person.value;
+          if (firstPerson) {
+            personId = draft.people.find(owner => owner.relation === "self")?.id ?? crypto.randomUUID();
+            if (!draft.people.some(owner => owner.id === personId)) draft.people.push({ id: personId, name: "Me", relation: "self" });
+          }
+          return createEntry(draft, {
+            id, personId, title: recordTitle, category: "profile", startDate: "", endDate: "", current: false,
+            facts, source: { label: manualSourceLabel, digest, kind: "manual" }, updatedAt: new Date().toISOString(),
+          });
+        });
+        dialog.close();
+        this.search = $<HTMLInputElement>("library-search").value = "";
+        notifyLibraryChanged();
+        await this.refresh();
+        message("Record saved on this device.");
+        document.querySelector<HTMLButtonElement>(`#saved button[data-entry-id="${id}"]`)?.focus();
+      } catch {
+        issue.textContent = "Could not save this record. Check that the library is unlocked and try again.";
+      } finally {
+        save.disabled = saving = false;
+      }
+    };
+    addRow();
+    const actions = node("div", "", "new-record-actions");
+    actions.append(save, button("Cancel", cancel));
+    form.append(title.wrapper, personLabel, fields, add, issue, actions);
+    dialog.replaceChildren(heading, node("p", "These fields will be marked Entered by you.", "hint"), form);
+    dialog.showModal();
+    title.control.focus();
   }
   async saveImported(record: SavedRecord, originals: string[]){
     const state=await libraryVault.read();const personId=$<HTMLSelectElement>("entry-person").value;
@@ -212,14 +357,15 @@ export class LibraryUI {
     const state=this.state!; const list=$("saved");list.replaceChildren();
     const query=this.search.trim().toLocaleLowerCase();
     const entries=state.entries.filter(e=>!e.deleted && (!query || [e.title,e.source.label,e.startDate,e.endDate,state.people.find(p=>p.id===e.personId)?.name,...e.facts.flatMap(f=>[factKeyLabel(f.key),f.value])].join(" ").toLocaleLowerCase().includes(query)));
-    if(!entries.length)list.append(node("p",query?"No matching records. Try a person, file name, or keyword.":"No saved records yet. Import a document to start.","empty"));
+    if(!entries.length)list.append(node("p",query?"No matching records. Try a person, file name, or keyword.":"No saved records yet. Create a record or import a document.","empty"));
     for(const entry of entries){
       const person=state.people.find(p=>p.id===entry.personId)!;const card=node("article","","saved-record");
-      card.append(node("h3",entry.title),node("p",`${person.name} · ${relations[person.relation]} · ${categories[entry.category]}`,"record-meta"),node("p",`${entry.startDate||"Start date unknown"} — ${entry.current?"Present":entry.endDate||"End date unknown"}  · Version  ${entry.revision}`,"record-meta"));
+      card.append(node("h3",entry.title),node("p",`${personOptionText(person)} · ${categories[entry.category]}`,"record-meta"),node("p",`${entry.startDate||"Start date unknown"} — ${entry.current?"Present":entry.endDate||"End date unknown"}  · Version  ${entry.revision}`,"record-meta"));
       const editButton = button("View and edit",()=>{if(this.dirty&&!confirm("Discard unsaved edits?"))return;this.open(entry,true);});
       editButton.dataset.entryId = entry.id;
       const actions = node("div", "", "saved-record-actions");
       actions.append(editButton);
+      if (entry.source.kind === "manual") card.append(node("p", manualSourceLabel, "record-meta"));
       if (entry.source.kind === "hub") card.append(node("p","Local copy of a shared record","record-meta"));
       actions.append(button(entry.source.kind === "hub" ? "Delete local copy" : "Move to Trash",async()=>{
         const discard = this.opened === entry.id && this.dirty ? "Unsaved edits to this record will be discarded." : "";
@@ -239,13 +385,20 @@ export class LibraryUI {
   }
   private open(entry: Entry, focus = false){
     this.opened=entry.id;this.dirty=false;this.editor.replaceChildren();this.editor.className="entry-editor";
-    const heading=node("h3",`Edit ${entry.title}`);this.editor.append(heading,node("p","Your changes keep the original values, excerpts, and previous version.","hint"));
+    const manual = entry.source.kind === "manual";
+    const heading=node("h3",`Edit ${entry.title}`);this.editor.append(heading,node("p",manual
+      ? "Changes keep the originally entered values and previous version."
+      : "Your changes keep the original values, excerpts, and previous version.","hint"));
     const form=node("form");const title=input("Record title",entry.title);title.control.required=true;title.control.maxLength=160;
-    const personLabel=node("label","Person");const person=node("select");for(const p of this.state!.people)person.add(new Option(`${p.name} · ${relations[p.relation]}`,p.id));person.value=entry.personId;personLabel.append(person);
+    const personLabel=node("label","Person");const person=node("select");for(const p of this.state!.people)person.add(new Option(personOptionText(p),p.id));person.value=entry.personId;personLabel.append(person);
     const categoryLabel=node("label","Category");const category=node("select");for(const [k,v]of Object.entries(categories))category.add(new Option(v,k));category.value=entry.category;categoryLabel.append(category);
     const start=input("Start date",entry.startDate,"date"),end=input("End date",entry.endDate,"date"),current=input("Current","","checkbox");current.control.checked=entry.current;current.control.onchange=()=>{if(current.control.checked)end.control.value="";};
     form.append(title.wrapper,personLabel,categoryLabel,start.wrapper,end.wrapper,current.wrapper);
-    const facts=entry.facts.map(f=>{const row=node("fieldset");row.append(node("legend","Record details"));const label=input("Field name",factKeyLabel(f.key));const value=input("Value",f.value);label.control.maxLength=58;value.control.maxLength=2000;const source = entry.source.kind === "hub" ? `Shared source: ${f.excerpt}` : `${entry.source.label}  · Page ${f.page}, line ${f.line}: ${f.excerpt}`;row.append(label.wrapper,value.wrapper,node("p",`Originally extracted: ${f.extractedValue}`,"hint"),node("p",source,"provenance"));const keep=input("Keep this detail","","checkbox");keep.control.checked=true;row.append(keep.wrapper);form.append(row);return {f,label:label.control,value:value.control,keep:keep.control};});
+    const facts=entry.facts.map(f=>{
+      const row=node("fieldset");row.append(node("legend","Record details"));const label=input("Field name",factKeyLabel(f.key));const value=input("Value",f.value);label.control.maxLength=58;value.control.maxLength=2000;
+      const source = manual ? manualSourceLabel : entry.source.kind === "hub" ? `Shared source: ${f.excerpt}` : `${entry.source.label}  · Page ${f.page}, line ${f.line}: ${f.excerpt}`;
+      row.append(label.wrapper,value.wrapper,node("p",`${manual ? "Originally entered" : "Originally extracted"}: ${f.extractedValue}`,"hint"),node("p",source,"provenance"));const keep=input("Keep this detail","","checkbox");keep.control.checked=true;row.append(keep.wrapper);form.append(row);return {f,label:label.control,value:value.control,keep:keep.control};
+    });
     const save=node("button","Save changes");save.type="submit";form.append(save);form.oninput=()=>{this.dirty=true;};
     form.onsubmit=async e=>{e.preventDefault();save.disabled=true;try{
       const updated=facts.filter(x=>x.keep.checked).map(x=>{const key=factKeyFromLabel(x.label.value);if(!key)throw Error("Enter a valid field name.");return {...x.f,key,value:x.value.value.trim()};});

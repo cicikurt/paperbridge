@@ -1,10 +1,10 @@
 # PaperBridge iPad Web App preview
 
-This preview lets you open a document, choose the details to save, and find the source excerpt again after editing a saved value. The library is encrypted in the browser and stays on that device. The Build Hybrid AI submission uses the [Chrome test builds](../../team-doc/PB-034/JUDGE-TESTING.md) for its Firebase AI Logic and App Check demos.
+Use **New record** to type details yourself, or **Import a document** to save details with their source excerpts. The library is encrypted in the browser and stays on that device. The Build Hybrid AI submission uses the [Chrome test builds](../../team-doc/PB-034/JUDGE-TESTING.md) for its Firebase AI Logic and App Check demos.
 
-## Run locally
+## Start the preview on a computer
 
-From the repository root, with Node.js 24 or newer and the repository's pnpm version:
+Run these commands from the repository root with Node.js 24 or newer and pnpm 11.25.0.
 
 ```sh
 pnpm install --frozen-lockfile
@@ -12,9 +12,32 @@ node experiments/ipad-intake/run.mjs build
 node experiments/ipad-intake/run.mjs serve
 ```
 
-Open `http://127.0.0.1:5188/` in a desktop browser. For an iPad on the same Wi-Fi, serve over HTTPS with a certificate the iPad already trusts. Set `PB_IPAD_HOST` to the computer's LAN address, `PB_IPAD_CERT` and `PB_IPAD_KEY` to the PEM paths, and optionally `PB_IPAD_PORT`. Open that HTTPS URL in Safari. Tap **Share → Add to Home Screen → Add**, then launch PaperBridge from its Home Screen icon. Use the same URL and launch method when you reopen the library. [Apple's instructions](https://support.apple.com/guide/ipad/ipad8f1f7a29/ipados)
+Open `http://127.0.0.1:5188/` in a desktop browser to try the workflow right away. You should see **Library**, **Import**, and **Settings**.
 
-For a Windows-only LAN trial with a temporary local certificate, run `./experiments/ipad-intake/https-setup.ps1 -IpAddress <LAN-IP>` in PowerShell. It prints the exact URL and an `environment` path. Dot-source that file in the PowerShell session that will run `node experiments/ipad-intake/run.mjs serve`. If you control the test iPad and choose to trust the local CA, transfer only the file at the printed `ipadCa` path to it. Open the certificate to install its profile, then enable trust under **Settings → General → About → Certificate Trust Settings**. Remove the trial profile from the test iPad afterward. Keep the server key and CA key on the computer.
+## Open on an iPad
+
+1. Connect the iPad and computer to the same Wi-Fi. Stop the desktop preview with Ctrl+C.
+2. Start the HTTPS preview using one of these setups.
+
+   - **You already have a trusted certificate.** Set `PB_IPAD_HOST` to the computer's Wi-Fi address and `PB_IPAD_CERT` and `PB_IPAD_KEY` to the PEM paths. Set `PB_IPAD_PORT` if you want a port other than 5188, then run `node experiments/ipad-intake/run.mjs serve`.
+   - **You need a temporary certificate on Windows.** With OpenSSL available (included with Git for Windows), run the commands below. Use `ipconfig` to find the IPv4 address listed under the computer's Wi-Fi adapter. Transfer only the file at `ipadCa` to your test iPad. Open it, install its profile in Settings, then turn on trust under **Settings → General → About → Certificate Trust Settings**. Keep the server and CA keys on the computer, and remove the trial profile after testing. [Apple's certificate instructions](https://support.apple.com/en-us/102390)
+
+     ```powershell
+     $trialAddress = Read-Host 'Computer Wi-Fi IPv4 address'
+     $ipadPreview = ./experiments/ipad-intake/https-setup.ps1 -IpAddress $trialAddress | ConvertFrom-Json
+     . $ipadPreview.environment
+     $ipadPreview.url
+     $ipadPreview.ipadCa
+     node experiments/ipad-intake/run.mjs serve
+     ```
+
+3. In iPad Safari, open the HTTPS address printed by the computer. You can use the app in Safari or install it first from **Share → Add to Home Screen**. If **Open as Web App** appears, leave it on and tap **Add**. Open PaperBridge from its new icon before creating your library, and use the same icon when reopening it. [Apple's Home Screen instructions](https://support.apple.com/en-gb/guide/ipad/ipad8f1f7a29/27/ipados/27)
+
+## Create your first record
+
+1. In **Library**, enter and confirm a passphrase of at least 12 characters, then tap **Create library**. Choose a person or tap **Skip for now**.
+2. Tap **New record**. Give it a title and type your first **Field name** and **Value**, such as `Availability` and `Saturday mornings`. Tap **Add field** if you have another detail.
+3. Tap **Save record**. The record appears in **Library**. Tap **View and edit** to check the values and the **Entered by you** source label.
 
 ## Try the filmed workflow
 
