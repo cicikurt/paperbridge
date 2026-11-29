@@ -4,7 +4,7 @@
 
 2026-11-16，PR #45 已合入 main，代码提交 da9330e。
 
-已在队友 PB-004/006/007/008 合入版本上补充 M1 专用 `pb005-debug` App Check 配置入口；操作见 [本机配置](FIREBASE-SETUP.md)。开发 token 认证不替代真实模型推理与正式认证验收，#5/#10/#18 仍保留开放。
+已在队友 PB-004/006/007/008 合入版本上补充 M1 专用 `pb005-debug` App Check 配置入口；操作见 [本机配置](../../docs/JUDGE-TESTING.md#firebase-test-setup)。开发 token 认证不替代真实模型推理与正式认证验收，#5/#10/#18 仍保留开放。
 
 | GitHub Issue | 状态 | 结果 |
 |---|---|---|
@@ -31,7 +31,7 @@
 
 Chrome 侧栏现在可以通过原生界面读取，已观察到 `App Check token obtained`，但已加载的旧版本没有 `Prepare local model` 按钮。已提供重新加载最新 `chrome-mv3-pb005-debug` 的步骤，等待更新后继续真实 SDK 初始化/推理及工具栏授权验证。不能把旧包的认证成功或自动化合成测试当作 #5/#10/#18 完成。
 
-Edge Firebase 控制台已确认 Spark 方案、普通查询成功与 Grounding 额度失败记录。当前模型的 Google Search 功能不支持免费方案；具体证据和后续动作见 [429 排查](../M2/GROUNDED-RESULTS.md#2026-11-17：429-排查)。未升级计费、未修改认证设置；该公开搜索阻塞不阻止本地 OCR 实现。
+Edge Firebase 控制台已确认 Spark 方案、普通查询成功与 Grounding 额度失败记录。当前模型的 Google Search 功能不支持免费方案；具体证据和后续动作见 [429 排查](../M2/GROUNDED-RESULTS.md#2026-11-17429-排查)。未升级计费、未修改认证设置；该公开搜索阻塞不阻止本地 OCR 实现。
 
 ## 远端进度复核（2026-11-17，基线 7d8c0fb）
 

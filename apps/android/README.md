@@ -21,11 +21,11 @@ APK 位于 `apps/android/app/build/outputs/apk/debug/app-debug.apk`。先用 `ad
 2. 在各测试设备的本机 Logcat 中查看 App Check 调试 token，并在开发项目注册。配置、调试 token 和测试 APK 留在本机。 [App Check 调试配置](https://firebase.google.com/docs/app-check/android/debug-provider)
 3. 在「设置 → 自动识别」查看模型状态。显示 `DOWNLOADABLE` 时点击下载。模型就绪后，输入虚构样例 `The meeting is in Paris.`，点击「开始端侧提取」。成功时同一页显示待核对的 `Paris`、来源、耗时和模型版本。可从这里打开诊断页，另行运行 PB-006 的固定文本和图片样例。
 
-普通 APK 的构建、模拟器验收与可选真机补验见 [PB-018 验收清单](../../team-doc/PB-018/MILESTONE.md)。诊断样例的验收见 [PB-006 验收清单](../../team-doc/PB-006/MILESTONE.md)。
+普通 APK 的构建、模拟器和日志核对见 [模拟器复现手册](EMULATOR-WINDOWS.md)。历史实测及当前验证口径见 [验证索引](../../docs/VALIDATION.md)。
 
 ## 开发版文档提取用 Qwen
 
-在构建 Debug APK 的命令中加 `-PqwenDocuments`，为本人图片和文本 PDF 导入选用 LiteRT-LM Android 0.19.1 的 CPU 后端。使用 [PB-032 验收过的 Qwen3-0.6B INT4 权重](../../team-doc/PB-032/VALIDATION-2026-11-20.md#模拟器离线文本模型)。权重由开发者放入该安装的私有目录。安装 APK 后，在本机终端执行以下操作，将 `SERIAL` 和 `WEIGHTS.litertlm` 换成测试设备序列号与实际文件路径。
+在构建 Debug APK 的命令中加 `-PqwenDocuments`，为本人图片和文本 PDF 导入选用 LiteRT-LM Android 0.19.1 的 CPU 后端。使用 [Qwen3-0.6B INT4 权重与校验步骤](EMULATOR-WINDOWS.md#4-在线构建-apk-并准备-qwen)。权重由开发者放入该安装的私有目录。安装 APK 后，在本机终端执行以下操作，将 `SERIAL` 和 `WEIGHTS.litertlm` 换成测试设备序列号与实际文件路径。
 
 ```text
 adb -s SERIAL push WEIGHTS.litertlm /data/local/tmp/pb-qwen-document.litertlm
@@ -33,7 +33,7 @@ adb -s SERIAL shell "cat /data/local/tmp/pb-qwen-document.litertlm | run-as com.
 adb -s SERIAL shell run-as com.paperbridge.android sha256sum files/document-model.litertlm
 ```
 
-文件的 SHA-256 应为 `2df6821ec12702dafd33915e7a1a1adc7c4b053f3672fd9555dfaf3a114c4139`。进入**Add information** → **Automatic import options**，选择照片或 PDF 的自动提取入口。模型可离线处理已读取的正文，返回值仍须通过原文核验和冲突检查。Qwen 的加载和生成耗时可用 `adb logcat -s PaperBridgeQwen` 查看。[模拟器断网验收](../../team-doc/PB-034/VALIDATION-2026-11-23-ANDROID-QWEN.md)
+文件的 SHA-256 应为 `2df6821ec12702dafd33915e7a1a1adc7c4b053f3672fd9555dfaf3a114c4139`。进入**Add information** → **Automatic import options**，选择照片或 PDF 的自动提取入口。模型可离线处理已读取的正文，返回值仍须通过原文核验和冲突检查。Qwen 的加载和生成耗时可用 `adb logcat -s PaperBridgeQwen` 查看。[模拟器断网验证步骤](EMULATOR-WINDOWS.md)
 
 ## 在 Android 上处理 PDF
 
@@ -41,4 +41,4 @@ adb -s SERIAL shell run-as com.paperbridge.android sha256sum files/document-mode
 
 从开始页选「填写 PDF」，可为普通单行 AcroForm 文本输入值或选择已确认资料，再逐字段批准，最后点「另存填写后的副本」。首版支持可见 ASCII 字符、经过检查的 Helvetica 控件，以及新位置的副本保存和回读。加密、签名、XFA 和含活动内容的 PDF 会拒绝填写，其他类型或不合格控件会显示原因。
 
-原件、文件 URI 和副本留在设备端。记忆保存后可通过既有界面另行批准同步。现有手动功能和图片导入可继续在应用支持的旧版 Android 使用。[PB-038 技术调查与支持范围](../../team-doc/PB-038/README.md)
+原件、文件 URI 和副本留在设备端。记忆保存后可通过既有界面另行批准同步。现有手动功能和图片导入可继续在应用支持的旧版 Android 使用。可用 [虚构 PDF 样例](fixtures/demo/preview-form.pdf) 复现填写流程。

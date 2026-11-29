@@ -41,7 +41,7 @@ Open `http://127.0.0.1:5188/` in a desktop browser to try the workflow right awa
 
 ## Import a file
 
-1. Save a fictional UTF-8 file named `Volunteer orientation.txt` in Files with these two lines. The repository also includes a ready-to-download [fictional TXT sample](../../team-doc/PB-034/fixtures/ipad-record.txt).
+1. Save a fictional UTF-8 file named `Volunteer orientation.txt` in Files with these two lines. The repository also includes a ready-to-download [fictional TXT sample](fixtures/ipad-record.txt).
 
    ```text
    Availability: Saturday mornings

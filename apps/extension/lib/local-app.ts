@@ -11,7 +11,7 @@ export const hasConfig = () =>
 async function initializeLocalApp() {
   if (!hasConfig())
     throw new Error(
-      "Firebase configuration missing. See team-doc/M1/FIREBASE-SETUP.md.",
+      "Firebase configuration missing. See docs/JUDGE-TESTING.md#firebase-test-setup.",
     );
   if (localDebugBuild)
     Object.assign(globalThis, { FIREBASE_APPCHECK_DEBUG_TOKEN: true });

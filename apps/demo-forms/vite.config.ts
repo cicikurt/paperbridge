@@ -5,6 +5,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(import.meta.dirname, "index.html"),
+        certificate: resolve(import.meta.dirname, "certificate.html"),
         independent: resolve(import.meta.dirname, "independent.html"),
         coverage: resolve(import.meta.dirname, "coverage.html"),
         labelVariants: resolve(import.meta.dirname, "label-variants.html"),

@@ -20,7 +20,7 @@ SwiftShader 用于画面渲染，Qwen 计算走 CPU。磁盘需容纳 SDK 压缩
 
 在 UEFI 启用 CPU 虚拟化，在「启用或关闭 Windows 功能」勾选 **Windows Hypervisor Platform**，按系统提示重启。下载 Temurin JDK 的 Windows x64 ZIP，SHA-256 应为 `dddb108e0bf8c3e3a9c5c782fee5874a6a86d5323189969f17094260cf3a1125`。将 ZIP 解包到实验目录的 `jdk` 下。 [WHPX 设置](https://developer.android.com/studio/run/emulator-acceleration#vm-windows) · [Temurin 17.0.14+7 ZIP](https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.14%2B7/OpenJDK17U-jdk_x64_windows_hotspot_17.0.14_7.zip) · [官方校验值](https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.14%2B7/OpenJDK17U-jdk_x64_windows_hotspot_17.0.14_7.zip.sha256.txt)
 
-用已有 GitHub 读权限检出 PaperBridge。`4ef3c10` 对应最初的 Qwen 离线验收。需要复现「本次导入结果 → 来源 → 填写 PDF 副本」时，使用包含 PR #91 的 `49f89c4`，或锁定其验收候选 `fd55a4b`。已有工作树上可用独立 Git worktree 检出旧候选。 [Qwen 接入提交](https://github.com/cicikurt/paperbridge/commit/4ef3c10b6799d3557907dedf9008022ebffe451a) · [PB-043 验收](https://github.com/cicikurt/paperbridge/blob/49f89c4/team-doc/PB-043/VALIDATION-2026-11-23.md)
+用已有 GitHub 读权限检出 PaperBridge。`4ef3c10` 对应最初的 Qwen 离线验收。需要复现「本次导入结果 → 来源 → 填写 PDF 副本」时，使用包含 PR #91 的 `49f89c4`，或锁定其验收候选 `fd55a4b`。已有工作树上可用独立 Git worktree 检出旧候选。 [Qwen 接入提交](https://github.com/cicikurt/paperbridge/commit/4ef3c10b6799d3557907dedf9008022ebffe451a) · [分环境验证索引](../../docs/VALIDATION.md)
 
 在同一个 PowerShell 会话执行下文，路径按目标机改一次。变量只影响此会话。
 
@@ -158,7 +158,7 @@ Start-Process -FilePath $emulator -ArgumentList $launch -RedirectStandardOutput 
 | `hw.camera.back` / `hw.camera.front` | `emulated` / `none` |
 | `hw.gpu.enabled` / `hw.gpu.mode` | `no` / `auto` |
 
-Qwen 离线结果使用主 AVD，精简 AVD 用于对齐历史 PDF 界面。若另做历史 Hub TLS 验收，按 Runbook 在目标机重建测试服务、证书和转发。 [PB-038 实测](../../team-doc/PB-038/VALIDATION-2026-11-20.md) · [PB-032 Runbook](../../team-doc/PB-032/RUNBOOK.md)
+Qwen 离线结果使用主 AVD，精简 AVD 用于对齐历史 PDF 界面。若另做历史 Hub TLS 验收，按 Runbook 在目标机重建测试服务、证书和转发。 [Hub 连接诊断](../../infra/README.md)
 
 ## 4. 在线构建 APK 并准备 Qwen
 
@@ -199,7 +199,7 @@ if ($deviceHash -ne $weightsSha) { throw 'Device model SHA-256 mismatch' }
 
 ## 5. 准备虚构验收样例
 
-原样例若随检出提供，在 `team-doc/PB-034/fixtures/android/` 取以下文件。若该提交未收录样例，可从已有测试资料取得原件，或按内容制作等效样例。
+原样例若随检出提供，在 `apps/android/fixtures/demo/` 取以下文件。若该提交未收录样例，可从已有测试资料取得原件，或按内容制作等效样例。
 
 | 文件 | 内容与预期 | 原件 SHA-256 |
 | --- | --- | --- |
@@ -306,7 +306,7 @@ Add-TestMedia (Join-Path $fixtures 'preview-form.pdf') 'Qwen-preview.pdf' 'downl
 & $adb -s $serial shell dumpsys connectivity | Select-String 'Active default network'
 ```
 
-正确提取的实测基准为 PDF `2/2`、图片 `1/1`。模型计时包括加载与生成，界面耗时还包括读取、OCR 和写入。测速时等 SDK 解包、构建等后台作业结束，再分别记录首轮及重复运行。 [Qwen 专项验收](../../team-doc/PB-034/VALIDATION-2026-11-23-ANDROID-QWEN.md) · [PB-043 验收](https://github.com/cicikurt/paperbridge/blob/49f89c4/team-doc/PB-043/VALIDATION-2026-11-23.md)
+正确提取的实测基准为 PDF `2/2`、图片 `1/1`。模型计时包括加载与生成，界面耗时还包括读取、OCR 和写入。测速时等 SDK 解包、构建等后台作业结束，再分别记录首轮及重复运行。 [分环境验证索引](../../docs/VALIDATION.md)
 
 2026-11-24 在本机用六个已缓存且校验通过的 ZIP 重建了空 SDK，确认 `avdmanager` 生成的主 AVD 配置与原配置一致。另在新建 AVD 上复用 `4ef3c10` 的验收 APK，校验设备内权重和三份媒体样例，断网复测提取 `3/3`，重启应用后确认三个 PDF 预览字段都可带入。首次联网下载与 Gradle 依赖解析仍按目标电脑的网络环境执行。
 

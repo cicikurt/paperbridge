@@ -28,7 +28,7 @@ const releaseCopies = [
     "rules/synthetic-admissions.json",
   ],
   ["docs/OFFLINE-QUICKSTART.md", "README.md"],
-  ["team-doc/M4/OFFLINE-PACKAGE.md", "docs/OFFLINE-PACKAGE.md"],
+  ["docs/OFFLINE-PACKAGE.md", "docs/OFFLINE-PACKAGE.md"],
   ["LICENSE", "LICENSE"],
   ["scripts/serve-offline-demo.mjs", "serve-demo.mjs"],
   ["scripts/verify-offline-package.mjs", "verify-package.mjs"],
